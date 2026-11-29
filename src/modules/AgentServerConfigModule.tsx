@@ -311,7 +311,7 @@ function ServerEditor(props: {
 
                     <div className="space-y-2">
                         <FieldLabel help={fh("uiPath")} htmlFor={`${idPrefix}-uiPath`}>
-                            UI mount paths
+                            {ft("uiPath", "UI path")}
                         </FieldLabel>
                         <Input
                             id={`${idPrefix}-uiPath`}

@@ -88,8 +88,8 @@ export const UI_TEXT_DEFAULTS = {
     "encryption.rotate.done": "The encryption key has been rotated.",
 
     "placeholder.sharedPool": "Empty: one pool shared by every run",
-    "placeholder.searchQuery": "Ask a question…",
-    "placeholder.agentRunQuery": "Enter a search query",
+    "placeholder.searchQuery": "Type a request…",
+    "placeholder.agentRunQuery": "Type a request",
     "placeholder.filterAgentList": "Filter by name, title or tag…",
     "placeholder.draftTitle": "Enter a title.",
     "placeholder.bundledUi": "Leave empty for the bundled UI",
@@ -102,7 +102,7 @@ export const UI_TEXT_DEFAULTS = {
 
     "welcome.title": "Welcome to Tactet",
     "welcome.subtitle": "Here is where everything is.",
-    "welcome.ask.title": "Ask a question",
+    "welcome.ask.title": "Type a request",
     "welcome.ask.body":
         "Type what you want to know. Tactet picks the agent that answers it and runs it for you.",
     "welcome.searches.title": "Your searches",
@@ -137,7 +137,7 @@ export const UI_TEXT_DEFAULTS = {
     "welcome.icon.help.title": "Contact us",
     "welcome.icon.help.body": "Send us a message when something is not working or not clear.",
     "welcome.newSearch.title": "New search",
-    "welcome.newSearch.body": "Starts a fresh question from wherever you are.",
+    "welcome.newSearch.body": "Starts a fresh request from wherever you are.",
     "welcome.profile.title": "Your profile",
     "welcome.profile.body":
         "Your name, theme and password, the integrations that can act as you, and the way out.",
@@ -149,7 +149,7 @@ export const UI_TEXT_DEFAULTS = {
 
     "serviceAccounts.keyOnce":
         "This is the only time this key will be shown. Copy it to a safe place; if it is lost, rotate the key to get another.",
-    "serviceAccounts.keyUsage": "A program sends this key with every request, as a header:",
+    "serviceAccounts.keyUsage": "A program sends this key with every API call, as a header:",
     "serviceAccounts.rotateBody":
         "The current key stops working immediately. Anything still using it will be refused until it is given the new key.",
     "serviceAccounts.deleteBody":
@@ -201,7 +201,7 @@ export const UI_TEXT_DEFAULTS = {
     "report.agentNoFailures": "This agent did not fail in the selected range.",
     "report.noVersionErrors": "No errors recorded for this version in the selected range.",
     "report.queriesPrivate":
-        "What users asked is not shown here. Queries are never exposed to other people.",
+        "What users asked is not shown here. Requests are never exposed to other people.",
     "report.noUserActivity": "No user activity in the selected range.",
     "report.noExecutions": "No executions in the selected range.",
     "report.noAgentsUsed": "No agents were used in the selected range.",
@@ -231,11 +231,11 @@ export const UI_TEXT_DEFAULTS = {
     "draft.readyToPublish": "Validated. This draft is ready to publish.",
     "agent.descriptionPrompt": "Describe what this agent does in a few lines.",
     "agent.descriptionPurpose":
-        "How search decides this agent answers a query. Without it the agent is never matched.",
+        "How search decides this agent answers a request. Without it the agent is never matched.",
     "indexing.wait": "Carry on elsewhere. Reloading or closing the tab loses the result.",
     "indexing.stillWorking": "Still working. A large agent takes longer than a small one.",
     "agent.indexedOk":
-        "The description was indexed successfully. Search queries will now match the agent against the new description.",
+        "The description was indexed successfully. Requests will now match the agent against the new description.",
     "agent.removedFromIndex":
         "The agent is out of the search index. Searches will not match it until it is indexed again.",
     "agent.descriptionRejected": "Edit it above and index again.",
@@ -248,12 +248,12 @@ export const UI_TEXT_DEFAULTS = {
     "draft.indexingHere":
         "Checking and indexing the description can take a minute or more. Stay here until it is done: if the description is refused, it comes back here to be fixed.",
     "draft.indexChoiceIndexed":
-        "It is already in the search index, found by its current description. If this version does something different, change the description so searches keep finding it for the right questions.",
+        "It is already in the search index, found by its current description. If this version does something different, change the description so searches keep finding it for the right requests.",
     "draft.runCancelled": "Validation cancelled. Nothing from that run was saved.",
     "draft.validationQueryHelp":
-        "A typical user query, saved with the draft. A draft must validate against one before it can be published.",
+        "A typical user request, saved with the draft. A draft must validate against it before it can be published.",
     "draft.followupHelp":
-        "Asked of the conversation the last run started. It is not saved with the draft.",
+        "Sent to the conversation the last run started. It is not saved with the draft.",
 
     "prompt.intro":
         "Each llm command names one of these. The system and user prompts are expressions, like the rest of the agent: plain text, or { ... } Python, worked out on every LLM call in the scope of the function that makes it. A user prompt may also work out to a content part, such as an image with data and mimeType, or a list of parts.",
@@ -313,7 +313,7 @@ export const UI_TEXT_DEFAULTS = {
     "validate.importPath":
         "Each hook must be a dotted Python import path, such as mycompany.hooks.on_agent_end. Up to 200 characters.",
     "validate.passwordBoth": "Enter both your current password and the new one.",
-    "validate.queryTooShort": "Query is too short. Please type a longer query to search.",
+    "validate.queryTooShort": "Request is too short. Please type a longer request.",
     "validate.expiryDate": "Please choose a valid expiration date and time.",
 
     "search.noMatchHint": "Try asking in different words.",
@@ -326,16 +326,17 @@ export const UI_TEXT_DEFAULTS = {
     "sysVariables.serverIp":
         "IP address of the agent server as seen by the cloud service. This can be used in logging server specific activity.",
     "sysVariables.cookies":
-        "User cookies in the request. These can expose the raw session ID of the user and other secret values. Turn it on only where an agent needs them.",
+        "User cookies sent with the HTTP request. These can expose the raw session ID of the user and other secret values. Turn it on only where an agent needs them.",
     "sysVariables.removeTitle": "Turn off %names%?",
     "sysVariables.removeBody":
         "Any agent or profile that reads %names% will fail at its next run, and nothing here says which ones do. Check them before turning it off.",
     "sysVariables.removeConfirm": "Turn off",
     "sysVariables.removeKeep": "Keep it on",
     "sysVariables.inputs": "The inputs this run was started with, keyed by name.",
-    "sysVariables.query": "The question the user asked.",
+    "sysVariables.request": "The request the user made.",
     "sysVariables.secret":
         "The secrets this account has configured. Where they are read from is set on the Secrets & encryption page.",
+    "sysVariables.exists": "Answers whether a variable exists, as sys.exists(scope, name).",
     "help.userRole":
         "Determines what this user can do. Developers and above can build agents; a plain user can only search.",
     "help.profileDocUse":

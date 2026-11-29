@@ -100,7 +100,7 @@ export default function ConnectModule({
         return <Ending title="Connected" detail={uiText("connect.approved")} />;
     }
     if (done === "rejected") {
-        return <Ending title="Request rejected" detail={uiText("connect.rejected")} />;
+        return <Ending title="Connection request rejected" detail={uiText("connect.rejected")} />;
     }
 
     if (loading) {
@@ -116,7 +116,10 @@ export default function ConnectModule({
 
     if (!request || !connectRequestIsLive(request.clientName)) {
         return (
-            <Ending title="This request is no longer valid" detail={uiText("connect.expired")} />
+            <Ending
+                title="This connection request is no longer valid"
+                detail={uiText("connect.expired")}
+            />
         );
     }
 

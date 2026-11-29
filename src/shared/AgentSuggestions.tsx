@@ -97,7 +97,7 @@ export function NoAgentMatch() {
         >
             <SearchX className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
             <div className="min-w-0">
-                <p className="text-sm font-medium">No agent matches this question</p>
+                <p className="text-sm font-medium">No agent matches this request</p>
                 <p className="text-sm text-muted-foreground">{uiText("search.noMatchHint")}</p>
             </div>
         </div>

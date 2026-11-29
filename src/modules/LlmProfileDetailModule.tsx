@@ -704,7 +704,7 @@ export default function LlmProfileDetailModule() {
 
                         <div className="space-y-4">
                             <div className="text-xs font-semibold tracking-wide text-muted-foreground">
-                                Request
+                                LLM request
                             </div>
 
                             <KeyValueRows

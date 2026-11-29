@@ -100,7 +100,7 @@ export default function DraftEditModule() {
     const [maxCost, setMaxCost] = useState<string>("");
     const ft = useFieldTitle("DraftResponseModel");
     const [definitionText, setDefinitionText] = useState<string>("");
-    const [validationQuery, setValidationQuery] = useState<string>("");
+    const [validationRequest, setValidationRequest] = useState<string>("");
 
     const [pendingNav, setPendingNav] = useState<{
         next: UI.ModuleKey;
@@ -122,7 +122,7 @@ export default function DraftEditModule() {
         maxTime: string;
         maxCost: string;
         definitionText: string;
-        validationQuery: string;
+        validationRequest: string;
         usedProfiles: UsedProfiles;
         prompts: PromptRow[];
         agentConst: string;
@@ -133,7 +133,7 @@ export default function DraftEditModule() {
         maxTime: "",
         maxCost: "",
         definitionText: "",
-        validationQuery: "",
+        validationRequest: "",
         usedProfiles: {},
         prompts: [],
         agentConst: "",
@@ -208,7 +208,7 @@ export default function DraftEditModule() {
                         ? resp.agentDefinition
                         : JSON.stringify(resp.agentDefinition ?? {}, null, 2);
                 setDefinitionText(defText);
-                setValidationQuery(resp.validationQuery ?? "");
+                setValidationRequest(resp.validationRequest ?? "");
                 const loadedProfiles = normalizeUsedProfiles(resp.usedProfiles);
                 setUsedProfiles(loadedProfiles);
                 const loadedPrompts = promptRows(resp.agentPrompts);
@@ -223,7 +223,7 @@ export default function DraftEditModule() {
                     maxTime: limitText(resp.maxTime),
                     maxCost: limitText(resp.maxCost),
                     definitionText: defText,
-                    validationQuery: resp.validationQuery ?? "",
+                    validationRequest: resp.validationRequest ?? "",
                     usedProfiles: loadedProfiles,
                     prompts: loadedPrompts,
                     agentConst: loadedConst,
@@ -251,7 +251,7 @@ export default function DraftEditModule() {
         maxTime.trim() !== originalRef.current.maxTime ||
         maxCost.trim() !== originalRef.current.maxCost;
     const dirtyDefinition = definitionText !== originalRef.current.definitionText;
-    const dirtyValidationQuery = validationQuery !== originalRef.current.validationQuery;
+    const dirtyValidationRequest = validationRequest !== originalRef.current.validationRequest;
     const dirtyUsedProfiles = !sameUsedProfiles(usedProfiles, originalRef.current.usedProfiles);
     const dirtyPrompts = !samePrompts(prompts, originalRef.current.prompts);
     const dirtyConst = !sameConst(agentConst, originalRef.current.agentConst);
@@ -263,7 +263,7 @@ export default function DraftEditModule() {
         maxTime,
         maxCost,
         definitionText,
-        validationQuery,
+        validationRequest,
         usedProfiles,
         prompts,
         agentConst,
@@ -276,7 +276,7 @@ export default function DraftEditModule() {
         maxTime,
         maxCost,
         definitionText,
-        validationQuery,
+        validationRequest,
         usedProfiles,
         prompts,
         agentConst,
@@ -293,7 +293,7 @@ export default function DraftEditModule() {
             v.maxTime.trim() !== o.maxTime ||
             v.maxCost.trim() !== o.maxCost ||
             v.definitionText !== o.definitionText ||
-            v.validationQuery !== o.validationQuery ||
+            v.validationRequest !== o.validationRequest ||
             !sameUsedProfiles(v.usedProfiles, o.usedProfiles) ||
             !samePrompts(v.prompts, o.prompts) ||
             !sameConst(v.agentConst, o.agentConst)
@@ -382,7 +382,7 @@ export default function DraftEditModule() {
             dirtyTag ||
             dirtyLimits ||
             dirtyDefinition ||
-            dirtyValidationQuery ||
+            dirtyValidationRequest ||
             dirtyUsedProfiles ||
             dirtyPrompts ||
             dirtyConst
@@ -427,7 +427,7 @@ export default function DraftEditModule() {
                       ...(dirtyTag ? { agentTag: tag } : {}),
                       ...(limits ?? {}),
                       ...(dirtyDefinition ? { agentDefinition: definitionText } : {}),
-                      ...(dirtyValidationQuery ? { validationQuery } : {}),
+                      ...(dirtyValidationRequest ? { validationRequest } : {}),
                       ...(dirtyUsedProfiles ? { usedProfiles } : {}),
                       ...(dirtyPrompts ? { agentPrompts: promptMap(prompts) } : {}),
                       ...(constValue !== undefined ? { const: constValue } : {}),
@@ -437,7 +437,7 @@ export default function DraftEditModule() {
                       ...(dirtyTitle ? { agentTitle: title } : {}),
                       ...(limits ?? {}),
                       ...(dirtyDefinition ? { agentDefinition: definitionText } : {}),
-                      ...(dirtyValidationQuery ? { validationQuery } : {}),
+                      ...(dirtyValidationRequest ? { validationRequest } : {}),
                       ...(dirtyUsedProfiles ? { usedProfiles } : {}),
                       ...(dirtyPrompts ? { agentPrompts: promptMap(prompts) } : {}),
                       ...(constValue !== undefined ? { const: constValue } : {}),
@@ -455,7 +455,7 @@ export default function DraftEditModule() {
                 maxTime: limits ? String(limits.maxTime) : originalRef.current.maxTime,
                 maxCost: limits ? String(limits.maxCost) : originalRef.current.maxCost,
                 definitionText,
-                validationQuery,
+                validationRequest,
                 usedProfiles,
                 prompts,
                 agentConst,
@@ -481,7 +481,7 @@ export default function DraftEditModule() {
                           agentTitle: title,
                           agentTag: tag,
                           agentDefinition: definitionText,
-                          validationQuery,
+                          validationRequest,
                           draftCompilationValidated: false,
                           draftExecutionValidated: false,
                       }
@@ -499,7 +499,7 @@ export default function DraftEditModule() {
         title,
         tag,
         definitionText,
-        validationQuery,
+        validationRequest,
         dirtyName,
         dirtyTitle,
         dirtyTag,
@@ -507,7 +507,7 @@ export default function DraftEditModule() {
         maxTime,
         maxCost,
         dirtyDefinition,
-        dirtyValidationQuery,
+        dirtyValidationRequest,
         dirtyUsedProfiles,
         dirtyPrompts,
         dirtyConst,
@@ -562,7 +562,7 @@ export default function DraftEditModule() {
         UI.openModule(pendingNav.next, pendingNav.payload);
     }, [pendingNav, saveChanges]);
 
-    const run = useDraftValidation({ pageState, setPageState, validationQuery, saveChanges });
+    const run = useDraftValidation({ pageState, setPageState, validationRequest, saveChanges });
     const { onValidate } = run;
 
     const publishNow = useCallback(
@@ -648,7 +648,7 @@ export default function DraftEditModule() {
                 dirtyTag ||
                 dirtyLimits ||
                 dirtyDefinition ||
-                dirtyValidationQuery ||
+                dirtyValidationRequest ||
                 dirtyUsedProfiles ||
                 dirtyPrompts ||
                 dirtyConst
@@ -659,7 +659,7 @@ export default function DraftEditModule() {
             dirtyTag,
             dirtyLimits,
             dirtyDefinition,
-            dirtyValidationQuery,
+            dirtyValidationRequest,
             dirtyUsedProfiles,
             dirtyPrompts,
             dirtyConst,
@@ -927,8 +927,8 @@ export default function DraftEditModule() {
                         ref={runRef}
                         run={run}
                         status={status}
-                        validationQuery={validationQuery}
-                        onValidationQueryChange={setValidationQuery}
+                        validationRequest={validationRequest}
+                        onValidationRequestChange={setValidationRequest}
                         runDisabled={disableValidate}
                         runTip={validateTip}
                         readyToPublish={readyNoticeShown}

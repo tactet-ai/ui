@@ -93,7 +93,7 @@ export function WelcomeSchematic({
                         className="shrink-0 text-muted-foreground"
                         style={{ height: "10%", width: "auto" }}
                     />
-                    <span className="text-muted-foreground">Ask a question…</span>
+                    <span className="text-muted-foreground">Type a request…</span>
                 </div>
 
                 <div

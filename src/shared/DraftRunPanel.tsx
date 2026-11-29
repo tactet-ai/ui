@@ -17,8 +17,8 @@ export const DraftRunPanel = forwardRef<
     {
         run: DraftValidation;
         status: ValidationStatus;
-        validationQuery: string;
-        onValidationQueryChange: (query: string) => void;
+        validationRequest: string;
+        onValidationRequestChange: (query: string) => void;
         runDisabled: boolean;
         runTip: string;
         readyToPublish: boolean;
@@ -32,8 +32,8 @@ export const DraftRunPanel = forwardRef<
     {
         run,
         status,
-        validationQuery,
-        onValidationQueryChange,
+        validationRequest,
+        onValidationRequestChange,
         runDisabled,
         runTip,
         readyToPublish,
@@ -84,11 +84,11 @@ export const DraftRunPanel = forwardRef<
                 <DraftQueryField
                     inputRef={run.queryBoxRef}
                     inConversation={run.inConversation}
-                    validationQuery={validationQuery}
-                    followupQuery={run.followupQuery}
+                    validationRequest={validationRequest}
+                    followupRequest={run.followupRequest}
                     disabled={run.isValidating}
-                    onValidationQueryChange={onValidationQueryChange}
-                    onFollowupQueryChange={run.setFollowupQuery}
+                    onValidationRequestChange={onValidationRequestChange}
+                    onFollowupRequestChange={run.setFollowupRequest}
                     onStartOver={run.startOver}
                 />
             </div>

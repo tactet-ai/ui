@@ -3,7 +3,7 @@ import { uiText } from "@/shared/uiText";
 
 export const OPTIONAL_SYS_VARIABLES: SysVariables[] = Object.values(SysVariables);
 
-const ALWAYS_AVAILABLE = ["inputs", "query", "secret"];
+const ALWAYS_AVAILABLE = ["inputs", "request", "secret", "exists"];
 
 export function alwaysAvailableSysVariables(
     optional: readonly string[] = OPTIONAL_SYS_VARIABLES,
@@ -19,8 +19,9 @@ export function sysVariableHelp(name: string): string {
             serverIp: uiText("sysVariables.serverIp"),
             cookies: uiText("sysVariables.cookies"),
             inputs: uiText("sysVariables.inputs"),
-            query: uiText("sysVariables.query"),
+            request: uiText("sysVariables.request"),
             secret: uiText("sysVariables.secret"),
+            exists: uiText("sysVariables.exists"),
         }[name] ?? ""
     );
 }

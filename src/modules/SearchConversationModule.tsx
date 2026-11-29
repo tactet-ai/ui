@@ -50,7 +50,7 @@ function formatFullLocal(epochMs: number): string {
 }
 
 type PayloadType = {
-    query?: string;
+    request?: string;
     convid?: string;
     agentName?: string;
 };
@@ -60,7 +60,7 @@ type ConversationTurn = ConversationElementModel & {
 };
 
 type LiveTurn = {
-    query: string;
+    request: string;
     agentName: string;
     agentTitle: string;
     startedAt: number;
@@ -91,12 +91,12 @@ function FinalSummary({ final }: { final: ExecAgentResponseModel }) {
     );
 }
 
-function QueryBubble({ query, at }: { query: string; at: number }) {
+function RequestBubble({ request, at }: { request: string; at: number }) {
     return (
         <div className="flex justify-end">
             <div className="w-full max-w-[72ch] rounded-2xl border bg-accent/40 px-4 py-3 text-foreground shadow-sm">
                 <div className="safe-prose prose prose-sm max-w-none break-words whitespace-pre-wrap">
-                    {query}
+                    {request}
                 </div>
                 <div className="mt-1 text-right text-xs text-muted-foreground">
                     {formatFullLocal(at)}
@@ -199,7 +199,7 @@ let matchedAgentTitle: string | null = null;
 
 export default function SearchConversationModule() {
     const payload = UI.useModulePayload<PayloadType>() ?? {};
-    const initialQuery = payload.query;
+    const initialRequest = payload.request;
     const initialConvid = payload.convid ?? null;
     const initialAgentName = payload.agentName ?? null;
 
@@ -275,6 +275,8 @@ export default function SearchConversationModule() {
 
     useEffect(() => {
         if (!initialConvid) return;
+        setLive(null);
+        setPendingAsk(null);
         (async () => {
             try {
                 const resp = await API.getConversation({ convid: initialConvid });
@@ -341,7 +343,7 @@ export default function SearchConversationModule() {
 
                     const agentName = resp.agentName ?? prev.agentName;
                     const turn: ConversationTurn = {
-                        query: prev.query,
+                        request: prev.request,
                         respondedAt: Date.now(),
                         resultCode: resp.resultCode || "ask",
                         response: { agentName, parts: prev.parts },
@@ -365,7 +367,7 @@ export default function SearchConversationModule() {
             if (!resp.success) {
                 setLoadingAgentExec(false);
                 if (resp.resultCode === "unknownConversation") setConvid(null);
-                toast.error(resp.error?.message ?? "Request failed");
+                toast.error(resp.error?.message ?? "The agent could not be run. Try again.");
                 setLive((prev) => (prev ? { ...prev, progressText: "", final: resp } : prev));
                 return;
             }
@@ -378,7 +380,7 @@ export default function SearchConversationModule() {
                 const agentName = resp.agentName ?? prev.agentName;
 
                 const turn: ConversationTurn = {
-                    query: prev.query,
+                    request: prev.request,
                     respondedAt,
                     resultCode: resp.resultCode || "success",
                     response: {
@@ -398,17 +400,17 @@ export default function SearchConversationModule() {
     };
 
     useEffect(() => {
-        if (!initialQuery || initialConvid || conversation.length > 0) return;
+        if (!initialRequest || initialConvid || conversation.length > 0) return;
 
         if (!payload.agentName) {
-            toast.error("Missing agent name for this query");
+            toast.error("Missing agent name for this request");
             return;
         }
 
         matchedAgentName = payload.agentName;
         matchedAgentTitle = payload.agentName;
-        void handleSubmitAgentExec(payload.agentName, initialQuery);
-    }, [initialQuery, initialConvid, conversation.length, payload.agentName]);
+        void handleSubmitAgentExec(payload.agentName, initialRequest);
+    }, [initialRequest, initialConvid, conversation.length, payload.agentName]);
 
     const submitFollowup = async () => {
         const q = searchBox1.trim();
@@ -435,7 +437,7 @@ export default function SearchConversationModule() {
 
         setMatching(true);
         try {
-            const resp = await API.search({ query: q, tag: options.tag });
+            const resp = await API.search({ request: q, tag: options.tag });
             if (!resp.success) {
                 toast.error(resp.error?.message || "Could not search for a matching agent.");
                 return;
@@ -469,7 +471,7 @@ export default function SearchConversationModule() {
     ) => {
         const sb = searchBox1.trim();
         const fallbackQuery =
-            conversation.length > 0 ? conversation[conversation.length - 1].query : "";
+            conversation.length > 0 ? conversation[conversation.length - 1].request : "";
         const q = (queryOverride ?? "").trim() || (sb === "" ? fallbackQuery : sb);
         const agentName = agentNameOverride ?? matchedAgentName;
 
@@ -484,7 +486,7 @@ export default function SearchConversationModule() {
 
         setLoadingAgentExec(true);
         setLive({
-            query: q,
+            request: q,
             agentName,
             agentTitle,
             startedAt: Date.now(),
@@ -498,7 +500,7 @@ export default function SearchConversationModule() {
                 url: API.getExecAgentUrl(),
                 body: {
                     ...(convid ? { convid } : {}),
-                    inputs: answers ?? { query: q },
+                    inputs: answers ?? { request: q },
                     agentName,
                     stream: true,
                 } satisfies ExecuteAgentModel,
@@ -533,14 +535,14 @@ export default function SearchConversationModule() {
 
     const followupPlaceholder = pendingAsk
         ? "Answer the question above to continue"
-        : "Ask a follow-up question";
+        : "Make a follow-up request";
 
     const renderedConversation = useMemo(() => {
         let lastShownQuery: string | null = null;
 
         const items = conversation.map((turn, i) => {
             const parts = turn.response?.parts ?? [];
-            const trimmed = (turn.query ?? "").trim();
+            const trimmed = (turn.request ?? "").trim();
             const showQueryBubble =
                 trimmed.length > 0 && (lastShownQuery === null || trimmed !== lastShownQuery);
             if (showQueryBubble) lastShownQuery = trimmed;
@@ -592,8 +594,8 @@ export default function SearchConversationModule() {
                                     return (
                                         <div key={i} className="space-y-2">
                                             {rt.showQueryBubble && (
-                                                <QueryBubble
-                                                    query={turn.query}
+                                                <RequestBubble
+                                                    request={turn.request}
                                                     at={turn.respondedAt}
                                                 />
                                             )}
@@ -616,11 +618,11 @@ export default function SearchConversationModule() {
                                             const lastQ = (
                                                 renderedConversation.lastShownQuery ?? ""
                                             ).trim();
-                                            const liveQ = (live.query ?? "").trim();
+                                            const liveQ = (live.request ?? "").trim();
                                             const showLiveQuery = !lastQ || liveQ !== lastQ;
                                             return showLiveQuery ? (
-                                                <QueryBubble
-                                                    query={live.query}
+                                                <RequestBubble
+                                                    request={live.request}
                                                     at={live.startedAt}
                                                 />
                                             ) : null;

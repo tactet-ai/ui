@@ -5,40 +5,42 @@ import { uiText } from "@/shared/uiText";
 
 export function DraftQueryField({
     inConversation,
-    validationQuery,
-    followupQuery,
+    validationRequest,
+    followupRequest,
     disabled = false,
-    onValidationQueryChange,
-    onFollowupQueryChange,
+    onValidationRequestChange,
+    onFollowupRequestChange,
     onStartOver,
     action,
     inputRef,
 }: {
     inConversation: boolean;
-    validationQuery: string;
-    followupQuery: string;
+    validationRequest: string;
+    followupRequest: string;
     disabled?: boolean;
-    onValidationQueryChange: (value: string) => void;
-    onFollowupQueryChange: (value: string) => void;
+    onValidationRequestChange: (value: string) => void;
+    onFollowupRequestChange: (value: string) => void;
     onStartOver: () => void;
     action?: ReactNode;
     inputRef?: Ref<HTMLTextAreaElement>;
 }) {
-    const label = inConversation ? "Follow-up question" : "Validation query";
+    const label = inConversation ? "Follow-up request" : "Validation request";
     return (
         <Composer
             ref={inputRef}
-            id="validationQuery"
+            id="validationRequest"
             aria-label={label}
             rows={2}
-            value={inConversation ? followupQuery : validationQuery}
+            value={inConversation ? followupRequest : validationRequest}
             onChange={(e) =>
                 inConversation
-                    ? onFollowupQueryChange(e.target.value)
-                    : onValidationQueryChange(e.target.value)
+                    ? onFollowupRequestChange(e.target.value)
+                    : onValidationRequestChange(e.target.value)
             }
             placeholder={
-                inConversation ? "Ask this conversation another question." : "A typical user query."
+                inConversation
+                    ? "Make another request in this conversation."
+                    : "A typical user request."
             }
             options={
                 <>
@@ -60,7 +62,7 @@ export function DraftQueryField({
                             onClick={onStartOver}
                             className="rounded px-1 text-xs text-primary underline-offset-2 hover:underline disabled:opacity-50"
                         >
-                            Start over with the validation query
+                            Start over with the validation request
                         </button>
                     ) : null}
                 </>

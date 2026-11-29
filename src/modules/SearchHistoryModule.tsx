@@ -24,7 +24,7 @@ export default function SearchHistoryModule() {
     const matches = useAgentMatches();
 
     const run = (agentName: string) => {
-        UI.openSubModule("SearchConversation", { query: query.trim(), agentName });
+        UI.openSubModule("SearchConversation", { request: query.trim(), agentName });
     };
 
     const onChange = (text: string) => {
@@ -46,7 +46,7 @@ export default function SearchHistoryModule() {
         setNoMatch(false);
         try {
             const options = getUiConfig().search;
-            const resp = await API.search({ query: q, tag: options.tag });
+            const resp = await API.search({ request: q, tag: options.tag });
             if (!resp.success) {
                 toast.error(resp.error?.message || "Could not search for a matching agent.");
                 return;
@@ -88,7 +88,7 @@ export default function SearchHistoryModule() {
                         <Composer
                             rows={2}
                             placeholder={uiText("placeholder.searchQuery")}
-                            aria-label="Ask a question"
+                            aria-label="Type a request"
                             className="min-h-[64px] text-base leading-relaxed"
                             value={query}
                             onChange={(e) => onChange(e.target.value)}

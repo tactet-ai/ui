@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.12.5
+ * OpenAPI spec version: 0.14.0
  */
 /**
  * Structured details about the error, when there are any.
@@ -165,7 +165,7 @@ export interface LlmModel {
   doc?: string;
   /** Identifies which configuration part this is. */
   type?: 'llm';
-  /** The adapter class that connects to this LLM. It must implement the LlmAdapter interface and be on the allowlist. */
+  /** The adapter that connects to this LLM: a bundled adapter, or a custom adapter class that implements the LlmAdapter interface and is listed under LLM adapters on the Hooks page. */
   adapter?: string;
   /** The URL of the LLM server. */
   url?: ExprString;
@@ -191,7 +191,7 @@ export interface LlmModel {
   connectionPoolName?: string;
   /** The most tools that may be sent in a single call. */
   maxTools?: number;
-  /** The user prompt sent to the LLM when a tool call fails. */
+  /** The message sent to the LLM when a tool call fails. */
   toolErrorPrompt?: string;
 }
 
@@ -829,13 +829,13 @@ export const PromptScope = {
 } as const;
 
 export interface AgentPromptModel {
-  /** The system prompt. It must evaluate to text. */
+  /** The system text. It must evaluate to text. */
   system?: PromptText | null;
-  /** The user prompt. Evaluated at each LLM call that uses this prompt. It must evaluate to text, a content part ({contentType: text|image}), or a list of them. */
+  /** The user text. Evaluated at each LLM call that uses this prompt. It must evaluate to text, a content part ({contentType: text|image}), or a list of them. */
   user?: PromptText | null;
   /** How long the prompt's history is kept. */
   scope?: PromptScope;
-  /** What the prompt is for. Shown to draft help in place of the prompt's text. */
+  /** What the prompt is for. Shown to Draft with AI in place of the prompt's text. */
   doc?: string | null;
 }
 
@@ -846,7 +846,7 @@ export type AgentResponseModelAgentPrompts = {[key: string]: AgentPromptModel};
 
 export interface DescriptorModel {
   /**
-     * What this agent does. This determines how well an agent matches a search query entered by the user. If this is empty, the agent will not be matched to any query.
+     * What this agent does. This determines how well an agent matches a request made by the user. If this is empty, the agent will not be matched to any request.
      * @maxLength 5000
      */
   description?: string;
@@ -881,7 +881,7 @@ export interface AgentResponseModel {
   isLocked?: boolean;
   /** The labels this agent stores memories under. Deleting the agent deletes every user's memories under these labels. */
   memoryLabels?: string[];
-  /** What the agent does, which is what a search matches a user's query against. Empty when the agent has no descriptor. */
+  /** What the agent does, which is what a search matches a user's request against. Empty when the agent has no descriptor. */
   descriptor?: DescriptorModel;
   /** Seconds a run of this agent may take before it is stopped. */
   maxTime?: number | null;
@@ -985,11 +985,11 @@ export interface ConnectionPoolModel {
 }
 
 export interface AgentServerModel {
-  /** The path the bundled Tactet application is served at. Leave it empty to not serve it at all. */
+  /** The path the bundled UI is served at. Leave it empty to not serve it at all. */
   uiPath?: string;
   /** The list of routes to serve. */
   routes?: AgentServerRoute[] | null;
-  /** The page where a user approves an integration's request for access. Leave it empty and it follows the application path above, which is what keeps the two in step. Set a page under that path for an application of your own, such as connect, or a full address for one hosted elsewhere, such as https://ui.example.com/connect. Whatever is set must point at where the application is really served. The request is added to it as a query parameter named c. */
+  /** The page where a user approves an integration's request for access. Leave it empty and it follows the UI path above, which is what keeps the two in step. Set a page under that path for a UI of your own, such as connect, or a full address for one hosted elsewhere, such as https://ui.example.com/connect. Whatever is set must point at where that UI is really served. The request is added to it as a query parameter named c. */
   connectPageUrl?: string;
   /** Other origins allowed to call this API, such as https://ui.example.com. */
   allowCrossOrigin?: string[];
@@ -1040,7 +1040,7 @@ export interface AgentValidationModel {
      */
   maxIterationLoops?: number;
   /**
-     * How many iterations a loop runs before yielding, so the runtime limit can be checked.
+     * How many iterations a loop runs before yielding, so the agent's time limit can be checked.
      * @minimum 1
      */
   yieldLoopsAfter?: number;
@@ -1143,7 +1143,7 @@ export interface AskInputModel {
   options?: string[];
   /** The value the input starts with. */
   default?: string | null;
-  /** Sent back by the Tactet application without being shown to the user. */
+  /** Sent back by the UI without being shown to the user. */
   hidden?: boolean;
 }
 
@@ -1267,7 +1267,7 @@ export interface PasswordModel {
      * @minimum 0
      */
   minNumbers?: number;
-  /** Help text the Tactet application shows describing these rules. */
+  /** Help text the UI shows describing these rules. */
   passwordRules?: string;
 }
 
@@ -1332,7 +1332,7 @@ export interface OidcAuthModel {
      */
   clientId: string;
   /**
-     * Where the identity provider sends the browser after signing in: the Tactet application as it is reached from a browser, such as https://tactet.example.com/ui. Register this same address at the provider as the application's redirect URI - the two must match exactly, or the provider refuses the sign-in. One address for the account.
+     * Where the identity provider sends the browser after signing in: the UI as it is reached from a browser, such as https://tactet.example.com/ui. Register this same address at the provider as the application's redirect URI - the two must match exactly, or the provider refuses the sign-in. One address for the account.
      * @maxLength 500
      */
   returnUrl: string;
@@ -1561,7 +1561,7 @@ export const SysVariables = {
 export interface SysVar {
   /** Identifies which configuration part this is. */
   type?: 'sysvar';
-  /** Which system variables agents can read from the 'sys' namespace. 'inputs' and 'query' are always available. */
+  /** Which system variables agents can read from the 'sys' namespace. 'inputs', 'request', 'secret' and 'exists' are always available. */
   sysVariables?: SysVariables[];
 }
 
@@ -1643,8 +1643,8 @@ export interface ConnectRequestResponseModel {
 }
 
 export interface ConversationElementModel {
-  /** The question the user asked. */
-  query: string;
+  /** The request the user made. */
+  request: string;
   /** The response from the agent */
   response: AgentOutput;
   /** How this turn ended: 'success' if the agent finished it, or 'ask' if the agent paused to ask the user for input. Those are the only two ways a turn is kept in a conversation. */
@@ -1708,7 +1708,7 @@ export interface DraftItemModel {
   isNewDraft?: boolean;
   /** Whether the draft definition compiles and passed the security checks. */
   draftCompilationValidated?: boolean;
-  /** Whether the draft ran successfully against its validation query. */
+  /** Whether the draft ran successfully against its validation request. */
   draftExecutionValidated?: boolean;
 }
 
@@ -1875,11 +1875,11 @@ export interface DraftResponseModel {
   agentPrompts?: DraftResponseModelAgentPrompts;
   /** Whether the agent has been published by another user, after this draft was created (changes should be merged before the draft can be published). */
   draftAgentHasChanged?: boolean;
-  /** The query the draft is run against to validate it. */
-  validationQuery?: string | null;
+  /** The request the draft is run against to validate it. */
+  validationRequest?: string | null;
   /** Whether the draft definition compiles and passed the security checks. */
   draftCompilationValidated?: boolean;
-  /** Whether the draft ran successfully against its validation query. Both this and draftCompilationValidated must be true before the draft can be published. */
+  /** Whether the draft ran successfully against its validation request. Both this and draftCompilationValidated must be true before the draft can be published. */
   draftExecutionValidated?: boolean;
   /** Whether this draft is for a new agent rather than an existing one. */
   isNewDraft?: boolean;
@@ -2484,7 +2484,7 @@ export interface PastVersionsResponseModel {
 export interface SearchHistoryModel {
   /** Identifier of this conversation. */
   convid: string;
-  /** The conversation's title. By default this is the first query in it. */
+  /** The conversation's title. By default this is the first request in it. */
   title: string;
   /** When the conversation was last run, in epoch milliseconds. */
   lastExecuted: number | null;
@@ -2631,7 +2631,7 @@ export interface SaveDraftAgentModel {
   /** Omit to leave unchanged. */
   agentDefinition?: string | null;
   /** Omit to leave unchanged. */
-  validationQuery?: string | null;
+  validationRequest?: string | null;
   /** The configuration profiles this draft would use, as profile type to names. It is a hint for writing the agent, and can go out of date as the draft is edited. Omit to leave unchanged. */
   usedProfiles?: SaveDraftAgentModelUsedProfiles;
   /** Seconds a run of this agent may take before it is stopped. Omit to leave unchanged. */
@@ -2666,7 +2666,7 @@ export interface SaveDraftNewModel {
   /** Omit to leave unchanged. */
   agentDefinition?: string | null;
   /** Omit to leave unchanged. */
-  validationQuery?: string | null;
+  validationRequest?: string | null;
   /** The configuration profiles this draft would use, as profile type to names. It is a hint for writing the agent, and can go out of date as the draft is edited. Omit to leave unchanged. */
   usedProfiles?: SaveDraftNewModelUsedProfiles;
   /** Seconds a run of this agent may take before it is stopped. Omit to leave unchanged. */
@@ -2681,11 +2681,11 @@ export interface SaveDraftNewModel {
 
 export interface SearchModel {
   /**
-     * The user's search query.
+     * The user's request.
      * @minLength 8
      * @maxLength 10000
      */
-  query: string;
+  request: string;
   /** Filter searches by this tag. Set it to an empty string to search every tag. */
   tag?: string | null;
 }
@@ -2695,7 +2695,7 @@ export interface SearchResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** The agents that matched the query, best match first. */
+  /** One, two or three agents that match the request, best match first. */
   searchResults?: AgentTitleModel[];
 }
 
@@ -2957,9 +2957,9 @@ export interface UiConfigResponseModel {
 }
 
 export interface UiPrefModel {
-  /** The color scheme of the Tactet application. */
+  /** The color scheme of the UI. */
   theme?: ThemeType;
-  /** The language of the Tactet application. Only English is supported today. */
+  /** The language of the UI. Only English is supported today. */
   lang?: string;
 }
 

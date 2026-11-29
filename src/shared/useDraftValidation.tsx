@@ -28,12 +28,12 @@ import { useJsonStream } from "@/shared/useJsonStream";
 export function useDraftValidation({
     pageState,
     setPageState,
-    validationQuery,
+    validationRequest,
     saveChanges,
 }: {
     pageState: DraftResponseModel | null;
     setPageState: Dispatch<SetStateAction<DraftResponseModel | null>>;
-    validationQuery: string;
+    validationRequest: string;
     saveChanges: () => Promise<{ success: boolean } | undefined>;
 }) {
     const sawOutputRef = useRef(false);
@@ -44,7 +44,7 @@ export function useDraftValidation({
     const [pendingAsk, setPendingAsk] = useState<AskBlocks | null>(null);
     const [askWithoutForm, setAskWithoutForm] = useState(false);
     const [inConversation, setInConversation] = useState(false);
-    const [followupQuery, setFollowupQuery] = useState("");
+    const [followupRequest, setFollowupRequest] = useState("");
 
     const queryRef = useRef<HTMLDivElement>(null);
     const queryBoxRef = useRef<HTMLTextAreaElement>(null);
@@ -115,13 +115,13 @@ export function useDraftValidation({
         async (answers?: AskBlockAnswers) => {
             if (!pageState) return;
             if (!answers) {
-                if (inConversation && !followupQuery.trim()) {
-                    toast.error("Type a follow-up question, or start a new conversation.");
+                if (inConversation && !followupRequest.trim()) {
+                    toast.error("Type a follow-up request, or start a new conversation.");
                     return;
                 }
-                if (!inConversation && !validationQuery.trim()) {
+                if (!inConversation && !validationRequest.trim()) {
                     requestAnimationFrame(() => queryBoxRef.current?.focus());
-                    toast.error("Type a validation query to run the agent with.");
+                    toast.error("Type a request to validate the agent with.");
                     return;
                 }
             }
@@ -147,7 +147,7 @@ export function useDraftValidation({
                     url: API.getValidateDraftStreamUrl(),
                     body: {
                         draftid: pageState.draftid,
-                        inputs: answers ?? (isFollowup ? { query: followupQuery.trim() } : {}),
+                        inputs: answers ?? (isFollowup ? { request: followupRequest.trim() } : {}),
                         stream: true,
                         followup: isFollowup,
                     } satisfies ValidateDraftModel,
@@ -182,7 +182,7 @@ export function useDraftValidation({
                             }
 
                             setInConversation(runStartedConversation(resp));
-                            setFollowupQuery("");
+                            setFollowupRequest("");
 
                             if (resp.resultCode === "ask") {
                                 setIsValidating(false);
@@ -238,8 +238,8 @@ export function useDraftValidation({
         },
         [
             pageState,
-            validationQuery,
-            followupQuery,
+            validationRequest,
+            followupRequest,
             saveChanges,
             start,
             inConversation,
@@ -250,7 +250,7 @@ export function useDraftValidation({
 
     const startOver = useCallback(() => {
         setInConversation(false);
-        setFollowupQuery("");
+        setFollowupRequest("");
     }, []);
 
     const clearOutput = useCallback(() => {
@@ -289,8 +289,8 @@ export function useDraftValidation({
         pendingAsk,
         askWithoutForm,
         inConversation,
-        followupQuery,
-        setFollowupQuery,
+        followupRequest,
+        setFollowupRequest,
         hasOutput,
         hasAnything: hasOutput || isValidating || askWithoutForm || Boolean(pendingAsk),
         failed: Boolean(runtimeError || validationErrors?.length),

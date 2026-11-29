@@ -25,7 +25,7 @@ export default function AgentRunModule() {
         if (!canSubmit) return;
         const q = query.trim();
         if (!q) return;
-        UI.openModule("SearchConversation", { query: q, agentName });
+        UI.openModule("SearchConversation", { request: q, agentName });
     }, [agentName, canSubmit, query]);
 
     const onKeyDown = useCallback(
@@ -54,7 +54,7 @@ export default function AgentRunModule() {
             <CardContent>
                 <Composer
                     id="searchbox3"
-                    aria-label="Agent query input"
+                    aria-label="Request for this agent"
                     placeholder={uiText("placeholder.agentRunQuery")}
                     rows={2}
                     className="min-h-[64px] text-base leading-relaxed"

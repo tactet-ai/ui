@@ -4,13 +4,13 @@ export const PAGE_HELP: Record<string, string> = {
     "draft-agents":
         "Draft agents exist in your private workspace. They can be either new agents or changes to existing agents.",
     "published-agents":
-        "These are all the agents available in the system. An agent is matched to a query only when it is included in the search index.",
+        "These are all the agents available in the system. An agent is matched to a request only when it is included in the search index.",
     "agent-view":
-        "Describe what this agent does in a few lines. This description is used by the search engine to match this agent against user queries.",
+        "Describe what this agent does in a few lines. This description is used by the search engine to match this agent against user requests.",
     "draft-edit":
         "Edit the draft definition using JSONC format (JSON with comments). Press F1 in the editor to see all the commands available. A “ character inside an agent definition shows suggestions for that location. Drafts must pass validation before they can be published.",
     "agent-run":
-        "Run this published agent directly against a query you type, without going through search. Useful for checking how an agent answers when you already know which one should handle the question.",
+        "Run this published agent directly against a request you type, without going through search. Useful for checking how an agent answers when you already know which one should handle the request.",
 
     "llm-profiles":
         "Define the LLM profiles that agents can use. Agents should refer to the profile names defined here in the 'llm' command's profile field. Create a new LLM profile to see the description of each field.",

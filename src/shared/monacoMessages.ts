@@ -18,7 +18,7 @@ const PATTERN_RULES: Record<string, PatternRule> = {
     },
     "^\\{[\\x09\\x0A\\x0D\\x20-\\x7E]+\\}$": {
         subject: "value",
-        rule: "must be an expression wrapped in braces, for example { sys.query }",
+        rule: "must be an expression wrapped in braces, for example { sys.request }",
     },
     [EXPR_TEXT.pattern]: { subject: "value", rule: EXPR_CHARACTERS_RULE },
     "^(?:\\s*(?:[^{\\s][\\s\\S]*)?|[\\s\\S]*[^\\s}]\\s*)$": {

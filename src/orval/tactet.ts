@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.12.5
+ * OpenAPI spec version: 0.14.0
  */
 import type {
   AccountModel,
@@ -1291,7 +1291,7 @@ export const getValidateDraftStreamUrl = () => {
 }
 
 /**
- * Runs the draft against its validation query, with tracing on. Progress and traces can be streamed with stream=true. A draft must validate before it can be published.
+ * Runs the draft against its validation request, with tracing on. Progress and traces can be streamed with stream=true. A draft must validate before it can be published.
  * @summary Validate a draft
  */
 export const validateDraftStream = async (validateDraftModel: ValidateDraftModel, options?: RequestInit): Promise<ValidateDraftResponseModel> => {
@@ -1322,7 +1322,7 @@ export const getSearchUrl = () => {
 }
 
 /**
- * Finds the agents that best match the search query.
+ * Finds the agents that best match the request.
  * @summary Search for agents
  */
 export const search = async (searchModel: SearchModel, options?: RequestInit): Promise<SearchResponseModel> => {
@@ -2277,7 +2277,7 @@ export const getSetConversationTitleUrl = () => {
 }
 
 /**
- * Sets the title shown for a conversation in the user's list. By default a conversation is titled with its first query.
+ * Sets the title shown for a conversation in the user's list. By default a conversation is titled with its first request.
  * @summary Rename a conversation
  */
 export const setConversationTitle = async (setConversationTitleModel: SetConversationTitleModel, options?: RequestInit): Promise<BaseResponseModel> => {

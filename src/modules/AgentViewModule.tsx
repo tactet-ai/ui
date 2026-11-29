@@ -919,9 +919,9 @@ export default function AgentViewModule() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>{uiText("agent.removeFromIndexTitle")}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Search queries will no longer match this agent, and its saved
-                            description is deleted with it. The text stays in the box until you
-                            leave this page, so you can add it back.
+                            Requests will no longer match this agent, and its saved description is
+                            deleted with it. The text stays in the box until you leave this page, so
+                            you can add it back.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
