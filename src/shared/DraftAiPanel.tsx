@@ -99,7 +99,7 @@ export function DraftAiPanel({
                     <>
                         <span className="inline-flex shrink-0 items-center gap-1 px-1 text-xs font-medium text-primary">
                             <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                            Write with AI
+                            Build with AI
                         </span>
                         {profiles}
                     </>
