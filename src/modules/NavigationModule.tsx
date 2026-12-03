@@ -114,7 +114,7 @@ const CRUMBS: Record<UI.ModuleKey, string[]> = {
     ValidationConfig: ["Guardrails", "Agent runtime"],
     AllowlistConfig: ["Guardrails", "Allowlist"],
     SysVarConfig: ["Guardrails", "System variables"],
-    OperatorsConfig: ["Guardrails", "Compile rules"],
+    CompileConfig: ["Guardrails", "Compile rules"],
     LlmProfile: ["Profiles", "LLM profiles"],
     LlmProfileDetail: ["Profiles", "LLM profiles", "Profile"],
     MCPConfig: ["Profiles", "MCP servers"],

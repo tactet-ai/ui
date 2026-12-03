@@ -33,7 +33,7 @@ export const DEV_GROUPS: RailGroup[] = [
     {
         label: "Guardrails",
         items: [
-            { label: "Compile rules", key: "OperatorsConfig" },
+            { label: "Compile rules", key: "CompileConfig" },
             { label: "Allowlist", key: "AllowlistConfig" },
             { label: "System variables", key: "SysVarConfig" },
             { label: "Runtime", key: "ValidationConfig" },

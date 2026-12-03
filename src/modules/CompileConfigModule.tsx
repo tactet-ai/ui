@@ -40,7 +40,7 @@ function ruleForMode(mode: OperatorMode, rewrite: string): OperatorMappingAction
     return { allow: true, rewrite };
 }
 
-export default function OperatorsConfigModule() {
+export default function CompileConfigModule() {
     const fh = useFieldHelp("CompileOptions", "OperatorMappingModel", "OperatorMappingAction");
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [model, setModel] = useState<ConfigPartResponseModel | null>(null);
@@ -56,7 +56,7 @@ export default function OperatorsConfigModule() {
 
         (async () => {
             try {
-                const res = await API.getSystemConfigPart({ part: "operators" });
+                const res = await API.getSystemConfigPart({ part: "compile" });
 
                 if (!res.success) {
                     toast.error(res.error?.message || "Failed to load the compile rules");
@@ -108,7 +108,7 @@ export default function OperatorsConfigModule() {
         setRule(key, ruleForMode("rewrite", rewrite));
 
     const handleNumberChange = (
-        key: "maxComprehensionDepth" | "maxGeneratorsInComprehension",
+        key: "maxComprehensionDepth" | "maxGeneratorsInComprehension" | "agentMaxLength",
         value: string,
     ) => {
         const n = Number(value);
@@ -125,7 +125,7 @@ export default function OperatorsConfigModule() {
         try {
             const nextConfigPart: CompileOptions = {
                 ...configPart,
-                type: "operators",
+                type: "compile",
                 operators: { ...(configPart.operators ?? {}) },
                 maxComprehensionDepth: configPart.maxComprehensionDepth ?? 4,
                 maxGeneratorsInComprehension: configPart.maxGeneratorsInComprehension ?? 3,
@@ -182,6 +182,30 @@ export default function OperatorsConfigModule() {
             </CardHeader>
 
             <CardContent className="space-y-8">
+                <div className="space-y-4">
+                    <div>
+                        <h3 className="text-sm font-medium">Agent definition</h3>
+                    </div>
+
+                    <div className="grid gap-2">
+                        <FieldLabel help={fh("agentMaxLength")} htmlFor="agentMaxLength">
+                            Max agent length (characters)
+                        </FieldLabel>
+                        <Input
+                            id="agentMaxLength"
+                            type="number"
+                            min={0}
+                            step={1}
+                            className="w-28"
+                            value={configPart?.agentMaxLength ?? ""}
+                            onChange={(e) => handleNumberChange("agentMaxLength", e.target.value)}
+                            disabled={isLoading}
+                        />
+                    </div>
+                </div>
+
+                <Separator />
+
                 <div className="space-y-4">
                     <div className="space-y-4">
                         <div>

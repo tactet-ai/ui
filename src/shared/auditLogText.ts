@@ -29,6 +29,7 @@ const PART_NOUNS: Record<string, { one: string; whole: string; wholeIsPlural?: b
     apiConnectionPools: { one: "Connection pool", whole: "Connection pools", wholeIsPlural: true },
     servers: { one: "Agent server", whole: "Agent servers", wholeIsPlural: true },
     secrets: { one: "Secrets", whole: "Secrets", wholeIsPlural: true },
+    compile: { one: "Compile rules", whole: "Compile rules", wholeIsPlural: true },
     operators: { one: "Compile rules", whole: "Compile rules", wholeIsPlural: true },
     search: { one: "Search settings", whole: "Search settings", wholeIsPlural: true },
     builtinAuth: { one: "Authentication", whole: "Authentication" },

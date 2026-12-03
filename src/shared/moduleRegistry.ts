@@ -15,7 +15,7 @@ export type ModuleKey =
     | "ValidationConfig"
     | "AllowlistConfig"
     | "SysVarConfig"
-    | "OperatorsConfig"
+    | "CompileConfig"
     | "LlmProfile"
     | "LlmProfileDetail"
     | "MCPConfig"
@@ -60,7 +60,7 @@ export const MODULE_IMPORTS: Record<ModuleKey, () => Promise<{ default: React.Co
     ValidationConfig: () => import("@/modules/ValidationConfigModule"),
     AllowlistConfig: () => import("@/modules/AllowlistConfigModule"),
     SysVarConfig: () => import("@/modules/SysVarConfigModule"),
-    OperatorsConfig: () => import("@/modules/OperatorsConfigModule"),
+    CompileConfig: () => import("@/modules/CompileConfigModule"),
     LlmProfile: () => import("@/modules/LlmProfileModule"),
     LlmProfileDetail: () => import("@/modules/LlmProfileDetailModule"),
     MCPConfig: () => import("@/modules/McpConfigModule"),

@@ -168,40 +168,6 @@ export default function ValidationConfigModule() {
                     </div>
                 </div>
 
-                <div className="grid max-w-3xl gap-2">
-                    <div className="flex items-center justify-between gap-3">
-                        <FieldLabel help={fh("agentMaxLength")} htmlFor="agentMaxLength">
-                            Max agent length (characters)
-                        </FieldLabel>
-                        <Input
-                            id="agentMaxLength"
-                            type="number"
-                            className="w-28 shrink-0"
-                            min={0}
-                            step={1}
-                            disabled={disabled}
-                            value={configPart?.agentMaxLength ?? ""}
-                            onChange={(e) =>
-                                setConfigPart((prev) =>
-                                    prev
-                                        ? {
-                                              ...prev,
-                                              agentMaxLength:
-                                                  e.target.value === ""
-                                                      ? undefined
-                                                      : Math.max(
-                                                            0,
-                                                            Number.parseInt(e.target.value, 10) ||
-                                                                0,
-                                                        ),
-                                          }
-                                        : prev,
-                                )
-                            }
-                        />
-                    </div>
-                </div>
-
                 <Separator />
 
                 <SectionHeading
@@ -212,7 +178,7 @@ export default function ValidationConfigModule() {
                 <div className="grid max-w-3xl gap-2">
                     <div className="flex items-center justify-between gap-3">
                         <FieldLabel help={fh("yieldLoopsAfter")} htmlFor="yieldLoopsAfter">
-                            Check runtime after this many loop iterations
+                            Check runtime every (loop iterations)
                         </FieldLabel>
                         <Input
                             id="yieldLoopsAfter"

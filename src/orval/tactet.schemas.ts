@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.14.0
+ * OpenAPI spec version: 0.14.2
  */
 /**
  * Structured details about the error, when there are any.
@@ -1046,8 +1046,6 @@ export interface AgentValidationModel {
   yieldLoopsAfter?: number;
   /** The most rows a single db command may return. */
   dbMaxRows?: number;
-  /** The most characters an agent definition may contain. */
-  agentMaxLength?: number;
   /**
      * How often a noop is sent on an idle output stream, in seconds, so browsers and proxies do not close it while the agent works.
      * @minimum 1
@@ -1174,7 +1172,7 @@ export const AuditEntryType = {
   encryption: 'encryption',
   secrets: 'secrets',
   auth: 'auth',
-  operators: 'operators',
+  compile: 'compile',
   validation: 'validation',
   allowlist: 'allowlist',
   sysvar: 'sysvar',
@@ -1483,13 +1481,15 @@ export interface OperatorMappingModel {
 
 export interface CompileOptions {
   /** Identifies which configuration part this is. */
-  type?: 'operators';
+  type?: 'compile';
   /** Which Python operators agent expressions may use, and how each is evaluated. */
   operators?: OperatorMappingModel;
   /** How deeply comprehensions may be nested in an expression. */
   maxComprehensionDepth?: number;
   /** How many 'for' clauses a single comprehension may have. */
   maxGeneratorsInComprehension?: number;
+  /** The most characters an agent definition may contain. */
+  agentMaxLength?: number;
 }
 
 export type SystemConfigPart = typeof SystemConfigPart[keyof typeof SystemConfigPart];
@@ -1500,7 +1500,7 @@ export const SystemConfigPart = {
   encryption: 'encryption',
   secrets: 'secrets',
   auth: 'auth',
-  operators: 'operators',
+  compile: 'compile',
   validation: 'validation',
   allowlist: 'allowlist',
   sysvar: 'sysvar',
@@ -2695,7 +2695,7 @@ export interface SearchResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** One, two or three agents that match the request, best match first. */
+  /** Up to three agents that match the request, best match first. Empty when none match. */
   searchResults?: AgentTitleModel[];
 }
 
