@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.14.2
+ * OpenAPI spec version: 0.14.3
  */
 /**
  * Structured details about the error, when there are any.
@@ -1939,6 +1939,8 @@ export interface ExecuteAgentModel {
   convid?: string | null;
   inputs?: ExecuteAgentModelInputs;
   stream?: boolean;
+  /** Set to true for a conversation that is kept out of the user's conversation history and kept for a shorter time, or false for a normal one. When it is not sent, a new conversation is normal and an existing one keeps its current setting. */
+  transient?: boolean | null;
 }
 
 export interface FrozenInfoResponseModel {

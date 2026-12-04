@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.14.2
+ * OpenAPI spec version: 0.14.3
  */
 import type {
   AccountModel,

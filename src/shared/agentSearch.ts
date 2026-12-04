@@ -35,12 +35,15 @@ export function decideFollowup(
     results: AgentTitleModel[],
     behavior: FollowupBehavior,
     previous: AgentTitleModel | null,
+    { offerPreviousWithMatches = true }: { offerPreviousWithMatches?: boolean } = {},
 ): MatchOutcome {
     const top = results[0];
     const prev = previous?.agentName?.trim() ? previous : null;
     const runPrev: MatchOutcome = prev
         ? { kind: "run", agentName: prev.agentName }
         : { kind: "noMatch" };
+    const offered = (): AgentTitleModel[] =>
+        offerPreviousWithMatches || results.length === 0 ? withPrevious(results, prev) : results;
 
     switch (behavior) {
         case FollowupBehavior.executePrevious:
@@ -52,11 +55,11 @@ export function decideFollowup(
         case FollowupBehavior.executeOnlyMatch:
             if (results.length === 1) return { kind: "run", agentName: top.agentName };
             if (results.length === 0) return runPrev;
-            return { kind: "show", results: withPrevious(results, prev) };
+            return { kind: "show", results: offered() };
 
         case FollowupBehavior.showResults:
         default: {
-            const list = withPrevious(results, prev);
+            const list = offered();
             return list.length > 0 ? { kind: "show", results: list } : { kind: "noMatch" };
         }
     }
