@@ -78,3 +78,7 @@ Two things to know before changing this: never add a static `import "monaco-edit
 - **Types come from the server.** Use the generated types in `src/orval`; do not redeclare API shapes locally. The one exception is `src/shared/agentSchema.ts`, which types the agent JSON schema: that is a document the server serves, not part of the REST API.
 - **Check `success` on every response.** The API answers with `{ success, error: { message, cause, data }, ... }`; show `error.message` when it is false. **Only the server's words reach the reader**: an internal fault is logged and the module's own copy is shown instead, via `errorText()` in `src/shared/apiError.ts`.
 - **Vendored code stays vendored.** `src/components`, `src/hooks` and `src/lib` come from shadcn/ui and are kept unmodified so upstream updates remain easy to apply.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
