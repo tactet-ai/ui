@@ -9,9 +9,6 @@ export const HOOK_KEYS = [
     "onAgentError",
     "onAgentPublish",
     "onAgentDelete",
-    "save",
-    "restore",
-    "deleteConversation",
     "vault",
     "encryptionKey",
     "beforeLlmCall",
@@ -24,7 +21,6 @@ export const HOOK_GROUPS: { title: string; keys: readonly HookKey[] }[] = [
     { title: "Agent server", keys: ["onStart", "onEnd"] },
     { title: "Agent runs", keys: ["onAgentStart", "onAgentEnd", "onAgentError"] },
     { title: "Publishing", keys: ["onAgentPublish", "onAgentDelete"] },
-    { title: "Conversation state", keys: ["save", "restore", "deleteConversation"] },
     { title: "Secrets and encryption", keys: ["vault", "encryptionKey"] },
     { title: "Model and API calls", keys: ["beforeLlmCall", "afterLlmCall", "beforeApiCall"] },
 ];

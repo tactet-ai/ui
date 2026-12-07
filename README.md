@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://tactet.com">
-    <img src="https://tactet.com/images/og13.png" alt="Tactet: Model‑neutral agent platform for the enterprise" width="600">
+    <img src="https://tactet.com/images/og14.png" alt="Tactet: Model‑neutral agent platform for the enterprise" width="600">
   </a>
 </p>
 
@@ -8,7 +8,7 @@
 
 This repository contains the **Tactet UI**: the React web interface of the Tactet Agent Server. The agent server on PyPI already bundles a built copy of it.
 
-Many parts of this UI were generated with AI, against the agent server's REST API, so it is not actively supported. Please feel free to clone and adapt the UI, especially the end user search interface, for your needs.
+Most parts of this UI were generated with AI. Please feel free to clone and adapt the UI, especially the end user search interface, for your needs. See **[Build with AI](https://tactet.com/docs/gui/building-a-ui-with-an-ai-assistant.html)**
 
 ## Getting started
 

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.14.3
+ * OpenAPI spec version: 0.15.1
  */
 /**
  * Structured details about the error, when there are any.
@@ -1566,7 +1566,7 @@ export interface SysVar {
 }
 
 export interface HooksModel {
-  /** Python functions and classes this server calls at set points. They are loaded when the agent server starts, so a change takes effect only after a restart. A path that cannot be loaded is logged, and the agent server then refuses to run agents until it is fixed. Every function must be async and takes one dict argument holding what is relevant to the call, including isValidation. Only vault, encryptionKey and restore return a value. To refuse, a function raises an exception, and its message is shown as it is. The code must be installed on every agent server of this account. */
+  /** Python functions and classes this server calls at set points. They are loaded when the agent server starts, so a change takes effect only after a restart. A path that cannot be loaded is logged, and the agent server then refuses to run agents until it is fixed. Every function must be async and takes one dict argument holding what is relevant to the call, including isValidation. Only vault and encryptionKey return a value. To refuse, a function raises an exception, and its message is shown as it is. The code must be installed on every agent server of this account. */
   type?: 'hooks';
   /** Called once when the agent server starts. If it raises, the server does not start. */
   onStart?: string | null;
@@ -1582,12 +1582,6 @@ export interface HooksModel {
   onAgentPublish?: string | null;
   /** Called after an agent is deleted, with its name. If it raises, the caller gets an error that says the agent was deleted. */
   onAgentDelete?: string | null;
-  /** Stores a conversation's state, given convid, state, userEmail and agentName. The state is not encrypted by this server, and ownership is not checked by the cloud service. Validation runs keep their state in the cloud service. Set together with restore and deleteConversation. */
-  save?: string | null;
-  /** Returns the state stored by save for a convid, or None when there is none. It also receives userEmail, so it can check who owns the conversation. Set together with save and deleteConversation. */
-  restore?: string | null;
-  /** Deletes the state stored by save for a convid. Set together with save and restore. Expiring stored state is the customer's responsibility. */
-  deleteConversation?: string | null;
   /** Returns the value of a secret, given its name, for the vault secret source. Called before an agent runs, for each secret the agent reads. */
   vault?: string | null;
   /** Returns the encryption key as bytes, given keyName, for end-to-end encryption. */
