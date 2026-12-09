@@ -10,6 +10,7 @@ import { preloadModule } from "@/shared/moduleRegistry";
 import { AgentSuggestions, NoAgentMatch } from "@/shared/AgentSuggestions";
 import { decideSearch, useAgentMatches } from "@/shared/agentSearch";
 import { getUiConfig } from "@/shared/uiConfig";
+import { searchRequest } from "@/shared/searchOptions";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
 
@@ -46,7 +47,7 @@ export default function SearchHistoryModule() {
         setNoMatch(false);
         try {
             const options = getUiConfig().search;
-            const resp = await API.search({ request: q, tag: options.tag });
+            const resp = await API.search(searchRequest(q, options));
             if (!resp.success) {
                 toast.error(resp.error?.message || "Could not search for a matching agent.");
                 return;

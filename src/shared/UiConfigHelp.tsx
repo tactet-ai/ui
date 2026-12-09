@@ -14,6 +14,14 @@ const ENTRIES: Entry[] = [
         text: "Only agents carrying this tag are searched. Leave empty to search every tag.",
     },
     {
+        key: "search.rerank",
+        text: "Set to true to reorder the matching agents by comparing the request with their descriptions. If that takes too long or fails, the matches stay in search order. When left out, the server's default applies, which is false.",
+    },
+    {
+        key: "search.maxResults",
+        text: "The most agents a search returns, from 1 to 3. When left out, the server's default applies, which is 3.",
+    },
+    {
         key: "search.searchBehavior",
         text: "What happens when the user presses Enter on a new search. One of:",
         values: [

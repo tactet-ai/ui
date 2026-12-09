@@ -17,6 +17,7 @@ import { AskInputsForm, type AskBlockAnswers, type AskBlocks } from "@/shared/As
 import { hasAskBlocks } from "@/shared/askBlocks";
 import { decideFollowup, followupNeedsSearch, useAgentMatches } from "@/shared/agentSearch";
 import { getUiConfig } from "@/shared/uiConfig";
+import { searchRequest } from "@/shared/searchOptions";
 import { AgentSuggestions, NoAgentMatch } from "@/shared/AgentSuggestions";
 import { SafeContent } from "@/shared/SafeContent";
 import { showsEmptyAnswerNotice } from "@/shared/agentOutput";
@@ -437,7 +438,7 @@ export default function SearchConversationModule() {
 
         setMatching(true);
         try {
-            const resp = await API.search({ request: q, tag: options.tag });
+            const resp = await API.search(searchRequest(q, options));
             if (!resp.success) {
                 toast.error(resp.error?.message || "Could not search for a matching agent.");
                 return;

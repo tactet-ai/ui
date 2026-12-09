@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.15.1
+ * OpenAPI spec version: 0.16.0
  */
 /**
  * Structured details about the error, when there are any.
@@ -2564,6 +2564,13 @@ export interface ReportWindow {
   end: number;
 }
 
+export type RerankModel = typeof RerankModel[keyof typeof RerankModel];
+
+
+export const RerankModel = {
+  jev: 'jev',
+} as const;
+
 export interface RevokeIntegrationTokenModel {
   /**
      * The token to revoke.
@@ -2684,6 +2691,16 @@ export interface SearchModel {
   request: string;
   /** Filter searches by this tag. Set it to an empty string to search every tag. */
   tag?: string | null;
+  /** Set to true to rerank the matching agents by comparing the request with their descriptions. If reranking takes too long or fails, the results come back in search order. */
+  rerank?: boolean;
+  /** The model that reranks the results. */
+  rerankModel?: RerankModel;
+  /**
+     * The most agents to return, from 1 to 3.
+     * @minimum 1
+     * @maximum 3
+     */
+  maxResults?: number;
 }
 
 export interface SearchResponseModel {
