@@ -198,7 +198,8 @@ export default function CompileConfigModule() {
                             <Input
                                 id="agentMaxLength"
                                 type="number"
-                                min={0}
+                                min={1}
+                                max={20480}
                                 step={1}
                                 className="w-28"
                                 value={configPart?.agentMaxLength ?? ""}

@@ -236,7 +236,7 @@ export const getEmailCodeUrl = () => {
 }
 
 /**
- * Call to reset one's password. The system sends an email with a code that can be used to create a new password.
+ * Emails a code for creating a password: a first one for a new user, or a new one for a user who forgot theirs. It answers success whether or not the address is known.
  * @summary Email a code to reset a password
  */
 export const emailCode = async (emailCodeModel: EmailCodeModel, options?: RequestInit): Promise<BaseResponseModel> => {
@@ -267,7 +267,7 @@ export const getCreatePasswordWithEmailCodeUrl = () => {
 }
 
 /**
- * When the user receives a code in the email to reset the password, they enter it on the UI. The UI then prompts them to create a new password.
+ * Sets a password using the emailed code. It signs the user out of every session and revokes all their integration tokens.
  * @summary Create a password with an email code
  */
 export const createPasswordWithEmailCode = async (createPasswordWithEmailCodeModel: CreatePasswordWithEmailCodeModel, options?: RequestInit): Promise<BaseResponseModel> => {
@@ -553,7 +553,7 @@ export const getCreateDraftFromAgentUrl = () => {
 }
 
 /**
- * Creates a draft to make changes to an existing agent, and returns its draftid (the agent name). Succeeds whether the draft was created or already existed.
+ * Creates a draft to make changes to an existing agent, and returns its draftid (the agent name). Succeeds whether the draft was created or already existed. A developer is refused when the agent reads a secret directly; that needs the development lead role or above.
  * @summary Create a draft for an existing agent
  */
 export const createDraftFromAgent = async (agentNameModel: AgentNameModel, options?: RequestInit): Promise<CreateDraftFromAgentResponseModel> => {
@@ -739,7 +739,7 @@ export const getPublishDraftUrl = () => {
 }
 
 /**
- * This publishes the draft agent to the system. It returns success false with didMetaChange when the agent's title, run limits or prompts were changed after the draft was made and overwrite is off.
+ * This publishes the draft agent to the system. It returns success false with didMetaChange when the agent's title, groups, run limits, prompts or const were changed after the draft was made and overwrite is off. It also returns success false when another agent took a new draft's name after it was validated.
  * @summary Publish a draft agent
  */
 export const publishDraft = async (publishDraftModel: PublishDraftModel, options?: RequestInit): Promise<PublishDraftResponseModel> => {
@@ -925,7 +925,7 @@ export const getGetPastAgentUrl = () => {
 }
 
 /**
- * Gets a past version of an agent. Only the versions from the last three months are maintained.
+ * Gets a past version of an agent. Only its name, title, tag, definition, version and last publisher are returned; the other fields come back as defaults. How long a past version is kept depends on the account's plan.
  * @summary Get a past version of an agent
  */
 export const getPastAgent = async (getPastAgentModel: GetPastAgentModel, options?: RequestInit): Promise<AgentResponseModel> => {
@@ -1049,7 +1049,7 @@ export const getUpdateAgentGroupsUrl = () => {
 }
 
 /**
- * Changes the groups of one published agent, without publishing it again. The groups decide who can find and run the agent.
+ * Changes the groups of one published agent, without publishing it again. The groups decide which end users can find and run the agent; developers and above are not limited by them.
  * @summary Update an agent's groups
  */
 export const updateAgentGroups = async (updateAgentGroupsModel: UpdateAgentGroupsModel, options?: RequestInit): Promise<BaseResponseModel> => {
@@ -1111,7 +1111,7 @@ export const getPublishDescriptorUrl = () => {
 }
 
 /**
- * Publish an agent descriptor and index it for search. The call returns when indexing is done, usually in about 15 seconds. Do not retry a slow call: a retry starts a second indexing of the same agent.
+ * Publish an agent descriptor and index it for search. The call returns when indexing is done, usually in about 15 seconds. A second call for the same agent while one is running is refused.
  * @summary Publish an agent descriptor
  */
 export const publishDescriptor = async (publishDescriptorModel: PublishDescriptorModel, options?: RequestInit): Promise<PublishDescriptorResponseModel> => {
@@ -1173,7 +1173,7 @@ export const getGetAuditLogUrl = () => {
 }
 
 /**
- * Gets the workspace audit log, newest first — for example, submissions of agents for indexing or removal and their outcomes. Can be narrowed by time range and entry type.
+ * Gets the audit log for a time window, newest first: for example agents published, indexed or removed from the index, and configuration changes. Can be filtered by entry type or by user, not both. Entries above the caller's role are not returned.
  * @summary Get the audit log
  */
 export const getAuditLog = async (getAuditLogModel: GetAuditLogModel, options?: RequestInit): Promise<GetAuditLogResponseModel> => {
@@ -1266,7 +1266,7 @@ export const getGetApiConnectionPoolNamesUrl = () => {
 }
 
 /**
- * Gets the names of the API connection pools defined in the system. LLM profiles, API profiles and agent server configs must use one of the pools named here.
+ * Gets the names of the API connection pools defined in the system. LLM profiles and API profiles must use one of the pools named here.
  * @summary Get the API connection pool names
  */
 export const getApiConnectionPoolNames = async (emptyRequestModel: EmptyRequestModel, options?: RequestInit): Promise<ApiConnectionPoolNamesResponseModel> => {
@@ -1328,7 +1328,7 @@ export const getValidateDraftStreamUrl = () => {
 }
 
 /**
- * Runs the draft against its validation request, with tracing on. Progress and traces can be streamed with stream=true. A draft must validate before it can be published.
+ * Compiles and checks the draft, then runs it against its validation request. Progress and traces are streamed with stream=true. A draft must validate before it can be published.
  * @summary Validate a draft
  */
 export const validateDraftStream = async (validateDraftModel: ValidateDraftModel, options?: RequestInit): Promise<ValidateDraftResponseModel> => {
@@ -1452,7 +1452,7 @@ export const getRotateLicenseUrl = () => {
 }
 
 /**
- * This call is used to periodically rotate the license key of the system. The old license will still stay active until the time specified here. The servers must be restarted within this duration, with the new license key.
+ * This call is used to periodically rotate the license key of the system. The old license will still stay active until the time specified here. The servers must be restarted within this duration, with the new license key. Refused while the old key of an earlier rotation has not yet expired.
  * @summary Change license key
  */
 export const rotateLicense = async (rotateLicenseModel: RotateLicenseModel, options?: RequestInit): Promise<RotateLicenseResponseModel> => {
@@ -1514,7 +1514,7 @@ export const getRotateEncryptionKeyUrl = () => {
 }
 
 /**
- * Rotates the account's encryption key. New data is encrypted with the new key, while data encrypted with earlier keys stays readable. Agent servers keep using the previous key until they are restarted. The key can be rotated at most once every 90 days.
+ * Rotates the account's encryption key. New data is encrypted with the new key, while data encrypted with earlier keys stays readable. Agent servers keep using the previous key until they are restarted. The key can be rotated at most once every 90 days. Refused while the account is frozen.
  * @summary Rotate the encryption key
  */
 export const rotateEncryptionKey = async (emptyRequestModel: EmptyRequestModel, options?: RequestInit): Promise<RotateEncryptionKeyResponseModel> => {
@@ -1545,7 +1545,7 @@ export const getAddUsersUrl = () => {
 }
 
 /**
- * Adds a list of users to the system with the role provided.
+ * Adds up to 25 users with the role and groups given. All are added or none: if any address is rejected, nothing is added. Only an owner can add an owner.
  * @summary Add users
  */
 export const addUsers = async (addUsersModel: AddUsersModel, options?: RequestInit): Promise<AddUsersResponseModel> => {
@@ -1576,7 +1576,7 @@ export const getGetUsersUrl = () => {
 }
 
 /**
- * This call fetches all the users in the system.
+ * Fetches a page of the people in the account, optionally only those holding one role. Service accounts are not included; getServiceAccounts lists them.
  * @summary Get users
  */
 export const getUsers = async (getUsersModel: GetUsersModel, options?: RequestInit): Promise<GetUsersResponseModel> => {
@@ -1638,7 +1638,7 @@ export const getDeleteUsersUrl = () => {
 }
 
 /**
- * Deletes users from the system. Once deleted, a user cannot be recovered. Users with a role of owner can be deleted only by another owner.
+ * Deletes users from the system. Once deleted, a user cannot be recovered. Users with a role of owner can be deleted only by another owner. Nobody can delete themselves. If any address is unknown, nothing is deleted.
  * @summary Delete users
  */
 export const deleteUsers = async (deleteUsersModel: DeleteUsersModel, options?: RequestInit): Promise<BaseResponseModel> => {
@@ -1669,7 +1669,7 @@ export const getUpdateRoleUrl = () => {
 }
 
 /**
- * Modifies a user's role. Users can run searches and execute agents. Developers can draft and publish agents and descriptors. Development leads (devlead) can also save and delete profiles and change the system settings. Administrators can also add and manage users and groups. Owners can access billing information. Each role is a superset of the one below it. Only owners can assign the role of an owner to a user.
+ * Modifies the role of up to 25 users. Users can run searches and execute agents. Developers can also draft and publish agents. Development leads (devlead) can also save and delete profiles and change the system settings, except the sign-in settings. Administrators can also change the sign-in settings, manage users, service accounts and groups, rotate keys and freeze the account. Owners can also manage the account and billing. Each role is a superset of the one below it. Only an owner can assign the owner role or change the role of an owner, and nobody can change their own role.
  * @summary Modify a user's role
  */
 export const updateRole = async (updateRoleModel: UpdateRoleModel, options?: RequestInit): Promise<BaseResponseModel> => {
@@ -1855,7 +1855,7 @@ export const getGetGroupsUrl = () => {
 }
 
 /**
- * Lists every group defined on the account. Groups control who can find and run an agent and who can use a profile.
+ * Lists every group defined on the account. Groups control which agents an end user can find and run. The groups of a profile limit which groups an agent that uses it can be opened to. Developers and above are not limited by groups.
  * @summary Get the account's groups
  */
 export const getGroups = async (emptyRequestModel: EmptyRequestModel, options?: RequestInit): Promise<GroupsResponseModel> => {
@@ -1948,7 +1948,7 @@ export const getDeleteGroupUrl = () => {
 }
 
 /**
- * Deletes a group and removes it from every user, agent and profile that was in it, then returns the full list.
+ * Deletes a group that nothing uses, then returns the full list. A group that a user, service account, agent or profile is in is refused.
  * @summary Delete a group
  */
 export const deleteGroup = async (deleteGroupModel: DeleteGroupModel, options?: RequestInit): Promise<GroupsResponseModel> => {
@@ -2010,7 +2010,7 @@ export const getFreezeUrl = () => {
 }
 
 /**
- * This call can be made to stop any changes to agents or descriptors in the system. No new agents can be published either. Developers can still create draft agents and run them.
+ * Freezes the account. A freeze stops every change to agents and configuration: drafts, publishing, profiles and settings.
  * @summary Freeze system
  */
 export const freeze = async (emptyRequestModel: EmptyRequestModel, options?: RequestInit): Promise<BaseResponseModel> => {
@@ -2103,7 +2103,7 @@ export const getGetSystemConfigPartUrl = () => {
 }
 
 /**
- * Gets one of the configurations. See the documentation for more details.
+ * Gets one of the system configurations. The sign-in settings need the administrator role.
  * @summary Get a configuration
  */
 export const getSystemConfigPart = async (configPartRequestModel: ConfigPartRequestModel, options?: RequestInit): Promise<ConfigPartResponseModel> => {
@@ -2134,8 +2134,8 @@ export const getGetAgentConfigPartUrl = () => {
 }
 
 /**
- * Gets one of the configurations. See the documentation for more details.
- * @summary Get a collection configuration
+ * Lists every profile of one kind (llm, api, mcp or db), each with its groups and the agents that use it.
+ * @summary Get the profiles of one kind
  */
 export const getAgentConfigPart = async (agentConfigPartRequestModel: AgentConfigPartRequestModel, options?: RequestInit): Promise<AgentConfigPartResponseModel> => {
 
@@ -2196,8 +2196,8 @@ export const getUpsertAgentConfigPartUrl = () => {
 }
 
 /**
- * Add or update one of the objects in a collection configuration. See the documentation for more details.
- * @summary Add or update a collection config object
+ * Adds a profile or updates an existing one. Needs the development lead role or above. Refused while the account is frozen.
+ * @summary Add or update a profile
  */
 export const upsertAgentConfigPart = async (upsertAgentConfigPartModel: UpsertAgentConfigPartModel, options?: RequestInit): Promise<UpsertAgentConfigPartResponseModel> => {
 
@@ -2227,8 +2227,8 @@ export const getDeleteAgentConfigPartUrl = () => {
 }
 
 /**
- * Deletes one of the elements in a collection configuration. See the documentation for more details.
- * @summary Delete a collection config object
+ * Deletes a profile. Refused while any agent uses it, and while the account is frozen. Needs the development lead role or above.
+ * @summary Delete a profile
  */
 export const deleteAgentConfigPart = async (deleteAgentConfigPartModel: DeleteAgentConfigPartModel, options?: RequestInit): Promise<BaseResponseModel> => {
 
@@ -2376,7 +2376,7 @@ export const getGetConversationUrl = () => {
 }
 
 /**
- * Gets the state of a previous conversation. This is called when the user clicks on past search results.
+ * Gets the turns of a past conversation, for when the user opens one from their list.
  * @summary Get a past conversation
  */
 export const getConversation = async (conversationRequestModel: ConversationRequestModel, options?: RequestInit): Promise<GetConversationResponseModel> => {
@@ -2438,7 +2438,7 @@ export const getGetUnpinnedConversationsUrl = () => {
 }
 
 /**
- * Gets this user's recent unpinned conversations, most recently used first. These expire after ninety days.
+ * Gets this user's recent unpinned conversations, most recently used first. A conversation expires when it has not been used for the retention period of the account's plan.
  * @summary Get recent conversations
  */
 export const getUnpinnedConversations = async (getUnpinnedConversationsModel: GetUnpinnedConversationsModel, options?: RequestInit): Promise<UnpinnedConversationsResponseModel> => {
@@ -2469,7 +2469,7 @@ export const getSetConversationTitleUrl = () => {
 }
 
 /**
- * Sets the title shown for a conversation in the user's list. By default a conversation is titled with its first request.
+ * Sets the title shown for a conversation in the user's list. By default a conversation is titled with the first 200 characters of its first request.
  * @summary Rename a conversation
  */
 export const setConversationTitle = async (setConversationTitleModel: SetConversationTitleModel, options?: RequestInit): Promise<BaseResponseModel> => {
@@ -2531,7 +2531,7 @@ export const getDeleteConversationUrl = () => {
 }
 
 /**
- * Deletes one of the user's own conversations, along with everything the agent saved in it. This cannot be undone.
+ * Deletes one of the user's own conversations and its saved state. Memories the agent stored are kept. This cannot be undone.
  * @summary Delete a conversation
  */
 export const deleteConversation = async (deleteConversationModel: DeleteConversationModel, options?: RequestInit): Promise<BaseResponseModel> => {

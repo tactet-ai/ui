@@ -619,6 +619,14 @@ export default function DraftEditModule() {
                     setMetaChanged(resp.metaFieldsChanged ?? []);
                     return;
                 }
+                const refused = (resp?.validationErrors ?? [])
+                    .map((entry) => entry.detail)
+                    .filter(Boolean);
+                if (!resp?.success && refused.length > 0) {
+                    toast.warning(refused.join(" "));
+                    await fetchDraft();
+                    return;
+                }
                 if (!resp?.success) {
                     try {
                         const check = await API.getDraft({ draftid: pageState.draftid });

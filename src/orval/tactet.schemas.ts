@@ -13,9 +13,9 @@ export type ErrorResponseModelData = { [key: string]: unknown };
 export interface ErrorResponseModel {
   /** What went wrong, written to be displayed in the UI. */
   message: string;
-  /** Where in the agent the error happened, as a dotted path such as main.commands.trace, so the UI can link to it. Empty when the error has no location. */
+  /** Where in the agent the error happened, as a dotted path such as main.commands.trace, so the UI can link to it. Left out when the error has no location. */
   path?: string;
-  /** The name of the underlying error, when the failure was caused by another one. */
+  /** The text of the underlying error. Set only when the Tactet service could not be reached. */
   cause?: string | null;
   /** Structured details about the error, when there are any. */
   data?: ErrorResponseModelData;
@@ -34,7 +34,7 @@ export interface AccountModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** Name of this account. The UI may show a previous name until the agent server is restarted. */
+  /** Name of this account. */
   accountName?: string;
   /** Where invoices and billing notices for this account are sent. */
   billingEmail?: string | null;
@@ -46,7 +46,7 @@ export interface AccountModel {
   serviceLevel?: ServiceLevel;
   /** When this account began paying, in epoch milliseconds. Empty until the account moves to a paid plan. */
   billingStartAt?: number | null;
-  /** Whether this account can move to a paid plan now. When false, startPaidService is refused. */
+  /** Whether paid plans are offered now. When false, startPaidService is refused. It is also refused for an account that is already on a paid plan. */
   paidServiceAvailable?: boolean;
   /** Account creation date in epoch milliseconds. */
   createdAt: number;
@@ -57,8 +57,6 @@ export type AuthMethod = typeof AuthMethod[keyof typeof AuthMethod];
 
 export const AuthMethod = {
   builtin: 'builtin',
-  passwordless: 'passwordless',
-  saml2: 'saml2',
   oidc: 'oidc',
 } as const;
 
@@ -129,6 +127,12 @@ export interface AgentConfigPartRequestModel {
  * @maxLength 5000
  * @pattern ^(?:\{[\x20-\x7E\t\r\n]*\}|[^{][\s\S]*|\{(?:[\s\S]*[^}])?|)$
  */
+export type ExprStringMinLenMinLength1 = string;
+
+/**
+ * @maxLength 5000
+ * @pattern ^(?:\{[\x20-\x7E\t\r\n]*\}|[^{][\s\S]*|\{(?:[\s\S]*[^}])?|)$
+ */
 export type ExprString = string;
 
 export interface JsonValue {}
@@ -166,16 +170,22 @@ export interface LlmModel {
      */
   name: string;
   /**
-     * Free-text notes about this profile, for whoever maintains the configuration.
+     * Free-text notes about this profile. They are returned with the list of profiles and given to Draft with AI, so write what the profile is for.
      * @maxLength 500
      */
   doc?: string;
   /** Identifies which configuration part this is. */
   type?: 'llm';
-  /** The adapter that connects to this LLM: a bundled adapter, or a custom adapter class that implements the LlmAdapter interface and is listed under LLM adapters on the Hooks page. */
-  adapter?: string;
-  /** The URL of the LLM server. */
-  url?: ExprString;
+  /**
+     * The adapter that connects to this LLM: a bundled adapter, or a custom adapter class that implements the LlmAdapter interface and is listed under LLM adapters on the Hooks page.
+     * @minLength 1
+     */
+  adapter: string;
+  /**
+     * The full URL each request is posted to. Nothing is added to it, so include the endpoint path. A query string in it is sent as query parameters.
+     * @minLength 1
+     */
+  url: ExprStringMinLenMinLength1;
   /** Headers added to the request. Values are dynamic strings, as in agents. */
   headers?: LlmModelHeaders;
   /** Query parameters. Values are dynamic strings, as in agents. */
@@ -186,7 +196,7 @@ export interface LlmModel {
   model: string;
   /** The model's prices per million tokens. The cost of a run is calculated from these. */
   pricing?: ModelDetails;
-  /** The token ceiling for agents using this profile. An agent may ask for fewer but not more. What it counts depends on the vendor. */
+  /** The output token limit sent with every LLM call that uses this profile. An agent cannot change it. What it counts depends on the vendor. */
   maxTokens?: number;
   /** How many times a failed request is retried. */
   retries?: number;
@@ -196,7 +206,7 @@ export interface LlmModel {
      * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
      */
   connectionPoolName?: string;
-  /** The most tools that may be sent in a single call. */
+  /** The most agent functions and MCP tools an llm command may offer in a single call. Vendor tools are not counted. An agent that goes over it fails. */
   maxTools?: number;
   /** The message sent to the LLM when a tool call fails. */
   toolErrorPrompt?: string;
@@ -213,7 +223,7 @@ export const PathAdd = {
 
 export interface ValueModel {
   value: ExprString;
-  /** Whether this header value can be overridden. */
+  /** Whether this value can be overridden. It applies to a header and to a query parameter alike. */
   override?: boolean;
 }
 
@@ -237,7 +247,7 @@ export interface ApiServerModel {
      */
   name: string;
   /**
-     * Free-text notes about this profile, for whoever maintains the configuration.
+     * Free-text notes about this profile. They are returned with the list of profiles and given to Draft with AI, so write what the profile is for.
      * @maxLength 500
      */
   doc?: string;
@@ -280,7 +290,7 @@ export interface McpServerModel {
      */
   name: string;
   /**
-     * Free-text notes about this server, for whoever maintains the configuration.
+     * Free-text notes about this server. They are returned with the list of profiles and given to Draft with AI, so write what the server is for.
      * @maxLength 500
      */
   doc?: string;
@@ -288,12 +298,12 @@ export interface McpServerModel {
   url: ExprString;
   /** Headers sent with every call, including any authentication. */
   headers?: McpServerModelHeaders;
-  /** MCP (JSON-RPC) error codes treated as recoverable: the error is given back to the LLM to correct itself instead of failing the agent. Defaults to -32600 (invalid request), -32601 (method not found) and -32602 (invalid params). */
+  /** MCP (JSON-RPC) error codes treated as recoverable: the error is given back to the LLM to correct itself instead of failing the agent. Defaults to -32600 (invalid request), -32601 (method not found) and -32602 (invalid params). A listed code is recoverable only when the error carries a message. A tool result that the server marks as an error is always given back to the LLM. */
   retryableErrorCodes?: number[];
 }
 
 /**
- * The transaction isolation level, such as 'READ COMMITTED' or 'AUTOCOMMIT'. Leave unset for the driver's default.
+ * The transaction isolation level: 'READ COMMITTED' or 'AUTOCOMMIT'. Leave unset for the driver's default.
  */
 export type DbConnectionPoolIsolationLevel = typeof DbConnectionPoolIsolationLevel[keyof typeof DbConnectionPoolIsolationLevel] | null;
 
@@ -309,7 +319,7 @@ export const DbConnectionPoolIsolationLevel = {
 export type DbConnectionPoolConnectArgs = {[key: string]: JsonValue};
 
 export interface DbConnectionPool {
-  /** The transaction isolation level, such as 'READ COMMITTED' or 'AUTOCOMMIT'. Leave unset for the driver's default. */
+  /** The transaction isolation level: 'READ COMMITTED' or 'AUTOCOMMIT'. Leave unset for the driver's default. */
   isolationLevel?: DbConnectionPoolIsolationLevel;
   /** The number of connections kept open in the pool. */
   poolSize?: number;
@@ -324,7 +334,7 @@ export interface DbConnectionPool {
   /** Arguments passed straight through to the database driver. Certificate files belong here. */
   connectArgs?: DbConnectionPoolConnectArgs;
   /**
-     * Close a pool and its connections after it has not been used for this many seconds. 0 keeps it open until the profile changes.
+     * Close a pool and its connections after it has not been used for this many seconds. 0 keeps it open. Whatever the value, a change to any database profile replaces every pool, and a pool is closed when its connection string evaluates to a different value.
      * @minimum 0
      */
   idleTimeout?: number;
@@ -340,7 +350,7 @@ export interface DbConnectionModel {
      */
   name: string;
   /**
-     * Free-text notes about this profile, for whoever maintains the configuration.
+     * Free-text notes about this profile. They are returned with the list of profiles and given to Draft with AI, so write what the profile is for.
      * @maxLength 500
      */
   doc?: string;
@@ -414,7 +424,7 @@ export interface AgentCostVersionRow {
   firstExecutedAt?: number;
   /** When the last execution happened, in epoch milliseconds. */
   lastExecutedAt?: number;
-  /** Cost over the window for this version, one entry per bucket. */
+  /** Cost over the window for this version, one entry per bucket. A bucket with no executions is left out. */
   trend?: CostTrendBucket[];
 }
 
@@ -443,9 +453,9 @@ export interface AgentCostDetailReportModel {
   firstExecutedAt?: number;
   /** When the last execution happened, in epoch milliseconds. */
   lastExecutedAt?: number;
-  /** Activity over the window, one entry per bucket. */
+  /** Activity over the window, one entry per bucket. A bucket with no executions is left out. */
   trend?: CostTrendBucket[];
-  /** One row per published version of the agent. */
+  /** One row per published version of the agent that ran in the window, newest first. */
   versions?: AgentCostVersionRow[];
 }
 
@@ -494,9 +504,9 @@ export interface AgentCostReportModel {
   trendInterval: TrendInterval;
   /** The length of each trend bucket, in milliseconds. */
   bucketMs: number;
-  /** One row per agent. */
+  /** One row per agent that ran in the window. */
   agents: AgentCostRow[];
-  /** Activity over the window, one entry per bucket. */
+  /** Activity over the window, one entry per bucket. A bucket with no executions is left out. */
   trend?: AgentCostTrendBucket[];
 }
 
@@ -559,9 +569,9 @@ export interface AgentDetailReportModel {
   trendInterval: TrendInterval;
   /** The length of each trend bucket, in milliseconds. */
   bucketMs: number;
-  /** One row per published version of the agent. */
+  /** One row per published version of the agent that ran in the window, newest first. */
   versions: AgentVersionDetailRow[];
-  /** Activity over the window, one entry per bucket. */
+  /** Activity over the window, one entry per bucket. A bucket with no executions is left out. */
   trend?: AgentDetailTrendBucket[];
 }
 
@@ -601,7 +611,7 @@ export interface VersionErrorGroup {
   lastOccurredAt?: number;
   /** Number of different error messages under this result code. */
   distinctMessages?: number;
-  /** The error messages grouped under this result code. */
+  /** The error messages under this result code, most frequent first, at most 25. There is one entry per message and path, so the number of entries can differ from distinctMessages. */
   messages?: ErrorMessageGroup[];
 }
 
@@ -687,7 +697,7 @@ export interface AgentErrorsReportModel {
   errorCount?: number;
   /** One row per agent that had at least one error. Open a row for that agent's error detail. */
   agents: AgentErrorsRow[];
-  /** Errors over the window, one entry per bucket. */
+  /** Errors over the window, one entry per bucket. A bucket with no errors is left out. */
   trend?: AgentErrorsTrendBucket[];
 }
 
@@ -707,16 +717,16 @@ export interface AgentItemModel {
   /** Agent tag used to filter searches. */
   agentTag: string;
   /**
-     * The groups allowed to find and run this agent. ['*'] means it is open to everyone.
+     * The groups whose end users can find and run this agent. ['*'] means it is open to everyone. Developers and above are not limited by groups.
      * @items.minLength 1
      * @items.maxLength 256
      */
   groups?: string[];
   /** Last time the agent definition was updated in epoch milliseconds. */
   agentVersion: number;
-  /** Email of the user who last updated the agent definition. */
+  /** Email of the user who last published the agent. */
   lastUpdatedByEmail: string;
-  /** Name of the user who last updated the agent definition. */
+  /** Name of the user who last published the agent. */
   lastUpdatedByName: string;
   /** Whether the agent has been indexed in the search engine. */
   isIndexed?: boolean;
@@ -763,8 +773,11 @@ export interface ImagePartApi {
   contentType: ImagePartApiContentType;
   /** The image, base64 encoded. */
   data: string;
-  /** The image's MIME type, such as image/png. */
-  mimeType?: string;
+  /**
+     * The image's MIME type, such as image/png.
+     * @minLength 1
+     */
+  mimeType: string;
 }
 
 export type ContentPartApi = TextPartApi | ImagePartApi;
@@ -819,9 +832,9 @@ export interface AgentPerformanceReportModel {
   trendInterval: TrendInterval;
   /** The length of each trend bucket, in milliseconds. */
   bucketMs: number;
-  /** One row per agent. */
+  /** One row per agent that ran in the window. */
   agents: AgentPerformanceRow[];
-  /** Activity over the window, one entry per bucket. */
+  /** Activity over the window, one entry per bucket. A bucket with no executions is left out. */
   trend?: AgentPerformanceTrendBucket[];
 }
 
@@ -850,9 +863,9 @@ export const PromptScope = {
 export interface AgentPromptModel {
   /** The system text. It must evaluate to text. */
   system?: PromptText | null;
-  /** The user text. Evaluated at each LLM call that uses this prompt. It must evaluate to text, a content part ({contentType: text|image}), or a list of them. */
+  /** The user text. Evaluated once per llm command, before its tool loop, at the same moment as the system text. It must evaluate to text, a content part ({contentType: text|image}), or a list of them. */
   user?: PromptText | null;
-  /** How long the prompt's history is kept. */
+  /** Who shares the prompt's history and how long it is kept. conversation and agent are kept equally long and differ in who shares the history. local lasts one run. */
   scope?: PromptScope;
   /** What the prompt is for. Shown to Draft with AI in place of the prompt's text. */
   doc?: string | null;
@@ -865,7 +878,7 @@ export type AgentResponseModelAgentPrompts = {[key: string]: AgentPromptModel};
 
 export interface DescriptorModel {
   /**
-     * What this agent does. This determines how well an agent matches a request made by the user. If this is empty, the agent will not be matched to any request.
+     * What this agent does. This determines how well an agent matches a request made by the user. An agent cannot be published with an empty description.
      * @maxLength 5000
      */
   description?: string;
@@ -883,26 +896,26 @@ export interface AgentResponseModel {
   /** Agent tag used to filter searches. */
   agentTag: string;
   /**
-     * The groups allowed to find and run this agent. ['*'] means it is open to everyone.
+     * The groups whose end users can find and run this agent. ['*'] means it is open to everyone. Developers and above are not limited by groups.
      * @items.minLength 1
      * @items.maxLength 256
      */
   groups?: string[];
-  /** Agent definition in JSON. */
+  /** The agent definition as written, including comments. */
   agentDefinition: string;
   /** The agent's prompts, by name. They are not versioned: a past version is returned without them. */
   agentPrompts?: AgentResponseModelAgentPrompts;
-  /** Whether this agent has past versions in the last three months. */
+  /** Whether this agent has past versions that are still kept. How long a past version is kept depends on the account's plan. */
   hasPastVersions: boolean;
-  /** Name of the user who last updated the agent definition. */
+  /** Name of the user who last published the agent. */
   lastUpdatedByName: string;
-  /** Email of the user who last updated the agent definition. */
+  /** Email of the user who last published the agent. */
   lastUpdatedByEmail: string;
   /** Agent version in epoch milliseconds. */
   agentVersion: number;
   /** Whether the agent has been indexed in the search engine. */
   isIndexed?: boolean;
-  /** Whether the agent is locked, which means an indexing job is running against it. */
+  /** Whether the agent is locked because a change to it is in progress: indexing, a publish, a delete, or an update to its title, tag, groups or run limits. */
   isLocked?: boolean;
   /** The labels this agent stores memories under. Deleting the agent deletes every user's memories under these labels. */
   memoryLabels?: string[];
@@ -916,7 +929,7 @@ export interface AgentResponseModel {
   const?: string;
   /** Set when the stored const could not be decrypted, with the reason. const is then empty, and saving a const replaces the stored one. */
   constError?: string;
-  /** When anything an agent server uses about this agent last changed - its definition, title, tag or run limits - in epoch milliseconds. */
+  /** When anything an agent server uses about this agent last changed - its definition, title, groups, run limits, prompts or const - in epoch milliseconds. A tag change does not move it. */
   lastChanged?: number | null;
   /** Version of the descriptor, in epoch milliseconds. Send it back with publishDescriptor. It is 0 when the agent has no descriptor. */
   descriptorVersion?: number;
@@ -960,7 +973,7 @@ export interface AgentSecretsModel {
   secretSource?: SecretSource;
   /** Applied to a secret's name before the environment variable is read or the file is opened. */
   transform?: SecretTransformModel | null;
-  /** How long to cache a secret after retrieval. 0 disables caching; a negative value caches until the application stops. */
+  /** How long to cache a secret after retrieval. 0 disables caching; a negative value caches until the application stops. The cache is also cleared when the secrets configuration changes. */
   cacheMinutes?: number;
 }
 
@@ -1182,7 +1195,6 @@ export type AuditEntryType = typeof AuditEntryType[keyof typeof AuditEntryType];
 
 export const AuditEntryType = {
   agentIndexed: 'agentIndexed',
-  indexingSubmitted: 'indexingSubmitted',
   indexingFailed: 'indexingFailed',
   descriptorDeleted: 'descriptorDeleted',
   tagUpdated: 'tagUpdated',
@@ -1212,18 +1224,18 @@ export const AuditEntryType = {
 } as const;
 
 /**
- * What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, part, name, action, old, new, fields, added, removed, reason. Only field names are reported for a configuration change, never the values. Render the text to show the user from the entry type and these values.
+ * What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist, which reports the entries added and removed. Render the text to show the user from the entry type and these values.
  */
 export type AuditLogModelData = {[key: string]: JsonValue};
 
 export interface AuditLogModel {
-  /** What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, part, name, action, old, new, fields, added, removed, reason. Only field names are reported for a configuration change, never the values. Render the text to show the user from the entry type and these values. */
+  /** What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist, which reports the entries added and removed. Render the text to show the user from the entry type and these values. */
   data: AuditLogModelData;
-  /** What the entry is about. */
-  entryType?: AuditEntryType | null;
-  /** Email of the user whose action created the entry. Empty if that user no longer exists. */
+  /** What the entry is about. An entry of a type that is no longer written is returned with its old type name. */
+  entryType?: AuditEntryType | string | null;
+  /** Email of the user whose action created the entry. Empty if that user no longer exists or the entry came from an agent server. */
   userEmail?: string;
-  /** Name of the user whose action created the entry. */
+  /** Name of the user whose action created the entry, or the name of the agent server for an agentServer entry. */
   userName?: string;
   /** Time the entry was created, in epoch milliseconds. */
   createdAt: number;
@@ -1246,7 +1258,7 @@ export interface CookieModel {
   key?: 'tactet_session';
   /** The path the cookie is sent for. */
   path?: '/';
-  /** Whether the cookie is hidden from JavaScript. Leave on unless a client needs to read it. */
+  /** The cookie is always hidden from JavaScript, so a script running in the page cannot read the session. */
   httponly?: true;
   /** How long the cookie lives, in seconds. */
   max_age?: number;
@@ -1261,13 +1273,13 @@ export interface CookieModel {
 export interface PasswordModel {
   /**
      * The fewest characters a password may have.
-     * @minimum 4
+     * @minimum 6
      * @maximum 128
      */
   minLength?: number;
   /**
      * The most characters a password may have.
-     * @minimum 4
+     * @minimum 6
      * @maximum 128
      */
   maxLength?: number;
@@ -1326,11 +1338,11 @@ export interface BuiltinAuthModel {
      * @maximum 3650
      */
   mustChangePasswordEveryDays?: number;
-  /** Only addresses in this domain may have accounts. */
+  /** Only addresses in this domain can be added with addUsers. People created by single sign-on are checked against allowedEmailDomains instead. */
   emailDomain?: string | null;
-  /** Sent when an administrator adds a user. */
+  /** Sent when an administrator adds a user with sendEmail on. */
   newUserEmail?: EmailFormat;
-  /** Sent when a user asks to reset their password. */
+  /** Sent when a user asks to reset their password. A newly added user gets the same email to set a first password. */
   forgotPasswordEmail?: EmailFormat;
 }
 
@@ -1393,7 +1405,7 @@ export interface OidcAuthModel {
   nameClaim?: string;
   /** What to do when somebody signs in and has no account here. */
   provisioning?: SsoProvisioning;
-  /** What to do with the groups the provider sends for a person. Off: ignore them, and administrators set each person's groups here. Matching only: the person gets the provider's groups that are already on this account's list of groups. Auto create: every group the provider sends is added to this account's list and given to the person. With the last two, a person's groups are replaced at every sign-in, whenever the provider sends a list. */
+  /** What to do with the groups the provider sends for a person. Off: ignore them, and administrators set each person's groups here. Matching only: the person gets the provider's groups that are already on this account's list of groups. Auto create: every group the provider sends is added to this account's list and given to the person. With the last two, a person's groups are replaced at every sign-in, whenever the provider sends a list. A name over 256 characters and the name '*' are always left out. With auto create, no group is added when the account's list would pass its limit. A person gets at most the limit of groups per person. */
   groupsFromProvider?: SsoGroups;
   /**
      * Which claim in the token holds the person's groups, as a list of names.
@@ -1402,53 +1414,6 @@ export interface OidcAuthModel {
   groupsClaim?: string;
   /**
      * Only addresses in these domains may sign in. Leave it empty to allow any address the provider vouches for.
-     * @maxItems 20
-     */
-  allowedEmailDomains?: string[];
-}
-
-export interface Saml2AuthModel {
-  /** Identifies which sign-in method this is. */
-  method?: 'saml2';
-  /**
-     * The identity provider's entity id, which is what the assertion's issuer must match.
-     * @maxLength 500
-     */
-  idpEntityId: string;
-  /**
-     * Where the browser is sent to sign in.
-     * @maxLength 500
-     */
-  idpSsoUrl: string;
-  /**
-     * The provider's signing certificate, in PEM form. Every assertion is checked against it, so it must be replaced whenever the provider's certificate changes.
-     * @maxLength 20000
-     */
-  idpCertificate: string;
-  /**
-     * The entity id this account is known by at the identity provider.
-     * @maxLength 500
-     */
-  spEntityId: string;
-  /**
-     * The address the identity provider sends people back to, which is this agent server as it is reached from a browser, such as https://tactet.example.com/api/auth/saml/acs.
-     * @maxLength 500
-     */
-  acsUrl: string;
-  /**
-     * Which attribute in the assertion holds the email address. Identity providers differ, so check what yours sends.
-     * @maxLength 200
-     */
-  emailAttribute?: string;
-  /**
-     * Which attribute in the assertion holds the person's name.
-     * @maxLength 200
-     */
-  nameAttribute?: string;
-  /** What to do when somebody signs in and has no account here. */
-  provisioning?: SsoProvisioning;
-  /**
-     * Only addresses in these domains may sign in. Leave it empty to allow any address the identity provider vouches for.
      * @maxItems 20
      */
   allowedEmailDomains?: string[];
@@ -1465,8 +1430,8 @@ export interface AuthModel {
   builtinAuth?: BuiltinAuthModel;
   /** Whether users may sign in with a password. Turn it off only once single sign-on is configured and proven, or nobody can sign in. With it on beside single sign-on, both are offered. */
   isBuiltinAllowed?: boolean;
-  /** How users of this account sign in with single sign-on, and the settings for that method. Empty means password sign-in only. */
-  sso?: OidcAuthModel | Saml2AuthModel | null;
+  /** The OpenID Connect settings this account's users sign in with. Empty means password sign-in only. */
+  sso?: OidcAuthModel | null;
 }
 
 export interface BaseResponseModel {
@@ -1530,7 +1495,11 @@ export interface CompileOptions {
   maxComprehensionDepth?: number;
   /** How many 'for' clauses a single comprehension may have. */
   maxGeneratorsInComprehension?: number;
-  /** The most characters an agent definition may contain. */
+  /**
+     * The most characters an agent definition may contain, comments included. It cannot be set above 20,480.
+     * @minimum 1
+     * @maximum 20480
+     */
   agentMaxLength?: number;
 }
 
@@ -1579,7 +1548,7 @@ export interface EncryptionModel {
   type?: 'encryption';
   /** By default Tactet manages a key for this account. Override this to use end-to-end encryption, which needs the encryptionKey hook. */
   encryptionSource?: EncryptionSource;
-  /** The keys in use. The last one is current. Keep every key that stored data still uses: conversation state for the account's conversation retention period, pinned conversations for as long as they are kept, and memories for a year after their last use. */
+  /** The keys in use. The last one is current, and it is the only entry read from this list: an earlier key is asked for by name through the encryptionKey hook. Keep every key that stored data still uses: agent and draft constants and conversation titles, conversation state for the account's conversation retention period, pinned conversations for as long as they are kept, and memories for a year after their last use. */
   keys?: EncryptionKey[];
 }
 
@@ -1608,7 +1577,7 @@ export interface SysVar {
 }
 
 export interface HooksModel {
-  /** Python functions and classes this server calls at set points. They are loaded when the agent server starts, so a change takes effect only after a restart. A path that cannot be loaded is logged, and the agent server then refuses to run agents until it is fixed. Every function must be async and takes one dict argument holding what is relevant to the call, including isValidation. Only vault and encryptionKey return a value. To refuse, a function raises an exception, and its message is shown as it is. The code must be installed on every agent server of this account. */
+  /** Python functions and classes this server calls at set points. They are loaded when the agent server starts, so a change takes effect only after a restart. A path that cannot be loaded is logged, and the agent server then refuses to run agents until it is fixed. Every function must be async and takes one dict argument holding what is relevant to the call. The hooks called during an agent run also get isValidation. Only vault and encryptionKey return a value. To refuse, a function raises an exception, and its message is shown as it is. The code must be installed on every agent server of this account. */
   type?: 'hooks';
   /** Called once when the agent server starts. If it raises, the server does not start. */
   onStart?: string | null;
@@ -1624,15 +1593,15 @@ export interface HooksModel {
   onAgentPublish?: string | null;
   /** Called after an agent is deleted, with its name. If it raises, the caller gets an error that says the agent was deleted. */
   onAgentDelete?: string | null;
-  /** Returns the value of a secret, given its name, for the vault secret source. Called before an agent runs, for each secret the agent reads. */
+  /** Returns the value of a secret, given its name, for the vault secret source. Called before an agent runs, for each secret the agent reads, and for a profile's secrets when a command first uses the profile. It is not called for a secret that is still cached. */
   vault?: string | null;
   /** Returns the encryption key as bytes, given keyName, for end-to-end encryption. */
   encryptionKey?: string | null;
-  /** Called with each request before it is sent to a language model. It cannot change the request. If it raises, the agent stops. */
+  /** Called with each request before it is sent to a language model. It cannot change the request. If it raises, the agent stops; inside a function the LLM called as a tool, it is an ordinary error that onError can handle. */
   beforeLlmCall?: string | null;
-  /** Called with each response from a language model. It cannot change the response. If it raises, the agent stops. */
+  /** Called with each response from a language model. It cannot change the response. If it raises, the agent stops; inside a function the LLM called as a tool, it is an ordinary error that onError can handle. */
   afterLlmCall?: string | null;
-  /** Called before an api command sends its request, with the method, URL, headers, query parameters, body and profile. If it raises, the request is not sent and the agent stops. */
+  /** Called before an api command sends its request, with the method, URL, headers, query parameters, body and profile. If it raises, the request is not sent and the agent stops; inside a function the LLM called as a tool, it is an ordinary error that onError can handle. */
   beforeApiCall?: string | null;
   /**
      * LlmAdapter classes that add support for more language model vendors. Each must build with no arguments.
@@ -1653,7 +1622,6 @@ export interface ConfigPartResponseModel {
   configVersion: number;
   lastUpdatedByName: string;
   lastUpdatedByEmail: string;
-  configError?: string | null;
 }
 
 export interface ConnectIdModel {
@@ -1679,7 +1647,7 @@ export interface ConnectRequestResponseModel {
 }
 
 export interface ConversationElementModel {
-  /** The request the user made. */
+  /** The request the user made. A turn that answered the agent's questions repeats the request that led to them. */
   request: string;
   /** The response from the agent */
   response: AgentOutput;
@@ -1852,7 +1820,7 @@ export interface DeleteDraftModel {
 
 export interface DeleteGroupModel {
   /**
-     * The group to delete. It is removed from every user, agent and profile that was in it.
+     * The group to delete. Refused while a user, service account, agent or profile is in it.
      * @minLength 1
      * @maxLength 256
      */
@@ -1947,7 +1915,7 @@ export interface DraftResponseModel {
   agentDefinition?: string | null;
   /** The prompts the agent will have when this draft is published, by name. */
   agentPrompts?: DraftResponseModelAgentPrompts;
-  /** Whether the agent has been published by another user, after this draft was created (changes should be merged before the draft can be published). */
+  /** Whether a new version of the agent was published after this draft was created (the changes must be merged before the draft can be published). */
   draftAgentHasChanged?: boolean;
   /** The request the draft is run against to validate it. */
   validationRequest?: string | null;
@@ -1989,7 +1957,7 @@ export interface ExecAgentResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** Identifier of this conversation. Send it back to continue with the same agent. */
+  /** Identifier of this conversation. Send it back to continue the conversation. */
   convid?: string | null;
   /** The name of the agent that was executed. */
   agentName?: string | null;
@@ -2115,7 +2083,7 @@ export interface GetAuditLogModel {
      * @maximum 25
      */
   limit?: number;
-  /** Only return entries of this type. Cannot be combined with email. */
+  /** Only return entries of this type. Cannot be combined with userEmail. */
   entryType?: AuditEntryType | null;
   /** Only return entries created by this user. Cannot be combined with entryType. */
   userEmail?: string | null;
@@ -2150,7 +2118,7 @@ export interface GetConnectTokenResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** One of pending, approved, denied or expired. */
+  /** One of pending, approved, denied or expired. Expired also covers an unknown request, a wrong secret, and a request whose token was already collected. */
   status?: string;
   /** The token to use as a Bearer credential. Set only when the status is approved, and returned only once. */
   token?: string | null;
@@ -2169,7 +2137,7 @@ export interface GetConversationResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** ID of this conversation. This must be sent back for further questions to the same agent. */
+  /** ID of this conversation. Send it back to continue the conversation. */
   convid?: string | null;
   /** List of conversation elements */
   conversation?: ConversationElementModel[];
@@ -2209,7 +2177,7 @@ export interface GetLicenseResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** New/Current license key (last 4 characters). */
+  /** Current license key, masked: four asterisks followed by its last 4 characters. */
   license: string;
   /** New/Current license created time. */
   licenseCreatedAt: number;
@@ -2217,7 +2185,7 @@ export interface GetLicenseResponseModel {
   licenseCreatedByEmail?: string | null;
   /** Name of the user that created the current license. */
   licenseCreatedByName?: string | null;
-  /** Old license key, if not expired (last 4 characters). */
+  /** Old license key, if not expired, masked: four asterisks followed by its last 4 characters. */
   oldLicense?: string | null;
   /** Email of the user that created the old license. */
   oldLicenseCreatedByEmail?: string | null;
@@ -2409,7 +2377,7 @@ export interface GroupsResponseModel {
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
   /**
-     * Every group defined on the account, ordered by name. '*' is never one of them: it is the wildcard that means everyone, not a group that can be managed here.
+     * Every group defined on the account, in the order they were created. '*' is never one of them: it is the wildcard that means everyone, not a group that can be managed here.
      * @items.minLength 1
      * @items.maxLength 256
      */
@@ -2437,7 +2405,7 @@ export interface IntegrationTokenModel {
   name?: string;
   /** When the token was created, in epoch milliseconds. */
   createdAt?: number;
-  /** When the token was last used, in epoch milliseconds. Zero when it never has been. */
+  /** When the token was last used, in epoch milliseconds. Equal to createdAt when it never has been. */
   lastUsedAt?: number;
   /** When the token stops working, in epoch milliseconds. Null when it does not expire. */
   expiresAt?: number | null;
@@ -2537,7 +2505,7 @@ export interface LoginResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** Specifies whether the user must change their password. This would be true when the user logs in for the first time or when the user forgets their password. */
+  /** Specifies whether the user must change their password. True when the password is older than the period set in mustChangePasswordEveryDays. */
   mustChangePassword?: boolean;
   /** Cookie authentication information */
   cookie?: LoginResponseModelCookie;
@@ -2585,14 +2553,14 @@ export interface PastVersionsResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** List of past versions of a versioned object in the last three months. */
+  /** The past versions that are still kept. How long a past version is kept depends on the account's plan. */
   pastVersions: PastVersionModel[];
 }
 
 export interface SearchHistoryModel {
   /** Identifier of this conversation. */
   convid: string;
-  /** The conversation's title. By default this is the first request in it. */
+  /** The conversation's title. By default this is the first request in it, cut to 200 characters at a word boundary. */
   title: string;
   /** When the conversation was last run, in epoch milliseconds. */
   lastExecuted: number | null;
@@ -2658,8 +2626,24 @@ export interface PublishDescriptorResponseModel {
 
 export interface PublishDraftModel {
   draftid: string;
-  /** Replace the agent's title, run limits and prompts with the draft's even if they were changed on the agent after the draft was made from it. */
+  /** Replace the agent's title, groups, run limits, prompts and const with the draft's even if they were changed on the agent after the draft was made from it. */
   overwrite?: boolean;
+}
+
+export type ValidationResultType = typeof ValidationResultType[keyof typeof ValidationResultType];
+
+
+export const ValidationResultType = {
+  error: 'error',
+  secret: 'secret',
+  allowlistItem: 'allowlistItem',
+  constItem: 'constItem',
+} as const;
+
+export interface ValidationResult {
+  vtype: ValidationResultType;
+  path?: string;
+  detail: string;
 }
 
 export interface PublishDraftResponseModel {
@@ -2669,10 +2653,12 @@ export interface PublishDraftResponseModel {
   error?: ErrorResponseModel | null;
   /** Whether the published agent is currently in the search index. */
   isIndexed?: boolean;
-  /** True when the publish was refused because the agent's title, run limits or prompts were changed after the draft was made from it. Publish again with overwrite to replace them with the draft's. */
+  /** True when the publish was refused because the agent's title, groups, run limits, prompts or const were changed, or the agent was published again, after the draft was made from it. Publish again with overwrite to replace them with the draft's. */
   didMetaChange?: boolean;
-  /** With didMetaChange, the fields that differ between the draft and the agent: agentTitle, maxTime, maxCost, groups, and agentPrompts.<name> for each prompt. */
+  /** With didMetaChange, the fields that differ between the draft and the agent: agentTitle, maxTime, maxCost, groups, const, and agentPrompts.<name> for each prompt. It can be empty when the values were changed and now match again. */
   metaFieldsChanged?: string[];
+  /** Set when the publish was refused because another agent took a new draft's name after the draft was validated. */
+  validationErrors?: ValidationResult[];
 }
 
 export interface RenameGroupModel {
@@ -2725,7 +2711,7 @@ export interface RotateEncryptionKeyResponseModel {
 }
 
 export interface RotateLicenseModel {
-  /** Time at which the old license key expires, in epoch milliseconds. Until this time, both the old and new license keys will work. After this time, only the new license will work. Servers need to be restarted with the new license, before this time. */
+  /** Time at which the old license key expires, in epoch milliseconds. Until this time, both the old and new license keys will work. After this time, only the new license will work. Servers need to be restarted with the new license, before this time. It must be between 15 minutes and 31 days from now. */
   oldLicenseExpiry: number;
 }
 
@@ -2734,7 +2720,7 @@ export interface RotateLicenseResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** Returns the new license for the system. Old license would continue working for 24 hours or as configured in the system configuration. */
+  /** The new license key. The old key keeps working until the oldLicenseExpiry given in the request. */
   license: string;
 }
 
@@ -2826,9 +2812,9 @@ export interface SearchModel {
      * @maxLength 10000
      */
   request: string;
-  /** Filter searches by this tag. Set it to an empty string to search every tag. */
+  /** Search only agents with this tag. Leave it out, or set it to an empty string, to search every tag. */
   tag?: string | null;
-  /** Set to true to rerank the matching agents by comparing the request with their descriptions. If reranking takes too long or fails, the results come back in search order. */
+  /** Set to true to have a model pick the best match by comparing the request with the agents' descriptions. Its pick moves to the front and the rest stay in search order. If that takes too long or fails, the results come back in search order. */
   rerank?: boolean;
   /** The model that reranks the results. */
   rerankModel?: RerankModel;
@@ -2965,7 +2951,7 @@ export interface StartConnectResponseModel {
   userCode?: string;
   /** Seconds until this request stops being usable. */
   expiresIn?: number;
-  /** How often getConnectToken may be called. Polling faster is refused. */
+  /** Seconds to wait between getConnectToken calls. A call made sooner is answered pending. */
   pollIntervalSeconds?: number;
 }
 
@@ -2990,22 +2976,6 @@ export interface StreamDataEnvelope {
   value: ContentPartApi;
 }
 
-export type ValidationResultType = typeof ValidationResultType[keyof typeof ValidationResultType];
-
-
-export const ValidationResultType = {
-  error: 'error',
-  secret: 'secret',
-  allowlistItem: 'allowlistItem',
-  constItem: 'constItem',
-} as const;
-
-export interface ValidationResult {
-  vtype: ValidationResultType;
-  path?: string;
-  detail: string;
-}
-
 /**
  * Set when the agent paused to ask the user for input, as blocks keyed by the parallel branch that asked, or by 'ask_' for an agent that asked outside a parallel command. A block has a message and a list of inputs; a branch that itself ran a parallel command has blocks nested under its key. Send the answers as the inputs of the next call on this conversation, under the same keys, as one dictionary of input name to answer per block.
  */
@@ -3016,7 +2986,7 @@ export interface ValidateDraftResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** Identifier of this conversation. Send it back to continue with the same agent. */
+  /** Identifier of this conversation. Send it back to continue the conversation. */
   convid?: string | null;
   /** The name of the agent that was executed. */
   agentName?: string | null;
@@ -3126,7 +3096,7 @@ export interface UnpinnedConversationsResponseModel {
 
 export interface UpdateAccountModel {
   /**
-     * Name of this account. The UI may show a previous name until the agent server is restarted.
+     * Name of this account. An agent server picks up a new name the next time it refreshes its configuration, without a restart.
      * @minLength 3
      * @maxLength 32
      */
@@ -3166,7 +3136,7 @@ export interface UpdateAgentGroupsModel {
      */
   agentName: string;
   /**
-     * The groups allowed to find and run the agent, replacing the ones it has. ['*'] opens it to everyone. Each must be a group that every profile the agent uses is open to.
+     * The groups whose end users can find and run the agent, replacing the ones it has. ['*'] opens it to everyone. Each must be a group that every profile the agent uses is open to.
      * @minItems 1
      * @items.minLength 1
      * @items.maxLength 256
@@ -3268,7 +3238,7 @@ export interface UpdateUserProfileModel {
 export interface UpsertAgentConfigPartModel {
   configValue: LlmModel | ApiServerModel | McpServerModel | DbConnectionModel;
   configVersion: number;
-  /** The groups this profile is open to. '*' means everyone. Omit to leave unchanged. */
+  /** The groups this profile is open to. '*' means everyone. Omit to leave unchanged; a new profile is then open to everyone. A group cannot be removed while an agent in that group uses the profile. */
   groups?: string[] | null;
 }
 
@@ -3352,7 +3322,7 @@ export interface UserDetailReportModel {
   totalLlmCost?: number;
   /** Mean execution time, in milliseconds. */
   averageDuration?: number;
-  /** Number of distinct days on which this user ran an agent. */
+  /** Number of distinct UTC days in the window on which this user ran an agent. */
   activeDays?: number;
   /** When the first execution happened, in epoch milliseconds. */
   firstExecutedAt?: number;
@@ -3360,7 +3330,7 @@ export interface UserDetailReportModel {
   lastExecutedAt?: number;
   /** One row per agent this user ran. */
   agents?: UserAgentUsageRow[];
-  /** Activity over the window, one entry per bucket. */
+  /** Activity over the window, one entry per bucket. A bucket with no executions is left out. */
   trend?: UsageTrendBucket[];
   /** Failures grouped by result code. */
   errors?: UserErrorRow[];
@@ -3443,9 +3413,9 @@ export interface UserUsageReportModel {
   trendInterval: TrendInterval;
   /** The length of each trend bucket, in milliseconds. */
   bucketMs: number;
-  /** One row per user. */
+  /** One row per user who ran an agent in the window. One page of them. */
   users: UserUsageRow[];
-  /** Activity over the window, one entry per bucket. */
+  /** Activity over the window, one entry per bucket. A bucket with no executions is left out. */
   trend?: UserUsageTrendBucket[];
 }
 

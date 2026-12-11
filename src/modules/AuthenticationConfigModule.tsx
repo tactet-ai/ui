@@ -159,12 +159,11 @@ export default function AuthenticationConfigModule() {
             [section]: { ...EMPTY_EMAIL, ...b[section], [key]: value },
         }));
 
-    const ssoTitle = `${ft("sso")} (${model?.sso?.method === "saml2" ? "SAML 2.0" : "OIDC"})`;
+    const ssoTitle = `${ft("sso")} (OIDC)`;
 
     const saved = res?.configValue as AuthModel | undefined;
-    const savedOidc = saved?.sso?.method === "oidc" ? (saved.sso as OidcAuthModel) : null;
-    const oidc = model?.sso?.method === "oidc" ? (model.sso as OidcAuthModel) : null;
-    const otherSso = !!model?.sso && !oidc;
+    const savedOidc = saved?.sso ?? null;
+    const oidc = model?.sso ?? null;
     const passwordsAllowed = model?.isBuiltinAllowed ?? true;
 
     const { serviceLevel } = useSession();
@@ -172,9 +171,7 @@ export default function AuthenticationConfigModule() {
 
     const updateOidc = <K extends keyof OidcAuthModel>(key: K, value: OidcAuthModel[K]) =>
         setModel((prev) =>
-            prev && prev.sso?.method === "oidc"
-                ? { ...prev, sso: { ...(prev.sso as OidcAuthModel), [key]: value } }
-                : prev,
+            prev && prev.sso ? { ...prev, sso: { ...prev.sso, [key]: value } } : prev,
         );
 
     const setSsoOn = (on: boolean) => {
@@ -216,10 +213,9 @@ export default function AuthenticationConfigModule() {
                 setModel(fresh.configValue as AuthModel);
                 setVersion(fresh.configVersion);
             } else {
-                const stored: AuthModel =
-                    model.sso?.method === "oidc"
-                        ? { ...model, sso: { ...(model.sso as OidcAuthModel), clientSecret: "" } }
-                        : model;
+                const stored: AuthModel = model.sso
+                    ? { ...model, sso: { ...model.sso, clientSecret: "" } }
+                    : model;
                 setModel(stored);
                 setRes((prev) =>
                     prev
@@ -447,7 +443,7 @@ export default function AuthenticationConfigModule() {
                                     help={fh("minLength")}
                                     value={builtin.password?.minLength ?? 0}
                                     onChange={(v) =>
-                                        updatePassword("minLength", clampInt(v, 4, 4096))
+                                        updatePassword("minLength", clampInt(v, 6, 128))
                                     }
                                 />
                                 <NumberField
@@ -456,7 +452,7 @@ export default function AuthenticationConfigModule() {
                                     help={fh("maxLength")}
                                     value={builtin.password?.maxLength ?? 0}
                                     onChange={(v) =>
-                                        updatePassword("maxLength", clampInt(v, 4, 4096))
+                                        updatePassword("maxLength", clampInt(v, 6, 128))
                                     }
                                 />
                                 <NumberField
@@ -546,13 +542,6 @@ export default function AuthenticationConfigModule() {
                                     />
                                 }
                             >
-                                {otherSso ? (
-                                    <p className="text-sm text-muted-foreground">
-                                        This account uses {model.sso?.method} single sign-on, which
-                                        this page cannot edit yet.
-                                    </p>
-                                ) : null}
-
                                 {oidc ? (
                                     <>
                                         <div className="grid gap-4 sm:grid-cols-2">

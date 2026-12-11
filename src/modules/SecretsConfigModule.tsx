@@ -66,10 +66,6 @@ export function SecretsSection({
                 setRes(resp);
                 setConfigPart(resp.configValue as AgentSecretsModel);
                 setVersion(resp.configVersion);
-
-                if (resp.configError) {
-                    toast.error(resp.configError);
-                }
             } catch {
                 toast.error("Unable to load secrets configuration");
             } finally {

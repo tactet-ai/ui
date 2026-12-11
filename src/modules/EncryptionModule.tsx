@@ -115,10 +115,6 @@ export function EncryptionSection({
                 setConfigPart(loadedConfigPart);
                 setVersion(resp.configVersion);
                 setKeyRows(keysToRows(loadedConfigPart.keys));
-
-                if (resp.configError) {
-                    toast.error(resp.configError);
-                }
             } catch {
                 toast.error("Unable to load encryption configuration");
             } finally {

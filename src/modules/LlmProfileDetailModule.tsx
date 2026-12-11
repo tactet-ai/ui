@@ -336,6 +336,7 @@ export default function LlmProfileDetailModule() {
         const trimmedName = profile.name.trim();
         const trimmedAdapter = (profile.model.adapter ?? "").trim();
         const trimmedModel = (profile.model.model ?? "").trim();
+        const trimmedUrl = (profile.model.url ?? "").trim();
 
         if (!trimmedName) {
             toast.error(uiText("validate.profileNameRequired"));
@@ -345,13 +346,17 @@ export default function LlmProfileDetailModule() {
             toast.error(`Please select an adapter for "${trimmedName}".`);
             return null;
         }
+        if (!trimmedUrl) {
+            toast.error(`Please enter the server URL for "${trimmedName}".`);
+            return null;
+        }
         if (!trimmedModel) {
             toast.error(`Please enter a model for "${trimmedName}".`);
             return null;
         }
 
         const text = textFieldsError(EXPR_TEXT, [
-            { label: "The URL", value: (profile.model.url ?? "").trim() },
+            { label: "The URL", value: trimmedUrl },
             ...rowValueFields(profile.headersRows, "Header"),
             ...rowValueFields(profile.queryParamRows, "Query parameter"),
         ]);
@@ -377,7 +382,7 @@ export default function LlmProfileDetailModule() {
             name: trimmedName,
             type: "llm",
             adapter: trimmedAdapter,
-            url: (profile.model.url ?? "").trim() || undefined,
+            url: trimmedUrl,
             model: trimmedModel,
             additionalParams: Object.keys(parsed.value).length
                 ? (parsed.value as DynamicDict)
