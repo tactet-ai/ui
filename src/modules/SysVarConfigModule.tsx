@@ -17,6 +17,8 @@ import { toast } from "sonner";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { Check } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { FieldLabel } from "@/shared/FieldLabel";
@@ -52,6 +54,7 @@ function withNames(text: string, names: SysVariables[] | null): string {
 }
 
 export default function SysVarConfigModule() {
+    const canChange = useCanChangeConfig();
     const [loaded, setLoaded] = useState<ConfigPartResponseModel | null>(null);
     const [configPart, setConfigPart] = useState<SysVar | null>(null);
     const fh = useFieldHelp("SysVar");
@@ -156,52 +159,62 @@ export default function SysVarConfigModule() {
                 <UpdatedBy obj={loaded} />
             </CardHeader>
 
-            <CardContent className="space-y-6">
-                <div className="grid max-w-3xl gap-2">
-                    <FieldLabel help={fh("sysVariables")}>Optional</FieldLabel>
-                    <div className="grid gap-2 pt-1 sm:grid-cols-2">
-                        {OPTIONAL_SYS_VARIABLES.map((name) => (
-                            <label
-                                key={name}
-                                className="flex items-start gap-2.5 rounded-lg border bg-background p-2.5 text-sm"
-                            >
-                                <VariableRow name={name}>
-                                    <Checkbox
-                                        className="mt-0.5"
-                                        checked={(configPart?.sysVariables ?? []).includes(name)}
-                                        disabled={isLoading}
-                                        onCheckedChange={(checked) =>
-                                            toggle(name, checked === true)
-                                        }
-                                    />
-                                </VariableRow>
-                            </label>
-                        ))}
+            <ConfigFields readOnly={!canChange}>
+                <CardContent className="space-y-6">
+                    <div className="grid max-w-3xl gap-2">
+                        <FieldLabel help={fh("sysVariables")}>Optional</FieldLabel>
+                        <div className="grid gap-2 pt-1 sm:grid-cols-2">
+                            {OPTIONAL_SYS_VARIABLES.map((name) => (
+                                <label
+                                    key={name}
+                                    className="flex items-start gap-2.5 rounded-lg border bg-background p-2.5 text-sm"
+                                >
+                                    <VariableRow name={name}>
+                                        <Checkbox
+                                            className="mt-0.5"
+                                            checked={(configPart?.sysVariables ?? []).includes(
+                                                name,
+                                            )}
+                                            disabled={isLoading}
+                                            onCheckedChange={(checked) =>
+                                                toggle(name, checked === true)
+                                            }
+                                        />
+                                    </VariableRow>
+                                </label>
+                            ))}
+                        </div>
                     </div>
-                </div>
 
-                <div className="grid max-w-3xl gap-2">
-                    <FieldLabel>Always available</FieldLabel>
-                    <div className="grid gap-2 pt-1 sm:grid-cols-2">
-                        {alwaysAvailableSysVariables().map((name) => (
-                            <div
-                                key={name}
-                                className="flex items-start gap-2.5 rounded-lg border bg-muted/40 p-2.5 text-sm"
-                            >
-                                <VariableRow name={name}>
-                                    <Check
-                                        aria-hidden
-                                        className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
-                                    />
-                                </VariableRow>
-                            </div>
-                        ))}
+                    <div className="grid max-w-3xl gap-2">
+                        <FieldLabel>Always available</FieldLabel>
+                        <div className="grid gap-2 pt-1 sm:grid-cols-2">
+                            {alwaysAvailableSysVariables().map((name) => (
+                                <div
+                                    key={name}
+                                    className="flex items-start gap-2.5 rounded-lg border bg-muted/40 p-2.5 text-sm"
+                                >
+                                    <VariableRow name={name}>
+                                        <Check
+                                            aria-hidden
+                                            className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                                        />
+                                    </VariableRow>
+                                </div>
+                            ))}
+                        </div>
                     </div>
-                </div>
-            </CardContent>
+                </CardContent>
+            </ConfigFields>
 
             {unsavedDialog}
-            <ActionBar onUpdate={onUpdate} dirty={dirty} busy={isSaving} disabled={isLoading} />
+            <ActionBar
+                readOnly={!canChange}
+                onUpdate={onUpdate}
+                dirty={dirty}
+                busy={isSaving}
+                disabled={isLoading}
+            />
 
             <AlertDialog open={removing !== null} onOpenChange={(o) => !o && setRemoving(null)}>
                 <AlertDialogContent>

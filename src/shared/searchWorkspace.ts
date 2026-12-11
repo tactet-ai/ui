@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import * as UI from "@/shared/uistate";
 import { useSession } from "@/shared/useSession";
+import { canSeeDevActions } from "@/shared/railGroups";
 
 const SEARCH_MODULES = new Set<UI.ModuleKey>(["SearchHistory", "SearchConversation"]);
 
@@ -34,7 +35,7 @@ export function useSearchWorkspace(): boolean {
 
     const role = user?.role;
     if (role === "user") return true;
-    if (role !== "developer" && role !== "admin" && role !== "owner") return false;
+    if (!canSeeDevActions(role)) return false;
 
     return SEARCH_MODULES.has(active) && !left;
 }

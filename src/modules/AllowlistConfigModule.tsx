@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { AlertTriangle } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { FieldLabel } from "@/shared/FieldLabel";
@@ -22,6 +24,7 @@ const entriesOf = (text: string) =>
         .filter((s) => s.length > 0);
 
 export default function AllowlistConfigModule() {
+    const canChange = useCanChangeConfig();
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [model, setModel] = useState<ConfigPartResponseModel | null>(null);
     const [configPart, setConfigPart] = useState<EvalAllowlistModel | null>(null);
@@ -121,35 +124,43 @@ export default function AllowlistConfigModule() {
                 <UpdatedBy obj={res} />
             </CardHeader>
 
-            <CardContent className="space-y-6">
-                <Alert className="max-w-3xl border-destructive/50 bg-destructive/10">
-                    <AlertTriangle className="h-4 w-4 text-destructive" />
-                    <AlertTitle className="text-destructive line-clamp-none">
-                        Anything you add here can be called from any expression inside an agent,
-                        including by any developer while validating a draft.
-                    </AlertTitle>
-                </Alert>
+            <ConfigFields readOnly={!canChange}>
+                <CardContent className="space-y-6">
+                    <Alert className="max-w-3xl border-destructive/50 bg-destructive/10">
+                        <AlertTriangle className="h-4 w-4 text-destructive" />
+                        <AlertTitle className="text-destructive line-clamp-none">
+                            Anything you add here can be called from any expression inside an agent,
+                            including by any developer while validating a draft.
+                        </AlertTitle>
+                    </Alert>
 
-                <div className="space-y-2">
-                    <FieldLabel help={fh("allowlist")} htmlFor="allowlist">
-                        Functions and objects
-                    </FieldLabel>
-                    <LineMarkedTextarea
-                        id="allowlist"
-                        value={text}
-                        onChange={setText}
-                        lineErrors={marks}
-                        placeholder={"builtins.len\nmath.sqrt\ndatetime.datetime"}
-                        className="max-h-[60vh] min-h-64"
-                        wrapperClassName="max-w-3xl"
-                        disabled={isLoading}
-                        aria-invalid={hasErrors ? true : undefined}
-                    />
-                </div>
-            </CardContent>
+                    <div className="space-y-2">
+                        <FieldLabel help={fh("allowlist")} htmlFor="allowlist">
+                            Functions and objects
+                        </FieldLabel>
+                        <LineMarkedTextarea
+                            id="allowlist"
+                            value={text}
+                            onChange={setText}
+                            lineErrors={marks}
+                            placeholder={"builtins.len\nmath.sqrt\ndatetime.datetime"}
+                            className="max-h-[60vh] min-h-64"
+                            wrapperClassName="max-w-3xl"
+                            disabled={isLoading}
+                            aria-invalid={hasErrors ? true : undefined}
+                        />
+                    </div>
+                </CardContent>
+            </ConfigFields>
 
             {unsavedDialog}
-            <ActionBar onUpdate={onUpdate} dirty={dirty} busy={isSaving} disabled={isLoading} />
+            <ActionBar
+                readOnly={!canChange}
+                onUpdate={onUpdate}
+                dirty={dirty}
+                busy={isSaving}
+                disabled={isLoading}
+            />
         </Card>
     );
 }

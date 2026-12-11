@@ -6,6 +6,8 @@ export function metaFieldLabel(field: string): string {
             return "Max time";
         case "maxCost":
             return "Max cost";
+        case "groups":
+            return "Groups";
     }
     return field;
 }

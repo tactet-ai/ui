@@ -124,4 +124,5 @@ export const MAX_LENGTHS: Record<string, { max: number; source: [string, string]
     OIDC_RETURN_URL: { max: 500, source: ["OidcAuthModel", "returnUrl"] },
     OIDC_EMAIL_CLAIM: { max: 100, source: ["OidcAuthModel", "emailClaim"] },
     OIDC_NAME_CLAIM: { max: 100, source: ["OidcAuthModel", "nameClaim"] },
+    OIDC_GROUPS_CLAIM: { max: 100, source: ["OidcAuthModel", "groupsClaim"] },
 };

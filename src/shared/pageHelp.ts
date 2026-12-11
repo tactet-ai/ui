@@ -62,6 +62,7 @@ export const PAGE_HELP: Record<string, string> = {
     users: "Manage users, roles and access.",
     authentication:
         "Configure the built-in authentication. Changes take effect immediately. Users already signed in are not affected by changes to session duration.",
+    groups: "Groups decide who can find and run each agent. A person can run an agent when it is open to everyone or they share a group with it. Put users and service accounts in groups here and on the Users page; set an agent's groups on the agent. Developers and above are not limited by groups.",
     "service-accounts":
         "Programs that call Tactet's API on their own, each with its own role and key. A key is shown once, when it is created or rotated, and service accounts are unaffected by how people sign in.",
     account:

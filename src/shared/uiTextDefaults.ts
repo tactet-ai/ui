@@ -338,7 +338,7 @@ export const UI_TEXT_DEFAULTS = {
         "The secrets this account has configured. Where they are read from is set on the Secrets & encryption page.",
     "sysVariables.exists": "Answers whether a variable exists, as sys.exists(scope, name).",
     "help.userRole":
-        "Determines what this user can do. Developers and above can build agents; a plain user can only search.",
+        "Determines what this user can do. A plain user can only search. Developers and above can build agents. Development leads and above can also change profiles and system settings.",
     "help.profileDocUse":
         "What this profile is for and when an agent should use it. Used when an agent draft is generated from a description.",
     "help.llmPricing":
@@ -395,6 +395,29 @@ export const UI_TEXT_DEFAULTS = {
 
     "run.connectionLost": "The connection to the server was lost, so this run was stopped.",
     "run.noOutput": "Agent executed successfully without an output.",
+
+    "groups.everyone": "Everyone",
+    "groups.everyGroup": "Every group",
+    "groups.noGroups": "No groups",
+    "groups.choose": "Choose groups",
+    "groups.needOne": "Choose at least one group, or Everyone.",
+    "groups.addHint": "Separate several names with commas. A name can be up to 256 characters.",
+    "groups.renameHint": "Users, agents and profiles in this group stay in it under the new name.",
+    "groups.deleteNote":
+        "A group can be deleted only when no user, service account, agent or profile is in it. This cannot be undone.",
+    "groups.memberHelp":
+        "A person can find and run an agent when it is open to everyone or they share a group with it. Every group puts them in all of the account's groups. Developers and above can run every agent whatever their groups.",
+    "groups.bulkReplace": "The groups chosen here replace the groups each selected user has now.",
+    "groups.profileHelp":
+        "The groups whose agents may use this profile. An agent can be open only to groups that every profile it uses is open to.",
+    "groups.agentHelp":
+        "Who can find and run this agent. A person can when it is open to everyone or they share a group with it. Each group must be one that every profile the agent uses is open to.",
+    "groups.draftHelp":
+        "Who will be able to find and run the agent once it is published. Leave it to validation to use the groups that all the draft's profiles share.",
+    "groups.draftAuto": "Set by validation",
+    "empty.groups": "This account has no groups yet.",
+    "placeholder.newGroups": "Sales, Support",
+    "config.readOnly": "Only a development lead or an administrator can change this.",
 } as const;
 
 export type UiTextKey = keyof typeof UI_TEXT_DEFAULTS;

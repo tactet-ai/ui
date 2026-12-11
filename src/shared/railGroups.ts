@@ -1,6 +1,7 @@
 import { ServiceLevel, type UserRole } from "@/orval/tactet.schemas";
 import * as UI from "@/shared/uistate";
 import { isBilled } from "@/shared/serviceLevel";
+import { isAtLeast } from "@/shared/roleLabels";
 
 export type RailItem = {
     label: string;
@@ -42,10 +43,10 @@ export const DEV_GROUPS: RailGroup[] = [
     {
         label: "Operations",
         items: [
-            { label: "Agent servers", key: "AgentServerConfig", adminOnly: true },
-            { label: "Connection pools", key: "ApiConnectionPools", adminOnly: true },
-            { label: "Secrets & encryption", key: "SecretsEncryption", adminOnly: true },
-            { label: "Hooks", key: "HooksConfig", adminOnly: true },
+            { label: "Agent servers", key: "AgentServerConfig" },
+            { label: "Connection pools", key: "ApiConnectionPools" },
+            { label: "Secrets & encryption", key: "SecretsEncryption" },
+            { label: "Hooks", key: "HooksConfig" },
         ],
     },
     {
@@ -68,6 +69,7 @@ export const ADMIN_GROUP: RailGroup = {
     label: "Admin",
     items: [
         { label: "Users", key: "Users", aliases: ["UserView"] },
+        { label: "Groups", key: "Groups" },
         { label: "Authentication", key: "AuthenticationConfig" },
         { label: "Service accounts", key: "ServiceAccounts" },
         { label: "License", key: "License" },
@@ -83,10 +85,13 @@ export const BILLING_GROUP: RailGroup = {
 };
 
 export function canSeeAdminActions(role: UserRole | null | undefined): boolean {
-    return role === "admin" || role === "owner";
+    return isAtLeast(role, "admin");
+}
+export function canSeeLeadActions(role: UserRole | null | undefined): boolean {
+    return isAtLeast(role, "devlead");
 }
 export function canSeeDevActions(role: UserRole | null | undefined): boolean {
-    return role === "developer" || canSeeAdminActions(role);
+    return isAtLeast(role, "developer");
 }
 
 export function railGroupsFor(

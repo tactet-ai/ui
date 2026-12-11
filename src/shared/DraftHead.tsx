@@ -7,6 +7,9 @@ import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { RunLimits } from "@/shared/RunLimits";
 import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
 import { uiText } from "@/shared/uiText";
+import { FieldLabel } from "@/shared/FieldLabel";
+import { GroupPicker } from "@/shared/GroupPicker";
+import { MAX_GROUPS_PER_AGENT, useAccountGroups } from "@/shared/groups";
 import type { ModuleKey } from "@/shared/uistate";
 
 export function DraftHead({
@@ -16,6 +19,8 @@ export function DraftHead({
     onNameChange,
     tag,
     onTagChange,
+    groups,
+    onGroupsChange,
     title,
     onTitleChange,
     maxTime,
@@ -36,6 +41,8 @@ export function DraftHead({
     onNameChange: (name: string) => void;
     tag: string;
     onTagChange: (tag: string) => void;
+    groups: string[];
+    onGroupsChange: (groups: string[]) => void;
     title: string;
     onTitleChange: (title: string) => void;
     maxTime: string;
@@ -52,6 +59,7 @@ export function DraftHead({
 }) {
     const fh = useFieldHelp("DraftResponseModel");
     const ft = useFieldTitle("DraftResponseModel");
+    const accountGroups = useAccountGroups();
 
     return (
         <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -100,6 +108,27 @@ export function DraftHead({
                             </HoverTip>
                         </>
                     )}
+                    <span className="flex min-w-0 items-center gap-1.5">
+                        <FieldLabel
+                            htmlFor="draft-groups"
+                            help={uiText("groups.draftHelp")}
+                            className="text-xs font-normal"
+                        >
+                            Open to
+                        </FieldLabel>
+                        <GroupPicker
+                            id="draft-groups"
+                            value={groups}
+                            onChange={onGroupsChange}
+                            options={accountGroups.groups}
+                            loading={accountGroups.loading}
+                            error={accountGroups.error}
+                            allLabel={uiText("groups.everyone")}
+                            noneLabel={uiText("groups.draftAuto")}
+                            max={MAX_GROUPS_PER_AGENT}
+                            className="h-7 min-h-7 w-auto max-w-56 px-2 py-0 text-xs"
+                        />
+                    </span>
                     <RunLimits
                         maxTime={maxTime}
                         maxCost={maxCost}

@@ -23,6 +23,10 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { Trash2 } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
+import { ProfileGroups } from "@/shared/ProfileGroups";
+import { ALL_GROUPS } from "@/shared/groups";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { ProfileDoc } from "@/shared/ProfileDoc";
 import { openNameSet, reopenByName, makeUiId } from "@/shared/collectionUi";
@@ -59,6 +63,7 @@ type EditableDbProfile = DbConnectionModel & {
     lastUpdatedByName?: string;
     configVersion?: number;
     usedBy: string[];
+    groups: string[];
     isNew?: boolean;
     isSaving?: boolean;
     isDeleting?: boolean;
@@ -102,6 +107,7 @@ function itemToEditable(item: AgentConfigPartRowModel): EditableDbProfile {
         lastUpdatedByName: item.lastUpdatedByName,
         configVersion: item.configVersion,
         usedBy: Array.isArray(item.usedBy) ? item.usedBy : [],
+        groups: item.groups ?? [ALL_GROUPS],
     };
 }
 
@@ -294,6 +300,7 @@ function PoolEditor(props: {
 }
 
 export default function DbConfigDetailModule() {
+    const canChange = useCanChangeConfig();
     function addProfile() {
         const uiId = makeUiId("db");
         setProfiles((previous) => [
@@ -306,6 +313,7 @@ export default function DbConfigDetailModule() {
                 connectionPool: makeDefaultPool(),
                 connectArgsText: jsonPretty(makeDefaultPool().connectArgs),
                 usedBy: [],
+                groups: [ALL_GROUPS],
                 isNew: true,
             },
             ...previous,
@@ -439,11 +447,16 @@ export default function DbConfigDetailModule() {
             toast.error("Connect args must be valid JSON");
             return false;
         }
+        if (profile.groups.length === 0) {
+            toast.error(uiText("groups.needOne"));
+            return false;
+        }
 
         try {
             updateProfileField(index, "isSaving", true);
             const response = await API.upsertAgentConfigPart({
                 configValue: editableToProfile(profile),
+                groups: profile.groups,
                 configVersion: profile.configVersion ?? collectionConfigVersion ?? 0,
             });
 
@@ -615,101 +628,115 @@ export default function DbConfigDetailModule() {
                     </div>
                 </CardHeader>
 
-                <CardContent className="p-0">
-                    <div className="space-y-4 px-6 pb-4">
-                        <Card className="rounded-2xl border bg-card shadow-none">
-                            <CardHeader>
-                                <CardTitle>Connection</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid gap-2">
-                                    <FieldLabel
-                                        help={fh("connectionString")}
-                                        htmlFor={`profile-${index}-connection-string`}
-                                    >
-                                        Connection string
-                                    </FieldLabel>
-                                    <HoverTip
-                                        tip={
-                                            dynamic.field("connectionString")
-                                                ? dynamicFieldTitle()
-                                                : undefined
-                                        }
-                                    >
-                                        <WrappingInput
-                                            id={`profile-${index}-connection-string`}
-                                            value={profile.connectionString ?? ""}
-                                            onValueChange={(value) =>
-                                                updateProfileField(index, "connectionString", value)
-                                            }
-                                            className={
+                <ConfigFields readOnly={!canChange}>
+                    <CardContent className="p-0">
+                        <div className="space-y-4 px-6 pb-4">
+                            <ProfileGroups
+                                id={`db-groups-${index}`}
+                                value={profile.groups}
+                                onChange={(v) => updateProfileField(index, "groups", v)}
+                                disabled={profile.isSaving || profile.isDeleting}
+                            />
+
+                            <Card className="rounded-2xl border bg-card shadow-none">
+                                <CardHeader>
+                                    <CardTitle>Connection</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="grid gap-2">
+                                        <FieldLabel
+                                            help={fh("connectionString")}
+                                            htmlFor={`profile-${index}-connection-string`}
+                                        >
+                                            Connection string
+                                        </FieldLabel>
+                                        <HoverTip
+                                            tip={
                                                 dynamic.field("connectionString")
-                                                    ? DYNAMIC_FIELD_INPUT_CLASS
+                                                    ? dynamicFieldTitle()
                                                     : undefined
                                             }
-                                            disabled={profile.isSaving || profile.isDeleting}
-                                        />
-                                    </HoverTip>
-                                </div>
+                                        >
+                                            <WrappingInput
+                                                id={`profile-${index}-connection-string`}
+                                                value={profile.connectionString ?? ""}
+                                                onValueChange={(value) =>
+                                                    updateProfileField(
+                                                        index,
+                                                        "connectionString",
+                                                        value,
+                                                    )
+                                                }
+                                                className={
+                                                    dynamic.field("connectionString")
+                                                        ? DYNAMIC_FIELD_INPUT_CLASS
+                                                        : undefined
+                                                }
+                                                disabled={profile.isSaving || profile.isDeleting}
+                                            />
+                                        </HoverTip>
+                                    </div>
 
-                                <div className="grid gap-2">
-                                    <FieldLabel
-                                        help={fh("poolKey")}
-                                        htmlFor={`profile-${index}-pool-key`}
-                                    >
-                                        Pool key
-                                    </FieldLabel>
-                                    <HoverTip
-                                        tip={
-                                            dynamic.field("poolKey")
-                                                ? dynamicFieldTitle()
-                                                : undefined
-                                        }
-                                    >
-                                        <WrappingInput
-                                            id={`profile-${index}-pool-key`}
-                                            value={profile.poolKey ?? ""}
-                                            onValueChange={(value) =>
-                                                updateProfileField(index, "poolKey", value)
-                                            }
-                                            placeholder={uiText("placeholder.sharedPool")}
-                                            className={
+                                    <div className="grid gap-2">
+                                        <FieldLabel
+                                            help={fh("poolKey")}
+                                            htmlFor={`profile-${index}-pool-key`}
+                                        >
+                                            Pool key
+                                        </FieldLabel>
+                                        <HoverTip
+                                            tip={
                                                 dynamic.field("poolKey")
-                                                    ? DYNAMIC_FIELD_INPUT_CLASS
+                                                    ? dynamicFieldTitle()
                                                     : undefined
                                             }
-                                            disabled={profile.isSaving || profile.isDeleting}
-                                        />
-                                    </HoverTip>
-                                </div>
+                                        >
+                                            <WrappingInput
+                                                id={`profile-${index}-pool-key`}
+                                                value={profile.poolKey ?? ""}
+                                                onValueChange={(value) =>
+                                                    updateProfileField(index, "poolKey", value)
+                                                }
+                                                placeholder={uiText("placeholder.sharedPool")}
+                                                className={
+                                                    dynamic.field("poolKey")
+                                                        ? DYNAMIC_FIELD_INPUT_CLASS
+                                                        : undefined
+                                                }
+                                                disabled={profile.isSaving || profile.isDeleting}
+                                            />
+                                        </HoverTip>
+                                    </div>
 
-                                <PoolEditor
-                                    idPrefix={`profile-${index}`}
-                                    pool={pool}
-                                    setPool={(next) =>
-                                        updateProfileField(index, "connectionPool", next)
-                                    }
-                                    connectArgsText={profile.connectArgsText}
-                                    setConnectArgsText={(value) =>
-                                        updateConnectArgsText(index, value)
-                                    }
-                                    connectArgsError={profile.connectArgsError}
-                                    disabled={profile.isSaving || profile.isDeleting}
-                                />
+                                    <PoolEditor
+                                        idPrefix={`profile-${index}`}
+                                        pool={pool}
+                                        setPool={(next) =>
+                                            updateProfileField(index, "connectionPool", next)
+                                        }
+                                        connectArgsText={profile.connectArgsText}
+                                        setConnectArgsText={(value) =>
+                                            updateConnectArgsText(index, value)
+                                        }
+                                        connectArgsError={profile.connectArgsError}
+                                        disabled={profile.isSaving || profile.isDeleting}
+                                    />
 
-                                <ProfileDoc
-                                    id={`db-doc-${index}`}
-                                    value={profile.doc ?? ""}
-                                    help={fh("doc")}
-                                    disabled={profile.isSaving || profile.isDeleting}
-                                    onChange={(v) => updateProfileField(index, "doc", v)}
-                                />
-                            </CardContent>
-                        </Card>
-                    </div>
-                </CardContent>
+                                    <ProfileDoc
+                                        id={`db-doc-${index}`}
+                                        value={profile.doc ?? ""}
+                                        help={fh("doc")}
+                                        disabled={profile.isSaving || profile.isDeleting}
+                                        onChange={(v) => updateProfileField(index, "doc", v)}
+                                    />
+                                </CardContent>
+                            </Card>
+                        </div>
+                    </CardContent>
+                </ConfigFields>
 
                 <ActionBar
+                    readOnly={!canChange}
                     onUpdate={() => void handleUpsert(index)}
                     dirty={dirty}
                     busy={!!profile.isSaving}

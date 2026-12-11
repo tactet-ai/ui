@@ -30,6 +30,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Trash2, Info } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
+import { ProfileGroups } from "@/shared/ProfileGroups";
+import { ALL_GROUPS } from "@/shared/groups";
 
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { ProfileDoc } from "@/shared/ProfileDoc";
@@ -75,6 +79,7 @@ type EditableProfile = {
     priceText: PriceText;
     jsonError: string | null;
     usedBy: string[];
+    groups: string[];
     isNew?: boolean;
     isSaving?: boolean;
     isDeleting?: boolean;
@@ -147,6 +152,7 @@ function editableFromItem(item: AgentConfigPartRowModel): EditableProfile {
         priceText: pricingToText(model.pricing),
         jsonError: parsed.ok ? null : parsed.error,
         usedBy: item.usedBy ?? [],
+        groups: item.groups ?? [ALL_GROUPS],
         configVersion: item.configVersion,
         lastUpdatedByEmail: item.lastUpdatedByEmail,
         lastUpdatedByName: item.lastUpdatedByName,
@@ -176,11 +182,13 @@ function makeNewProfile(): EditableProfile {
         priceText: pricingToText(undefined),
         jsonError: null,
         usedBy: [],
+        groups: [ALL_GROUPS],
         isNew: true,
     };
 }
 
 export default function LlmProfileDetailModule() {
+    const canChange = useCanChangeConfig();
     const payload = UI.useModulePayload<{ name?: string; isNew?: boolean }>();
     const fh = useFieldHelp("LlmModel", "ApiConnectionPoolModel", "TimeoutModel");
     const ft = useFieldTitle("LlmModel");
@@ -202,6 +210,7 @@ export default function LlmProfileDetailModule() {
             headersRows: rowsSnapshot(p.headersRows),
             queryParamRows: rowsSnapshot(p.queryParamRows),
             priceText: PRICE_FIELDS.map((f) => p.priceText[f.key]),
+            groups: p.groups,
         });
     const [adapters, setAdapters] = useState<Record<string, string>>({});
     const [adaptersLoaded, setAdaptersLoaded] = useState(false);
@@ -385,11 +394,16 @@ export default function LlmProfileDetailModule() {
 
         const payload = materializeProfile(profile);
         if (!payload) return false;
+        if (profile.groups.length === 0) {
+            toast.error(uiText("groups.needOne"));
+            return false;
+        }
 
         try {
             updateProfile(uiId, (current) => ({ ...current, isSaving: true }));
             const response = await API.upsertAgentConfigPart({
                 configValue: payload,
+                groups: profile.groups,
                 configVersion: profile.configVersion ?? collectionConfigVersion ?? 0,
             });
 
@@ -563,389 +577,427 @@ export default function LlmProfileDetailModule() {
                     <BackButton fallback="LlmProfile" />
                 </CardHeader>
 
-                <CardContent className="p-0">
-                    <div className="space-y-6 px-6 py-4">
-                        <div className="space-y-3">
-                            <div className="text-xs font-semibold tracking-wide text-muted-foreground">
-                                Model &amp; server
-                            </div>
-                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                                <div className="space-y-1.5">
-                                    <div className="relative">
-                                        <FieldLabel
-                                            help={fh("adapter")}
-                                            className="leading-none pr-8"
-                                        >
-                                            Adapter
-                                        </FieldLabel>
-                                        <div className="absolute right-0 top-1/2 -translate-y-1/2">
-                                            <Popover>
-                                                <PopoverTrigger asChild>
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-6 w-6 text-muted-foreground"
-                                                        aria-label="List the LLM adapters defined in the system"
-                                                    >
-                                                        <Info className="h-4 w-4" aria-hidden />
-                                                    </Button>
-                                                </PopoverTrigger>
-                                                <PopoverContent className="w-[420px]">
-                                                    <div className="space-y-2">
-                                                        <div className="text-sm font-medium">
-                                                            LLM adapters
-                                                        </div>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            List of LLM adapters defined in the
-                                                            system. Refer to documentation on how to
-                                                            add your own adapter.
-                                                        </p>
-                                                        <div className="max-h-56 overflow-auto rounded-md border p-2">
-                                                            {adapterEntries.length === 0 ? (
-                                                                <div className="text-sm text-muted-foreground">
-                                                                    No adapters found.
-                                                                </div>
-                                                            ) : (
-                                                                <div className="space-y-2">
-                                                                    {adapterEntries.map(
-                                                                        ([k, desc]) => (
-                                                                            <div
-                                                                                key={k}
-                                                                                className="text-sm"
-                                                                            >
-                                                                                <div className="font-mono text-xs">
-                                                                                    {k}
+                <ConfigFields readOnly={!canChange}>
+                    <CardContent className="p-0">
+                        <div className="space-y-6 px-6 py-4">
+                            <ProfileGroups
+                                id={`llm-groups-${profile.uiId}`}
+                                value={profile.groups}
+                                onChange={(v) =>
+                                    updateProfile(profile.uiId, (current) => ({
+                                        ...current,
+                                        groups: v,
+                                    }))
+                                }
+                                disabled={disabled}
+                            />
+
+                            <div className="space-y-3">
+                                <div className="text-xs font-semibold tracking-wide text-muted-foreground">
+                                    Model &amp; server
+                                </div>
+                                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                    <div className="space-y-1.5">
+                                        <div className="relative">
+                                            <FieldLabel
+                                                help={fh("adapter")}
+                                                className="leading-none pr-8"
+                                            >
+                                                Adapter
+                                            </FieldLabel>
+                                            <div className="absolute right-0 top-1/2 -translate-y-1/2">
+                                                <Popover>
+                                                    <PopoverTrigger asChild>
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-6 w-6 text-muted-foreground"
+                                                            aria-label="List the LLM adapters defined in the system"
+                                                        >
+                                                            <Info className="h-4 w-4" aria-hidden />
+                                                        </Button>
+                                                    </PopoverTrigger>
+                                                    <PopoverContent className="w-[420px]">
+                                                        <div className="space-y-2">
+                                                            <div className="text-sm font-medium">
+                                                                LLM adapters
+                                                            </div>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                List of LLM adapters defined in the
+                                                                system. Refer to documentation on
+                                                                how to add your own adapter.
+                                                            </p>
+                                                            <div className="max-h-56 overflow-auto rounded-md border p-2">
+                                                                {adapterEntries.length === 0 ? (
+                                                                    <div className="text-sm text-muted-foreground">
+                                                                        No adapters found.
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="space-y-2">
+                                                                        {adapterEntries.map(
+                                                                            ([k, desc]) => (
+                                                                                <div
+                                                                                    key={k}
+                                                                                    className="text-sm"
+                                                                                >
+                                                                                    <div className="font-mono text-xs">
+                                                                                        {k}
+                                                                                    </div>
+                                                                                    <div className="text-xs text-muted-foreground">
+                                                                                        {desc}
+                                                                                    </div>
                                                                                 </div>
-                                                                                <div className="text-xs text-muted-foreground">
-                                                                                    {desc}
-                                                                                </div>
-                                                                            </div>
-                                                                        ),
-                                                                    )}
-                                                                </div>
-                                                            )}
+                                                                            ),
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                </PopoverContent>
-                                            </Popover>
+                                                    </PopoverContent>
+                                                </Popover>
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    <Select
-                                        value={model.adapter ?? ""}
-                                        onValueChange={(value) =>
-                                            updateModel(profile.uiId, { adapter: value })
-                                        }
-                                        disabled={disabled}
-                                    >
-                                        <SelectTrigger className="w-full" aria-label="Adapter">
-                                            <SelectValue placeholder="Select an adapter" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {adapterEntries.map(([k]) => (
-                                                <SelectItem key={k} value={k}>
-                                                    {k}
-                                                </SelectItem>
-                                            ))}
-                                            {model.adapter && !(model.adapter in adapters) ? (
-                                                <SelectItem value={model.adapter}>
-                                                    {adaptersLoaded
-                                                        ? `${model.adapter} (not available)`
-                                                        : model.adapter}
-                                                </SelectItem>
-                                            ) : null}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <FieldLabel help={fh("model")}>Model</FieldLabel>
-                                    <Input
-                                        value={model.model ?? ""}
-                                        onChange={(e) =>
-                                            updateModel(profile.uiId, {
-                                                model: e.target.value,
-                                            })
-                                        }
-                                        placeholder={uiText("placeholder.mustBeSpecified")}
-                                        disabled={disabled}
-                                    />
-                                </div>
-
-                                <div className="space-y-1.5 md:col-span-full">
-                                    <FieldLabel help={fh("url")}>
-                                        {ft("url", "Server URL")}
-                                    </FieldLabel>
-                                    <HoverTip
-                                        tip={dynamic.field("url") ? dynamicFieldTitle() : undefined}
-                                    >
-                                        <WrappingInput
-                                            value={model.url ?? ""}
+                                        <Select
+                                            value={model.adapter ?? ""}
                                             onValueChange={(value) =>
-                                                updateModel(profile.uiId, {
-                                                    url: value,
-                                                })
-                                            }
-                                            placeholder="https://api.example.com"
-                                            className={
-                                                dynamic.field("url")
-                                                    ? DYNAMIC_FIELD_INPUT_CLASS
-                                                    : undefined
+                                                updateModel(profile.uiId, { adapter: value })
                                             }
                                             disabled={disabled}
+                                        >
+                                            <SelectTrigger className="w-full" aria-label="Adapter">
+                                                <SelectValue placeholder="Select an adapter" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {adapterEntries.map(([k]) => (
+                                                    <SelectItem key={k} value={k}>
+                                                        {k}
+                                                    </SelectItem>
+                                                ))}
+                                                {model.adapter && !(model.adapter in adapters) ? (
+                                                    <SelectItem value={model.adapter}>
+                                                        {adaptersLoaded
+                                                            ? `${model.adapter} (not available)`
+                                                            : model.adapter}
+                                                    </SelectItem>
+                                                ) : null}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <FieldLabel help={fh("model")}>Model</FieldLabel>
+                                        <Input
+                                            value={model.model ?? ""}
+                                            onChange={(e) =>
+                                                updateModel(profile.uiId, {
+                                                    model: e.target.value,
+                                                })
+                                            }
+                                            placeholder={uiText("placeholder.mustBeSpecified")}
+                                            disabled={disabled}
                                         />
-                                    </HoverTip>
+                                    </div>
+
+                                    <div className="space-y-1.5 md:col-span-full">
+                                        <FieldLabel help={fh("url")}>
+                                            {ft("url", "Server URL")}
+                                        </FieldLabel>
+                                        <HoverTip
+                                            tip={
+                                                dynamic.field("url")
+                                                    ? dynamicFieldTitle()
+                                                    : undefined
+                                            }
+                                        >
+                                            <WrappingInput
+                                                value={model.url ?? ""}
+                                                onValueChange={(value) =>
+                                                    updateModel(profile.uiId, {
+                                                        url: value,
+                                                    })
+                                                }
+                                                placeholder="https://api.example.com"
+                                                className={
+                                                    dynamic.field("url")
+                                                        ? DYNAMIC_FIELD_INPUT_CLASS
+                                                        : undefined
+                                                }
+                                                disabled={disabled}
+                                            />
+                                        </HoverTip>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <Separator />
+                            <Separator />
 
-                        <div className="space-y-4">
-                            <div className="text-xs font-semibold tracking-wide text-muted-foreground">
-                                LLM request
-                            </div>
+                            <div className="space-y-4">
+                                <div className="text-xs font-semibold tracking-wide text-muted-foreground">
+                                    LLM request
+                                </div>
 
-                            <KeyValueRows
-                                idPrefix={`llm-headers-${profile.uiId}`}
-                                label={ft("headers", "HTTP headers")}
-                                help={fh("headers")}
-                                rows={profile.headersRows}
-                                onChange={(rows) => setRows(profile.uiId, "headersRows", rows)}
-                                addLabel="Add header"
-                                emptyText="No headers are sent with every call."
-                                keyHeading="Header"
-                                valueHeading="Value"
-                                keyPlaceholder="Header-Name"
-                                valuePlaceholder={'e.g. { f"Bearer {secrets[key]}" }'}
-                                valueTip={
-                                    dynamic.entryValue("headers") ? dynamicFieldTitle() : undefined
-                                }
-                                valueClassName={
-                                    dynamic.entryValue("headers")
-                                        ? DYNAMIC_FIELD_INPUT_CLASS
-                                        : undefined
-                                }
-                                disabled={disabled}
-                            />
-
-                            <KeyValueRows
-                                idPrefix={`llm-params-${profile.uiId}`}
-                                label={ft("queryParams", "Query parameters")}
-                                help={fh("queryParams")}
-                                rows={profile.queryParamRows}
-                                onChange={(rows) => setRows(profile.uiId, "queryParamRows", rows)}
-                                addLabel="Add query parameter"
-                                emptyText="No query parameters are sent with every call."
-                                keyHeading="Parameter"
-                                valueHeading="Value"
-                                keyPlaceholder="api_version"
-                                valuePlaceholder="Parameter value"
-                                valueTip={
-                                    dynamic.entryValue("queryParams")
-                                        ? dynamicFieldTitle()
-                                        : undefined
-                                }
-                                valueClassName={
-                                    dynamic.entryValue("queryParams")
-                                        ? DYNAMIC_FIELD_INPUT_CLASS
-                                        : undefined
-                                }
-                                disabled={disabled}
-                            />
-
-                            <div className="space-y-2">
-                                <FieldLabel help={fh("additionalParams")}>
-                                    {ft("additionalParams", "Additional parameters")}
-                                </FieldLabel>
-
-                                <HoverTip
-                                    tip={
-                                        dynamic.field("additionalParams")
+                                <KeyValueRows
+                                    idPrefix={`llm-headers-${profile.uiId}`}
+                                    label={ft("headers", "HTTP headers")}
+                                    help={fh("headers")}
+                                    rows={profile.headersRows}
+                                    onChange={(rows) => setRows(profile.uiId, "headersRows", rows)}
+                                    addLabel="Add header"
+                                    emptyText="No headers are sent with every call."
+                                    keyHeading="Header"
+                                    valueHeading="Value"
+                                    keyPlaceholder="Header-Name"
+                                    valuePlaceholder={'e.g. { f"Bearer {secrets[key]}" }'}
+                                    valueTip={
+                                        dynamic.entryValue("headers")
                                             ? dynamicFieldTitle()
                                             : undefined
                                     }
-                                >
-                                    <Textarea
-                                        value={profile.additionalParamsText}
-                                        onChange={(e) =>
-                                            setModelAdditionalParamsText(
-                                                profile.uiId,
-                                                e.target.value,
-                                            )
-                                        }
-                                        rows={7}
-                                        className={
-                                            profile.jsonError
-                                                ? "border-destructive focus-visible:ring-destructive/30"
-                                                : dynamic.field("additionalParams")
-                                                  ? DYNAMIC_FIELD_INPUT_CLASS
-                                                  : ""
-                                        }
-                                        placeholder='{"temperature": 0.2, "top_p": 0.9}'
-                                        disabled={disabled}
-                                    />
-                                </HoverTip>
-                                {profile.jsonError ? (
-                                    <p className="text-xs text-destructive">
-                                        {profile.jsonError} Save is disabled until this is fixed.
-                                    </p>
-                                ) : (
-                                    <p className="text-xs text-muted-foreground">
-                                        Valid JSON object.
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-
-                        <Separator />
-
-                        <div className="space-y-3">
-                            <div className="text-xs font-semibold tracking-wide text-muted-foreground">
-                                Limits &amp; retries
-                            </div>
-                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                                <div className="space-y-1.5">
-                                    <FieldLabel help={fh("maxTokens")}>Max tokens</FieldLabel>
-                                    <Input
-                                        type="number"
-                                        min="1"
-                                        step="1"
-                                        value={
-                                            model.maxTokens == null || Number.isNaN(model.maxTokens)
-                                                ? ""
-                                                : String(model.maxTokens)
-                                        }
-                                        onChange={(e) =>
-                                            updateNumeric(profile.uiId, "maxTokens", e.target.value)
-                                        }
-                                        placeholder={uiText("placeholder.optional")}
-                                        disabled={disabled}
-                                    />
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <FieldLabel help={fh("maxTools")}>Max tools</FieldLabel>
-                                    <Input
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        value={
-                                            model.maxTools == null || Number.isNaN(model.maxTools)
-                                                ? ""
-                                                : String(model.maxTools)
-                                        }
-                                        onChange={(e) =>
-                                            updateNumeric(profile.uiId, "maxTools", e.target.value)
-                                        }
-                                        placeholder={uiText("placeholder.optional")}
-                                        disabled={disabled}
-                                    />
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <FieldLabel help={fh("retries")}>Retries</FieldLabel>
-                                    <Input
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        value={
-                                            model.retries == null || Number.isNaN(model.retries)
-                                                ? ""
-                                                : String(model.retries)
-                                        }
-                                        onChange={(e) =>
-                                            updateNumeric(profile.uiId, "retries", e.target.value)
-                                        }
-                                        placeholder={uiText("placeholder.optional")}
-                                        disabled={disabled}
-                                    />
-                                </div>
-
-                                <ConnectionPoolNameField
-                                    id={`llm-pool-${profile.uiId}`}
-                                    className="gap-1.5"
-                                    help={fh("connectionPoolName")}
-                                    value={model.connectionPoolName ?? DEFAULT_POOL_NAME}
-                                    onChange={(next) =>
-                                        updateModel(profile.uiId, { connectionPoolName: next })
+                                    valueClassName={
+                                        dynamic.entryValue("headers")
+                                            ? DYNAMIC_FIELD_INPUT_CLASS
+                                            : undefined
                                     }
                                     disabled={disabled}
                                 />
-                            </div>
 
-                            <div className="space-y-1.5">
-                                <FieldLabel help={fh("toolErrorPrompt")}>
-                                    Tool error prompt
-                                </FieldLabel>
-                                <Textarea
-                                    value={model.toolErrorPrompt ?? ""}
-                                    onChange={(e) =>
-                                        updateModel(profile.uiId, {
-                                            toolErrorPrompt: e.target.value,
-                                        })
+                                <KeyValueRows
+                                    idPrefix={`llm-params-${profile.uiId}`}
+                                    label={ft("queryParams", "Query parameters")}
+                                    help={fh("queryParams")}
+                                    rows={profile.queryParamRows}
+                                    onChange={(rows) =>
+                                        setRows(profile.uiId, "queryParamRows", rows)
                                     }
-                                    rows={3}
-                                    placeholder={uiText("help.llmSystemPrompt")}
+                                    addLabel="Add query parameter"
+                                    emptyText="No query parameters are sent with every call."
+                                    keyHeading="Parameter"
+                                    valueHeading="Value"
+                                    keyPlaceholder="api_version"
+                                    valuePlaceholder="Parameter value"
+                                    valueTip={
+                                        dynamic.entryValue("queryParams")
+                                            ? dynamicFieldTitle()
+                                            : undefined
+                                    }
+                                    valueClassName={
+                                        dynamic.entryValue("queryParams")
+                                            ? DYNAMIC_FIELD_INPUT_CLASS
+                                            : undefined
+                                    }
                                     disabled={disabled}
                                 />
-                            </div>
-                        </div>
 
-                        <Separator />
-
-                        <div className="space-y-3">
-                            <div className="text-xs font-semibold tracking-wide text-muted-foreground">
-                                Pricing
-                            </div>
-
-                            <div className="space-y-2">
-                                <HoverTip tip={uiText("help.llmPricing")}>
-                                    <FieldLabel help={fh("pricing")}>
-                                        Price per million tokens
+                                <div className="space-y-2">
+                                    <FieldLabel help={fh("additionalParams")}>
+                                        {ft("additionalParams", "Additional parameters")}
                                     </FieldLabel>
-                                </HoverTip>
 
-                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                                    {PRICE_FIELDS.map((field) => (
-                                        <div key={field.key} className="space-y-1.5">
-                                            <span className="text-xs text-muted-foreground">
-                                                {field.label}
-                                            </span>
-                                            <Input
-                                                aria-label={`${field.label} price`}
-                                                className="tabular-nums"
-                                                inputMode="decimal"
-                                                value={profile.priceText[field.key]}
-                                                onChange={(e) =>
-                                                    setPrice(
-                                                        profile.uiId,
-                                                        field.key,
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="0"
-                                                disabled={disabled}
-                                            />
-                                        </div>
-                                    ))}
+                                    <HoverTip
+                                        tip={
+                                            dynamic.field("additionalParams")
+                                                ? dynamicFieldTitle()
+                                                : undefined
+                                        }
+                                    >
+                                        <Textarea
+                                            value={profile.additionalParamsText}
+                                            onChange={(e) =>
+                                                setModelAdditionalParamsText(
+                                                    profile.uiId,
+                                                    e.target.value,
+                                                )
+                                            }
+                                            rows={7}
+                                            className={
+                                                profile.jsonError
+                                                    ? "border-destructive focus-visible:ring-destructive/30"
+                                                    : dynamic.field("additionalParams")
+                                                      ? DYNAMIC_FIELD_INPUT_CLASS
+                                                      : ""
+                                            }
+                                            placeholder='{"temperature": 0.2, "top_p": 0.9}'
+                                            disabled={disabled}
+                                        />
+                                    </HoverTip>
+                                    {profile.jsonError ? (
+                                        <p className="text-xs text-destructive">
+                                            {profile.jsonError} Save is disabled until this is
+                                            fixed.
+                                        </p>
+                                    ) : (
+                                        <p className="text-xs text-muted-foreground">
+                                            Valid JSON object.
+                                        </p>
+                                    )}
                                 </div>
                             </div>
+
+                            <Separator />
+
+                            <div className="space-y-3">
+                                <div className="text-xs font-semibold tracking-wide text-muted-foreground">
+                                    Limits &amp; retries
+                                </div>
+                                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                    <div className="space-y-1.5">
+                                        <FieldLabel help={fh("maxTokens")}>Max tokens</FieldLabel>
+                                        <Input
+                                            type="number"
+                                            min="1"
+                                            step="1"
+                                            value={
+                                                model.maxTokens == null ||
+                                                Number.isNaN(model.maxTokens)
+                                                    ? ""
+                                                    : String(model.maxTokens)
+                                            }
+                                            onChange={(e) =>
+                                                updateNumeric(
+                                                    profile.uiId,
+                                                    "maxTokens",
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder={uiText("placeholder.optional")}
+                                            disabled={disabled}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <FieldLabel help={fh("maxTools")}>Max tools</FieldLabel>
+                                        <Input
+                                            type="number"
+                                            min="0"
+                                            step="1"
+                                            value={
+                                                model.maxTools == null ||
+                                                Number.isNaN(model.maxTools)
+                                                    ? ""
+                                                    : String(model.maxTools)
+                                            }
+                                            onChange={(e) =>
+                                                updateNumeric(
+                                                    profile.uiId,
+                                                    "maxTools",
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder={uiText("placeholder.optional")}
+                                            disabled={disabled}
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <FieldLabel help={fh("retries")}>Retries</FieldLabel>
+                                        <Input
+                                            type="number"
+                                            min="0"
+                                            step="1"
+                                            value={
+                                                model.retries == null || Number.isNaN(model.retries)
+                                                    ? ""
+                                                    : String(model.retries)
+                                            }
+                                            onChange={(e) =>
+                                                updateNumeric(
+                                                    profile.uiId,
+                                                    "retries",
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder={uiText("placeholder.optional")}
+                                            disabled={disabled}
+                                        />
+                                    </div>
+
+                                    <ConnectionPoolNameField
+                                        id={`llm-pool-${profile.uiId}`}
+                                        className="gap-1.5"
+                                        help={fh("connectionPoolName")}
+                                        value={model.connectionPoolName ?? DEFAULT_POOL_NAME}
+                                        onChange={(next) =>
+                                            updateModel(profile.uiId, { connectionPoolName: next })
+                                        }
+                                        disabled={disabled}
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <FieldLabel help={fh("toolErrorPrompt")}>
+                                        Tool error prompt
+                                    </FieldLabel>
+                                    <Textarea
+                                        value={model.toolErrorPrompt ?? ""}
+                                        onChange={(e) =>
+                                            updateModel(profile.uiId, {
+                                                toolErrorPrompt: e.target.value,
+                                            })
+                                        }
+                                        rows={3}
+                                        placeholder={uiText("help.llmSystemPrompt")}
+                                        disabled={disabled}
+                                    />
+                                </div>
+                            </div>
+
+                            <Separator />
+
+                            <div className="space-y-3">
+                                <div className="text-xs font-semibold tracking-wide text-muted-foreground">
+                                    Pricing
+                                </div>
+
+                                <div className="space-y-2">
+                                    <HoverTip tip={uiText("help.llmPricing")}>
+                                        <FieldLabel help={fh("pricing")}>
+                                            Price per million tokens
+                                        </FieldLabel>
+                                    </HoverTip>
+
+                                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                                        {PRICE_FIELDS.map((field) => (
+                                            <div key={field.key} className="space-y-1.5">
+                                                <span className="text-xs text-muted-foreground">
+                                                    {field.label}
+                                                </span>
+                                                <Input
+                                                    aria-label={`${field.label} price`}
+                                                    className="tabular-nums"
+                                                    inputMode="decimal"
+                                                    value={profile.priceText[field.key]}
+                                                    onChange={(e) =>
+                                                        setPrice(
+                                                            profile.uiId,
+                                                            field.key,
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="0"
+                                                    disabled={disabled}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <Separator />
+
+                            <ProfileDoc
+                                id={`llm-doc-${profile.uiId}`}
+                                value={profile.model.doc ?? ""}
+                                help={fh("doc")}
+                                onChange={(v) => updateModel(profile.uiId, { doc: v })}
+                            />
                         </div>
-
-                        <Separator />
-
-                        <ProfileDoc
-                            id={`llm-doc-${profile.uiId}`}
-                            value={profile.model.doc ?? ""}
-                            help={fh("doc")}
-                            onChange={(v) => updateModel(profile.uiId, { doc: v })}
-                        />
-                    </div>
-                </CardContent>
+                    </CardContent>
+                </ConfigFields>
 
                 <ActionBar
+                    readOnly={!canChange}
                     onUpdate={() => void handleUpsert(profile.uiId)}
                     dirty={dirty}
                     busy={!!profile.isSaving}

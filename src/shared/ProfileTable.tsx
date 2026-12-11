@@ -40,7 +40,7 @@ export function ProfileTable<T>({
     columns: ProfileColumn<T>[];
     rowKey: (item: T) => string;
     onRowClick: (item: T) => void;
-    onAdd: () => void;
+    onAdd?: () => void;
     addLabel: string;
     emptyMessage: string;
     error?: string | null;
@@ -57,10 +57,12 @@ export function ProfileTable<T>({
                     <ModuleCardTitle title={title} help={help} />
                     <UpdatedBy obj={updatedBy} />
                 </div>
-                <Button type="button" size="sm" onClick={onAdd} disabled={atLimit}>
-                    <Plus className="h-4 w-4" />
-                    {addLabel}
-                </Button>
+                {onAdd ? (
+                    <Button type="button" size="sm" onClick={onAdd} disabled={atLimit}>
+                        <Plus className="h-4 w-4" />
+                        {addLabel}
+                    </Button>
+                ) : null}
             </CardHeader>
 
             <CardContent className="space-y-3">
@@ -120,7 +122,7 @@ export function ProfileTable<T>({
 
                 <div className="text-xs text-muted-foreground">
                     {error ? "" : `${items.length} of ${maxRows} maximum`}
-                    {atLimit ? " — delete one before adding another." : ""}
+                    {atLimit && onAdd ? " — delete one before adding another." : ""}
                 </div>
             </CardContent>
         </Card>

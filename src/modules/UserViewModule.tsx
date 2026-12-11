@@ -28,23 +28,20 @@ import { BarChart3, Trash2 } from "lucide-react";
 import type { UserModel, UserRole } from "@/orval/tactet.schemas";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { HoverTip } from "@/shared/HoverTip";
+import { FieldLabel } from "@/shared/FieldLabel";
 import { resetPagedList } from "@/shared/pagedList";
 import { fmtLocalShort } from "@/shared/commonFuncs";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
+import { ROLE_LABELS, ROLE_ORDER } from "@/shared/roleLabels";
+import { GroupPicker } from "@/shared/GroupPicker";
+import { MAX_GROUPS_PER_USER, sameGroups, useAccountGroups } from "@/shared/groups";
 
 export type UserPayloadType = {
     email: string;
 };
 
-const ROLE_LABELS: Record<UserRole, string> = {
-    user: "User",
-    developer: "Developer",
-    admin: "Administrator",
-    owner: "Account Owner",
-};
-
-const ASSIGNABLE_ROLES: UserRole[] = ["user", "developer", "admin", "owner"];
+const ASSIGNABLE_ROLES: UserRole[] = ROLE_ORDER;
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -63,6 +60,9 @@ export default function UserViewModule() {
     const [user, setUser] = useState<UserModel | null>(null);
     const [role, setRole] = useState<UserRole>("user");
     const [savingRole, setSavingRole] = useState(false);
+    const [groups, setGroups] = useState<string[]>([]);
+    const [savingGroups, setSavingGroups] = useState(false);
+    const accountGroups = useAccountGroups();
     const [confirmDelete, setConfirmDelete] = useState(false);
 
     const load = useCallback(async () => {
@@ -80,6 +80,7 @@ export default function UserViewModule() {
             }
             setUser(resp.user);
             setRole(resp.user.role ?? "user");
+            setGroups(resp.user.groups ?? []);
         } catch (e) {
             toast.error(errorText(e, "Failed to load the user."));
             UI.goBack("Users");
@@ -110,6 +111,27 @@ export default function UserViewModule() {
             toast.error(errorText(e, "Failed to update the role"));
         } finally {
             setSavingRole(false);
+        }
+    };
+
+    const groupsDirty = !!user && !sameGroups(groups, user.groups);
+
+    const onSaveGroups = async () => {
+        if (!user || !groupsDirty) return;
+        setSavingGroups(true);
+        try {
+            const resp = await API.updateUserGroups({ emails: [user.email], groups });
+            if (!resp.success) {
+                toast.error(resp.error?.message ?? "Failed to update the groups");
+                return;
+            }
+            setUser({ ...user, groups });
+            resetPagedList("users");
+            toast.success("Groups updated");
+        } catch (e) {
+            toast.error(errorText(e, "Failed to update the groups"));
+        } finally {
+            setSavingGroups(false);
         }
     };
 
@@ -226,6 +248,35 @@ export default function UserViewModule() {
                                     onClick={() => void onSaveRole()}
                                 >
                                     {savingRole ? "Saving…" : "Save role"}
+                                </Button>
+                            </div>
+                        </div>
+
+                        <div className="max-w-3xl space-y-2">
+                            <FieldLabel htmlFor="user-groups" help={uiText("groups.memberHelp")}>
+                                Groups
+                            </FieldLabel>
+                            <div className="flex flex-wrap items-start gap-2 pt-1">
+                                <GroupPicker
+                                    id="user-groups"
+                                    value={groups}
+                                    onChange={setGroups}
+                                    options={accountGroups.groups}
+                                    loading={accountGroups.loading}
+                                    error={accountGroups.error}
+                                    allLabel={uiText("groups.everyGroup")}
+                                    noneLabel={uiText("groups.noGroups")}
+                                    max={MAX_GROUPS_PER_USER}
+                                    disabled={savingGroups}
+                                    className="sm:w-96"
+                                />
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={!groupsDirty || savingGroups}
+                                    onClick={() => void onSaveGroups()}
+                                >
+                                    {savingGroups ? "Saving…" : "Save groups"}
                                 </Button>
                             </div>
                         </div>

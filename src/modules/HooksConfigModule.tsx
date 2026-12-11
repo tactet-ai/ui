@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
@@ -49,6 +51,7 @@ const PART_LABELS: Partial<Record<AgentConfigPart, string>> = {
 };
 
 export default function HooksConfigModule() {
+    const canChange = useCanChangeConfig();
     const fh = useFieldHelp("HooksModel");
     const ft = useFieldTitle("HooksModel");
     const [loaded, setLoaded] = useState<ConfigPartResponseModel | null>(null);
@@ -158,76 +161,81 @@ export default function HooksConfigModule() {
                 <UpdatedBy obj={loaded} />
             </CardHeader>
 
-            <CardContent className="space-y-8">
-                {HOOK_GROUPS.map((group) => (
-                    <section key={group.title} className="space-y-3">
-                        <div className="text-sm font-medium">{group.title}</div>
+            <ConfigFields readOnly={!canChange}>
+                <CardContent className="space-y-8">
+                    {HOOK_GROUPS.map((group) => (
+                        <section key={group.title} className="space-y-3">
+                            <div className="text-sm font-medium">{group.title}</div>
+                            <div className="grid max-w-4xl gap-4 md:grid-cols-2">
+                                {group.keys.map((key) => (
+                                    <div key={key} className="grid gap-2">
+                                        <FieldLabel help={fh(key)} htmlFor={`hook-${key}`}>
+                                            {ft(key, FALLBACK_LABELS[key])}
+                                        </FieldLabel>
+                                        {pathInput(
+                                            `hook-${key}`,
+                                            key,
+                                            form?.hooks[key] ?? "",
+                                            invalid.hooks.includes(key),
+                                            (v) => setHook(key, v),
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    ))}
+
+                    <section className="space-y-3">
+                        <div className="grid max-w-4xl gap-2">
+                            <FieldLabel help={fh("llmAdapters")} htmlFor="hook-llmAdapters">
+                                {ft("llmAdapters", "LLM adapters")}
+                            </FieldLabel>
+                            <Textarea
+                                id="hook-llmAdapters"
+                                value={form?.llmAdapters ?? ""}
+                                onChange={(e) =>
+                                    setForm((prev) =>
+                                        prev ? { ...prev, llmAdapters: e.target.value } : prev,
+                                    )
+                                }
+                                placeholder={
+                                    "mycompany.llm.MyVendorAdapter\none import path per line"
+                                }
+                                aria-invalid={invalid.adapters.length > 0 || undefined}
+                                className="min-h-24 font-mono text-xs"
+                                spellCheck={false}
+                                disabled={isLoading}
+                            />
+                        </div>
+                    </section>
+
+                    <section className="space-y-3">
+                        <FieldLabel help={fh("agentConfigValidators")}>
+                            {ft("agentConfigValidators", "Agent configuration validators")}
+                        </FieldLabel>
                         <div className="grid max-w-4xl gap-4 md:grid-cols-2">
-                            {group.keys.map((key) => (
-                                <div key={key} className="grid gap-2">
-                                    <FieldLabel help={fh(key)} htmlFor={`hook-${key}`}>
-                                        {ft(key, FALLBACK_LABELS[key])}
+                            {VALIDATOR_PARTS.map((part) => (
+                                <div key={part} className="grid gap-2">
+                                    <FieldLabel htmlFor={`validator-${part}`}>
+                                        {PART_LABELS[part] ?? part}
                                     </FieldLabel>
                                     {pathInput(
-                                        `hook-${key}`,
-                                        key,
-                                        form?.hooks[key] ?? "",
-                                        invalid.hooks.includes(key),
-                                        (v) => setHook(key, v),
+                                        `validator-${part}`,
+                                        `validate_${part}`,
+                                        form?.validators[part] ?? "",
+                                        invalid.validators.includes(part),
+                                        (v) => setValidator(part, v),
                                     )}
                                 </div>
                             ))}
                         </div>
                     </section>
-                ))}
-
-                <section className="space-y-3">
-                    <div className="grid max-w-4xl gap-2">
-                        <FieldLabel help={fh("llmAdapters")} htmlFor="hook-llmAdapters">
-                            {ft("llmAdapters", "LLM adapters")}
-                        </FieldLabel>
-                        <Textarea
-                            id="hook-llmAdapters"
-                            value={form?.llmAdapters ?? ""}
-                            onChange={(e) =>
-                                setForm((prev) =>
-                                    prev ? { ...prev, llmAdapters: e.target.value } : prev,
-                                )
-                            }
-                            placeholder={"mycompany.llm.MyVendorAdapter\none import path per line"}
-                            aria-invalid={invalid.adapters.length > 0 || undefined}
-                            className="min-h-24 font-mono text-xs"
-                            spellCheck={false}
-                            disabled={isLoading}
-                        />
-                    </div>
-                </section>
-
-                <section className="space-y-3">
-                    <FieldLabel help={fh("agentConfigValidators")}>
-                        {ft("agentConfigValidators", "Agent configuration validators")}
-                    </FieldLabel>
-                    <div className="grid max-w-4xl gap-4 md:grid-cols-2">
-                        {VALIDATOR_PARTS.map((part) => (
-                            <div key={part} className="grid gap-2">
-                                <FieldLabel htmlFor={`validator-${part}`}>
-                                    {PART_LABELS[part] ?? part}
-                                </FieldLabel>
-                                {pathInput(
-                                    `validator-${part}`,
-                                    `validate_${part}`,
-                                    form?.validators[part] ?? "",
-                                    invalid.validators.includes(part),
-                                    (v) => setValidator(part, v),
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            </CardContent>
+                </CardContent>
+            </ConfigFields>
 
             {unsavedDialog}
             <ActionBar
+                readOnly={!canChange}
                 onUpdate={onUpdate}
                 dirty={dirty}
                 busy={isSaving}

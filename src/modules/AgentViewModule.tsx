@@ -54,6 +54,8 @@ import { AGENT_TAG, matchesRule } from "@/shared/schemaRules";
 import { MAX_LENGTHS } from "@/shared/schemaRules";
 import { INDEXING_TIMEOUT_MS, startIndexing, useIndexingJob } from "@/shared/indexingJobs";
 import { fmtLocalShort } from "@/shared/commonFuncs";
+import { GroupsDialog } from "@/shared/GroupsDialog";
+import { ALL_GROUPS, MAX_GROUPS_PER_AGENT, groupsSummary, useAccountGroups } from "@/shared/groups";
 
 const CURRENT_VERSION_VALUE = "__current__";
 
@@ -169,6 +171,8 @@ export default function AgentViewModule() {
     const [titleDraft, setTitleDraft] = useState("");
     const [savingTitle, setSavingTitle] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const [editingGroups, setEditingGroups] = useState(false);
+    const accountGroups = useAccountGroups();
 
     const [desc, setDesc] = useState("");
 
@@ -524,6 +528,25 @@ export default function AgentViewModule() {
         }
     };
 
+    const onSaveGroups = async (groups: string[]): Promise<boolean> => {
+        if (!agent) return false;
+        try {
+            const resp = await API.updateAgentGroups({ agentName: agent.agentName, groups });
+            if (!resp.success) {
+                toast.error(resp.error?.message || "Failed to update the groups");
+                return false;
+            }
+            setAgent({ ...agent, groups });
+            setDisplayAgent((prev) => (prev ? { ...prev, groups } : prev));
+            resetPagedList("agents");
+            toast.success("Groups updated");
+            return true;
+        } catch (e) {
+            toast.error(errorText(e, "Failed to update the groups"));
+            return false;
+        }
+    };
+
     const onSaveLimits = async () => {
         if (!agent) return;
         const time = Number(timeDraft.trim());
@@ -647,6 +670,25 @@ export default function AgentViewModule() {
                                         />
                                     </span>
                                 )}
+
+                                <span className="text-muted-foreground/40">·</span>
+
+                                <span className="flex min-w-0 items-center gap-1">
+                                    <HoverTip tip={uiText("groups.agentHelp")}>
+                                        <span className="max-w-64 truncate">
+                                            Open to{" "}
+                                            {groupsSummary(
+                                                agent?.groups ?? [ALL_GROUPS],
+                                                uiText("groups.everyone").toLowerCase(),
+                                                "nobody",
+                                            )}
+                                        </span>
+                                    </HoverTip>
+                                    <EditPencil
+                                        tip="Edit groups — who can find and run this agent"
+                                        onClick={() => setEditingGroups(true)}
+                                    />
+                                </span>
 
                                 <span className="text-muted-foreground/40">·</span>
 
@@ -1081,6 +1123,19 @@ export default function AgentViewModule() {
                     </>
                 ) : null}
             </CardContent>
+            <GroupsDialog
+                open={editingGroups}
+                onClose={() => setEditingGroups(false)}
+                title={`Who can run ${agent?.agentName ?? "this agent"}`}
+                description={uiText("groups.agentHelp")}
+                initial={agent?.groups ?? [ALL_GROUPS]}
+                account={accountGroups}
+                allLabel={uiText("groups.everyone")}
+                noneLabel={uiText("groups.choose")}
+                max={MAX_GROUPS_PER_AGENT}
+                allowEmpty={false}
+                onSave={onSaveGroups}
+            />
         </Card>
     );
 }

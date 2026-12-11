@@ -9,6 +9,10 @@ import { HoverTip } from "@/shared/HoverTip";
 import { Separator } from "@/components/ui/separator";
 import { Trash2 } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
+import { ProfileGroups } from "@/shared/ProfileGroups";
+import { ALL_GROUPS } from "@/shared/groups";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { ProfileDoc } from "@/shared/ProfileDoc";
 import { openNameSet, reopenByName, makeUiId } from "@/shared/collectionUi";
@@ -59,6 +63,7 @@ interface EditableServer extends Omit<McpServerModel, "headers" | "retryableErro
     lastUpdatedByName?: string;
     configVersion?: number;
     usedBy: string[];
+    groups: string[];
     isNew?: boolean;
     isSaving?: boolean;
     isDeleting?: boolean;
@@ -91,6 +96,7 @@ function serverToEditable(item: AgentConfigPartRowModel): EditableServer {
         lastUpdatedByName: item.lastUpdatedByName,
         configVersion: item.configVersion,
         usedBy: item.usedBy ?? [],
+        groups: item.groups ?? [ALL_GROUPS],
     };
 }
 
@@ -125,6 +131,7 @@ function getMcpNameValidationError(name: string): string | null {
 }
 
 export default function MCPConfigDetailModule() {
+    const canChange = useCanChangeConfig();
     function addServer() {
         const uiId = makeUiId("mcp");
         setServers((previous) => [
@@ -137,6 +144,7 @@ export default function MCPConfigDetailModule() {
                 retryableErrorCodesText: "",
                 error: undefined,
                 usedBy: [],
+                groups: [ALL_GROUPS],
                 isNew: true,
             },
             ...previous,
@@ -241,12 +249,17 @@ export default function MCPConfigDetailModule() {
             toast.error(text);
             return false;
         }
+        if (server.groups.length === 0) {
+            toast.error(uiText("groups.needOne"));
+            return false;
+        }
 
         try {
             updateServerField(index, "isSaving", true);
             const response = await API.upsertAgentConfigPart({
                 configValue: editableToServer(server),
                 configVersion: server.configVersion ?? collectionConfigVersion ?? 0,
+                groups: server.groups,
             });
 
             if (!response.success) {
@@ -416,86 +429,100 @@ export default function MCPConfigDetailModule() {
                     </div>
                 </CardHeader>
 
-                <CardContent className="p-0">
-                    <div className="space-y-4 px-6 pb-4">
-                        <div className="grid gap-2">
-                            <FieldLabel help={fh("url")} htmlFor={`url-${index}`}>
-                                Server URL
-                            </FieldLabel>
-                            <HoverTip tip={dynamic.field("url") ? dynamicFieldTitle() : undefined}>
-                                <WrappingInput
-                                    id={`url-${index}`}
-                                    value={server.url}
-                                    onValueChange={(value) =>
-                                        updateServerField(index, "url", value)
-                                    }
-                                    placeholder="https://mcp.example.com"
-                                    className={
-                                        dynamic.field("url") ? DYNAMIC_FIELD_INPUT_CLASS : undefined
-                                    }
-                                    disabled={server.isSaving || server.isDeleting}
-                                />
-                            </HoverTip>
-                        </div>
-
-                        <div className="grid gap-2">
-                            <FieldLabel
-                                help={fh("retryableErrorCodes")}
-                                htmlFor={`retry-codes-${index}`}
-                            >
-                                Retryable error codes
-                            </FieldLabel>
-                            <Input
-                                id={`retry-codes-${index}`}
-                                value={server.retryableErrorCodesText}
-                                onChange={(e) =>
-                                    updateServerField(
-                                        index,
-                                        "retryableErrorCodesText",
-                                        e.target.value,
-                                    )
-                                }
-                                placeholder="-32602, -32700"
+                <ConfigFields readOnly={!canChange}>
+                    <CardContent className="p-0">
+                        <div className="space-y-4 px-6 pb-4">
+                            <ProfileGroups
+                                id={`mcp-groups-${index}`}
+                                value={server.groups}
+                                onChange={(v) => updateServerField(index, "groups", v)}
                                 disabled={server.isSaving || server.isDeleting}
                             />
+
+                            <div className="grid gap-2">
+                                <FieldLabel help={fh("url")} htmlFor={`url-${index}`}>
+                                    Server URL
+                                </FieldLabel>
+                                <HoverTip
+                                    tip={dynamic.field("url") ? dynamicFieldTitle() : undefined}
+                                >
+                                    <WrappingInput
+                                        id={`url-${index}`}
+                                        value={server.url}
+                                        onValueChange={(value) =>
+                                            updateServerField(index, "url", value)
+                                        }
+                                        placeholder="https://mcp.example.com"
+                                        className={
+                                            dynamic.field("url")
+                                                ? DYNAMIC_FIELD_INPUT_CLASS
+                                                : undefined
+                                        }
+                                        disabled={server.isSaving || server.isDeleting}
+                                    />
+                                </HoverTip>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <FieldLabel
+                                    help={fh("retryableErrorCodes")}
+                                    htmlFor={`retry-codes-${index}`}
+                                >
+                                    Retryable error codes
+                                </FieldLabel>
+                                <Input
+                                    id={`retry-codes-${index}`}
+                                    value={server.retryableErrorCodesText}
+                                    onChange={(e) =>
+                                        updateServerField(
+                                            index,
+                                            "retryableErrorCodesText",
+                                            e.target.value,
+                                        )
+                                    }
+                                    placeholder="-32602, -32700"
+                                    disabled={server.isSaving || server.isDeleting}
+                                />
+                            </div>
+
+                            <Separator />
+
+                            <KeyValueRows
+                                idPrefix={`mcp-headers-${index}`}
+                                label={ft("headers", "Server headers")}
+                                help={fh("headers")}
+                                rows={server.headersRows}
+                                onChange={(rows) => updateServerField(index, "headersRows", rows)}
+                                addLabel="Add header"
+                                emptyText="No headers are sent with every call."
+                                keyHeading="Header"
+                                valueHeading="Value"
+                                keyPlaceholder="Authorization"
+                                valuePlaceholder="Header value"
+                                valueTip={
+                                    dynamic.entryValue("headers") ? dynamicFieldTitle() : undefined
+                                }
+                                valueClassName={
+                                    dynamic.entryValue("headers")
+                                        ? DYNAMIC_FIELD_INPUT_CLASS
+                                        : undefined
+                                }
+                                disabled={server.isSaving || server.isDeleting}
+                            />
+
+                            <ProfileDoc
+                                id={`mcp-doc-${index}`}
+                                value={server.doc ?? ""}
+                                help={fh("doc")}
+                                disabled={server.isSaving || server.isDeleting}
+                                onChange={(v) => updateServerField(index, "doc", v)}
+                            />
                         </div>
-
-                        <Separator />
-
-                        <KeyValueRows
-                            idPrefix={`mcp-headers-${index}`}
-                            label={ft("headers", "Server headers")}
-                            help={fh("headers")}
-                            rows={server.headersRows}
-                            onChange={(rows) => updateServerField(index, "headersRows", rows)}
-                            addLabel="Add header"
-                            emptyText="No headers are sent with every call."
-                            keyHeading="Header"
-                            valueHeading="Value"
-                            keyPlaceholder="Authorization"
-                            valuePlaceholder="Header value"
-                            valueTip={
-                                dynamic.entryValue("headers") ? dynamicFieldTitle() : undefined
-                            }
-                            valueClassName={
-                                dynamic.entryValue("headers")
-                                    ? DYNAMIC_FIELD_INPUT_CLASS
-                                    : undefined
-                            }
-                            disabled={server.isSaving || server.isDeleting}
-                        />
-
-                        <ProfileDoc
-                            id={`mcp-doc-${index}`}
-                            value={server.doc ?? ""}
-                            help={fh("doc")}
-                            disabled={server.isSaving || server.isDeleting}
-                            onChange={(v) => updateServerField(index, "doc", v)}
-                        />
-                    </div>
-                </CardContent>
+                    </CardContent>
+                </ConfigFields>
 
                 <ActionBar
+                    readOnly={!canChange}
                     onUpdate={() => void handleUpsert(index)}
                     dirty={dirty}
                     busy={!!server.isSaving}

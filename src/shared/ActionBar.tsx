@@ -11,6 +11,7 @@ export function ActionBar({
     message,
     start,
     label = "Update",
+    readOnly = false,
 }: {
     onUpdate: () => void;
     dirty: boolean;
@@ -19,8 +20,9 @@ export function ActionBar({
     message?: ReactNode;
     start?: ReactNode;
     label?: string;
+    readOnly?: boolean;
 }) {
-    const canUpdate = dirty && !busy && !disabled;
+    const canUpdate = dirty && !busy && !disabled && !readOnly;
 
     const latest = useRef({ canUpdate, onUpdate });
     latest.current = { canUpdate, onUpdate };
@@ -37,6 +39,19 @@ export function ActionBar({
     }, []);
 
     const note = message ?? (dirty && !busy ? uiText("actionBar.unsaved") : null);
+
+    if (readOnly) {
+        return (
+            <div
+                data-testid="action-bar"
+                className="action-bar sticky bottom-0 z-20 flex min-h-16 flex-wrap items-center gap-3 border-t bg-background px-6 py-3"
+            >
+                <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+                    {uiText("config.readOnly")}
+                </span>
+            </div>
+        );
+    }
 
     return (
         <div

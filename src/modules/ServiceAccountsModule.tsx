@@ -30,7 +30,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Check, Copy, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Copy, Loader2, Plus, RefreshCw, Trash2, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { HoverTip } from "@/shared/HoverTip";
@@ -39,14 +39,12 @@ import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
 import { SERVICE_ACCOUNT_NAME, matchesRule } from "@/shared/schemaRules";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
+import { ROLE_LABELS } from "@/shared/roleLabels";
+import { GroupPicker } from "@/shared/GroupPicker";
+import { GroupsDialog } from "@/shared/GroupsDialog";
+import { MAX_GROUPS_PER_USER, groupsSummary, useAccountGroups } from "@/shared/groups";
 
-const ROLES: UserRole[] = [UserRole.user, UserRole.developer, UserRole.admin];
-
-const ROLE_LABELS: Record<string, string> = {
-    user: "User",
-    developer: "Developer",
-    admin: "Administrator",
-};
+const ROLES: UserRole[] = [UserRole.user, UserRole.developer, UserRole.devlead, UserRole.admin];
 
 type ShownKey = {
     email: string;
@@ -65,6 +63,9 @@ export default function ServiceAccountsModule() {
     const [name, setName] = useState("");
     const [role, setRole] = useState<UserRole>(UserRole.user);
     const [email, setEmail] = useState("");
+    const [groups, setGroups] = useState<string[]>([]);
+    const accountGroups = useAccountGroups();
+    const [groupsTarget, setGroupsTarget] = useState<ServiceAccountItemModel | null>(null);
     const [creating, setCreating] = useState(false);
 
     const [shown, setShown] = useState<ShownKey | null>(null);
@@ -111,6 +112,7 @@ export default function ServiceAccountsModule() {
                 name: trimmedName,
                 role,
                 ...(email.trim() ? { email: email.trim() } : {}),
+                ...(groups.length > 0 ? { groups } : {}),
             };
             const resp = await API.createServiceAccount(body);
             if (!resp.success) {
@@ -119,6 +121,7 @@ export default function ServiceAccountsModule() {
             }
             setName("");
             setEmail("");
+            setGroups([]);
             setRole(UserRole.user);
             if (resp.token) {
                 show({
@@ -201,6 +204,27 @@ export default function ServiceAccountsModule() {
         }
     };
 
+    const saveGroups = async (
+        account: ServiceAccountItemModel,
+        next: string[],
+    ): Promise<boolean> => {
+        try {
+            const resp = await API.updateUserGroups({ emails: [account.email], groups: next });
+            if (!resp.success) {
+                toast.error(resp.error?.message ?? "The groups could not be changed.");
+                return false;
+            }
+            setAccounts((list) =>
+                list.map((a) => (a.email === account.email ? { ...a, groups: next } : a)),
+            );
+            toast.success("Groups updated");
+            return true;
+        } catch (e) {
+            toast.error(errorText(e, "The groups could not be changed."));
+            return false;
+        }
+    };
+
     const copy = async () => {
         if (!shown) return;
         try {
@@ -225,7 +249,7 @@ export default function ServiceAccountsModule() {
             </CardHeader>
             <CardContent className="space-y-6">
                 <form
-                    className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)_auto]"
+                    className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)_minmax(0,1fr)_auto]"
                     onSubmit={(e) => {
                         e.preventDefault();
                         void create();
@@ -285,7 +309,24 @@ export default function ServiceAccountsModule() {
                         />
                     </div>
                     <div className="space-y-1.5">
-                        <div className="hidden h-3.5 lg:block" aria-hidden />
+                        <FieldLabel htmlFor="service-account-groups" help={fh("groups")}>
+                            Groups (optional)
+                        </FieldLabel>
+                        <GroupPicker
+                            id="service-account-groups"
+                            value={groups}
+                            onChange={setGroups}
+                            options={accountGroups.groups}
+                            loading={accountGroups.loading}
+                            error={accountGroups.error}
+                            allLabel={uiText("groups.everyGroup")}
+                            noneLabel={uiText("groups.noGroups")}
+                            max={MAX_GROUPS_PER_USER}
+                            disabled={creating}
+                        />
+                    </div>
+                    <div className="space-y-1.5">
+                        <div className="hidden h-3.5 xl:block" aria-hidden />
                         <Button type="submit" className="gap-2" disabled={!nameValid || creating}>
                             {creating ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -350,6 +391,7 @@ export default function ServiceAccountsModule() {
                                     <TableHead>Name</TableHead>
                                     <TableHead>Email</TableHead>
                                     <TableHead className="w-44">Role</TableHead>
+                                    <TableHead>Groups</TableHead>
                                     <TableHead className="w-0" />
                                 </TableRow>
                             </TableHeader>
@@ -387,8 +429,26 @@ export default function ServiceAccountsModule() {
                                                     </SelectContent>
                                                 </Select>
                                             </TableCell>
+                                            <TableCell className="max-w-64 whitespace-normal break-words text-sm">
+                                                {groupsSummary(
+                                                    account.groups,
+                                                    uiText("groups.everyGroup"),
+                                                    "—",
+                                                )}
+                                            </TableCell>
                                             <TableCell>
                                                 <div className="flex justify-end gap-1">
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="gap-2"
+                                                        disabled={busy}
+                                                        onClick={() => setGroupsTarget(account)}
+                                                    >
+                                                        <UsersRound className="h-4 w-4" />
+                                                        Groups
+                                                    </Button>
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -425,6 +485,21 @@ export default function ServiceAccountsModule() {
                     </div>
                 )}
             </CardContent>
+
+            <GroupsDialog
+                open={groupsTarget !== null}
+                onClose={() => setGroupsTarget(null)}
+                title={`Groups for ${groupsTarget?.userName ?? ""}`}
+                description={uiText("groups.memberHelp")}
+                initial={groupsTarget?.groups ?? []}
+                account={accountGroups}
+                allLabel={uiText("groups.everyGroup")}
+                noneLabel={uiText("groups.noGroups")}
+                max={MAX_GROUPS_PER_USER}
+                onSave={(next) =>
+                    groupsTarget ? saveGroups(groupsTarget, next) : Promise.resolve(false)
+                }
+            />
 
             <AlertDialog open={!!pending} onOpenChange={(open) => !open && setPending(null)}>
                 <AlertDialogContent>

@@ -43,33 +43,36 @@ import {
     AlertDialogCancel,
     AlertDialogAction,
 } from "@/components/ui/alert-dialog";
-import { X, Users, UserMinus, UserCog, RefreshCcw, Search, AlertCircle } from "lucide-react";
+import {
+    X,
+    Users,
+    UserMinus,
+    UserCog,
+    UsersRound,
+    RefreshCcw,
+    Search,
+    AlertCircle,
+} from "lucide-react";
 import { useSession } from "@/shared/useSession";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
+import { ROLE_ORDER, roleLabel } from "@/shared/roleLabels";
+import { GroupPicker } from "@/shared/GroupPicker";
+import { GroupsDialog } from "@/shared/GroupsDialog";
+import { MAX_GROUPS_PER_USER, groupsSummary, useAccountGroups } from "@/shared/groups";
 
 type Role = UserRole;
-type VisibleRole = "Account Owner" | "Administrator" | "Developer" | "User";
 
-const ROLE_LABELS: Record<Role, VisibleRole> = {
-    user: "User",
-    developer: "Developer",
-    admin: "Administrator",
-    owner: "Account Owner",
-};
-
-const ROLE_ORDER: Role[] = ["user", "developer", "admin", "owner"];
-const VISIBLE_ROLES_FOR_ADMIN: Role[] = ["user", "developer", "admin"];
+const VISIBLE_ROLES_FOR_ADMIN: Role[] = ROLE_ORDER.filter((r) => r !== "owner");
 const VISIBLE_ROLES_FOR_OWNER: Role[] = ROLE_ORDER;
 
 const USERS_PAGE_SIZE = 25;
 
 const MAX_BULK_EMAILS = 25;
 
-function getRoleLabel(role: unknown): VisibleRole | string {
-    if (typeof role !== "string") return "";
-    return ROLE_LABELS[role as Role] ?? role;
+function getRoleLabel(role: unknown): string {
+    return typeof role === "string" ? roleLabel(role) : "";
 }
 
 function parseEmails(text: string): string[] {
@@ -124,6 +127,9 @@ export default function UsersModule() {
     const [addText, setAddText] = useState("");
     const [addRole, setAddRole] = useState<Role>("user");
     const [sendInvite, setSendInvite] = useState(true);
+    const [addGroups, setAddGroups] = useState<string[]>([]);
+    const accountGroups = useAccountGroups();
+    const [groupsOpen, setGroupsOpen] = useState(false);
 
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [roleOpen, setRoleOpen] = useState(false);
@@ -194,7 +200,12 @@ export default function UsersModule() {
         if (emails.length === 0 || emails.length > MAX_BULK_EMAILS) return;
         try {
             setBusy(true);
-            const resp = await API.addUsers({ emails, role: addRole, sendEmail: sendInvite });
+            const resp = await API.addUsers({
+                emails,
+                role: addRole,
+                sendEmail: sendInvite,
+                ...(addGroups.length > 0 ? { groups: addGroups } : {}),
+            });
             if (!resp.success) {
                 toast.error(resp.error?.message ?? "Failed to add users", {
                     description: "No users were added.",
@@ -204,6 +215,7 @@ export default function UsersModule() {
             setAddOpen(false);
             setAddText("");
             setAddRole("user");
+            setAddGroups([]);
             await reloadAll();
             toast.success(emails.length === 1 ? "User added" : `${emails.length} users added`);
         } catch (e) {
@@ -232,6 +244,37 @@ export default function UsersModule() {
         } finally {
             setBusy(false);
         }
+    };
+
+    const onSetSelectedGroups = async (groups: string[]): Promise<boolean> => {
+        const emails = [...selected];
+        if (emails.length === 0 || emails.length > MAX_BULK_EMAILS) return false;
+        try {
+            setBusy(true);
+            const resp = await API.updateUserGroups({ emails, groups });
+            if (!resp.success) {
+                toast.error(resp.error?.message ?? "Failed to set the groups");
+                return false;
+            }
+            await reloadAll();
+            toast.success(
+                emails.length === 1
+                    ? "Groups updated"
+                    : `Groups updated for ${emails.length} users`,
+            );
+            return true;
+        } catch (e) {
+            toast.error(errorText(e, "Failed to set the groups"));
+            return false;
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const selectedGroups = (): string[] => {
+        if (selected.size !== 1) return [];
+        const [only] = [...selected];
+        return list.items.find((u) => u.email === only)?.groups ?? [];
     };
 
     const onDeleteSelected = async () => {
@@ -355,6 +398,23 @@ export default function UsersModule() {
                                 {roleSelect(addRole, setAddRole, allowedAddRoles)}
                             </div>
                             <div className="space-y-1">
+                                <Label htmlFor="add-users-groups" className="text-sm font-medium">
+                                    Groups (optional)
+                                </Label>
+                                <GroupPicker
+                                    id="add-users-groups"
+                                    value={addGroups}
+                                    onChange={setAddGroups}
+                                    options={accountGroups.groups}
+                                    loading={accountGroups.loading}
+                                    error={accountGroups.error}
+                                    allLabel={uiText("groups.everyGroup")}
+                                    noneLabel={uiText("groups.noGroups")}
+                                    max={MAX_GROUPS_PER_USER}
+                                    disabled={busy}
+                                />
+                            </div>
+                            <div className="space-y-1">
                                 <label className="flex items-center gap-2 text-sm">
                                     <Checkbox
                                         checked={sendInvite}
@@ -434,6 +494,24 @@ export default function UsersModule() {
                         </div>
                     </DialogContent>
                 </Dialog>
+
+                <GroupsDialog
+                    open={groupsOpen}
+                    onClose={() => setGroupsOpen(false)}
+                    title="Set groups"
+                    description={
+                        selected.size === 1
+                            ? uiText("groups.memberHelp")
+                            : `${uiText("groups.bulkReplace")} ${uiText("groups.memberHelp")}`
+                    }
+                    initial={selectedGroups()}
+                    account={accountGroups}
+                    allLabel={uiText("groups.everyGroup")}
+                    noneLabel={uiText("groups.noGroups")}
+                    max={MAX_GROUPS_PER_USER}
+                    saveAlways={selected.size !== 1}
+                    onSave={onSetSelectedGroups}
+                />
 
                 <Card className="gap-0 rounded-2xl py-0">
                     <CardContent className="p-0">
@@ -538,6 +616,15 @@ export default function UsersModule() {
                                         <UserCog className="h-4 w-4" />
                                         Modify role
                                     </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setGroupsOpen(true)}
+                                        disabled={busy || selectionOverCap}
+                                    >
+                                        <UsersRound className="h-4 w-4" />
+                                        Set groups
+                                    </Button>
                                     <AlertDialog>
                                         <AlertDialogTrigger asChild>
                                             <Button
@@ -604,13 +691,14 @@ export default function UsersModule() {
                                         <th className="px-3 py-2 text-left">Email</th>
                                         <th className="px-3 py-2 text-left">Name</th>
                                         <th className="px-3 py-2 text-left">Role</th>
+                                        <th className="px-3 py-2 text-left">Groups</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {paging.rows.length === 0 ? (
                                         <tr>
                                             <td
-                                                colSpan={5}
+                                                colSpan={6}
                                                 className="px-3 py-6 text-center text-muted-foreground"
                                             >
                                                 {list.loading
@@ -649,6 +737,13 @@ export default function UsersModule() {
                                                 </td>
                                                 <td className="px-3 py-2">
                                                     {getRoleLabel(u?.role ?? "")}
+                                                </td>
+                                                <td className="max-w-80 truncate px-3 py-2">
+                                                    {groupsSummary(
+                                                        u?.groups,
+                                                        uiText("groups.everyGroup"),
+                                                        "—",
+                                                    )}
                                                 </td>
                                             </tr>
                                         ))

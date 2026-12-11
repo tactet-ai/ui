@@ -83,6 +83,13 @@ function partPhrase(data: Data, fallbackType: string): { subject: string; plural
     return { subject: nouns.whole, plural: nouns.wholeIsPlural === true };
 }
 
+function groupsPhrase(value: unknown): string | null {
+    const groups = list(value);
+    if (groups.length === 0) return null;
+    if (groups.includes("*")) return "everyone";
+    return join(groups);
+}
+
 function agentPhrase(data: Data): string {
     const agent = scalar(data.agent);
     return agent ? quoted(agent) : "An agent";
@@ -229,6 +236,15 @@ export function describeAuditEntry(n: AuditLogModel): AuditEntryText {
             case "promptsUpdated": {
                 const agent = scalar(data.agent);
                 return agent ? `Prompts of ${quoted(agent)} were updated` : "Prompts were updated";
+            }
+            case "groupsUpdated": {
+                const from = groupsPhrase(data.old);
+                const to = groupsPhrase(data.new);
+                if (from && to) {
+                    return `${agentPhrase(data)} changed from open to ${from} to open to ${to}`;
+                }
+                if (to) return `${agentPhrase(data)} opened to ${to}`;
+                return `${agentPhrase(data)} groups changed`;
             }
             case "tagUpdated":
             case "titleUpdated": {

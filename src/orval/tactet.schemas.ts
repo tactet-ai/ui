@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.16.0
+ * OpenAPI spec version: 0.18.0
  */
 /**
  * Structured details about the error, when there are any.
@@ -81,6 +81,7 @@ export type UserRole = typeof UserRole[keyof typeof UserRole];
 export const UserRole = {
   user: 'user',
   developer: 'developer',
+  devlead: 'devlead',
   admin: 'admin',
   owner: 'owner',
 } as const;
@@ -93,6 +94,12 @@ export interface AddUsersModel {
      */
   emails: string[];
   role: UserRole;
+  /**
+     * Groups to place the added users in. '*' means every group. Empty adds them with no groups.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
   /** Whether to email an invitation to each added user. When false, the users are added but no email is sent to them. */
   sendEmail?: boolean;
 }
@@ -350,6 +357,12 @@ export interface DbConnectionModel {
 export interface AgentConfigPartRowModel {
   configValue: LlmModel | ApiServerModel | McpServerModel | DbConnectionModel;
   configVersion: number;
+  /**
+     * The groups this profile is open to. ['*'] means it is open to everyone.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
   lastUpdatedByName: string;
   lastUpdatedByEmail: string;
   usedBy?: string[];
@@ -693,6 +706,12 @@ export interface AgentItemModel {
   agentTitle: string;
   /** Agent tag used to filter searches. */
   agentTag: string;
+  /**
+     * The groups allowed to find and run this agent. ['*'] means it is open to everyone.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
   /** Last time the agent definition was updated in epoch milliseconds. */
   agentVersion: number;
   /** Email of the user who last updated the agent definition. */
@@ -863,6 +882,12 @@ export interface AgentResponseModel {
   agentTitle: string;
   /** Agent tag used to filter searches. */
   agentTag: string;
+  /**
+     * The groups allowed to find and run this agent. ['*'] means it is open to everyone.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
   /** Agent definition in JSON. */
   agentDefinition: string;
   /** The agent's prompts, by name. They are not versioned: a past version is returned without them. */
@@ -1161,6 +1186,7 @@ export const AuditEntryType = {
   indexingFailed: 'indexingFailed',
   descriptorDeleted: 'descriptorDeleted',
   tagUpdated: 'tagUpdated',
+  groupsUpdated: 'groupsUpdated',
   failedSignIns: 'failedSignIns',
   titleUpdated: 'titleUpdated',
   budgetUpdated: 'budgetUpdated',
@@ -1316,6 +1342,15 @@ export const SsoProvisioning = {
   createUser: 'createUser',
 } as const;
 
+export type SsoGroups = typeof SsoGroups[keyof typeof SsoGroups];
+
+
+export const SsoGroups = {
+  off: 'off',
+  matchingOnly: 'matchingOnly',
+  autoCreate: 'autoCreate',
+} as const;
+
 export interface OidcAuthModel {
   /** Identifies which sign-in method this is. */
   method?: 'oidc';
@@ -1358,6 +1393,13 @@ export interface OidcAuthModel {
   nameClaim?: string;
   /** What to do when somebody signs in and has no account here. */
   provisioning?: SsoProvisioning;
+  /** What to do with the groups the provider sends for a person. Off: ignore them, and administrators set each person's groups here. Matching only: the person gets the provider's groups that are already on this account's list of groups. Auto create: every group the provider sends is added to this account's list and given to the person. With the last two, a person's groups are replaced at every sign-in, whenever the provider sends a list. */
+  groupsFromProvider?: SsoGroups;
+  /**
+     * Which claim in the token holds the person's groups, as a list of names.
+     * @maxLength 100
+     */
+  groupsClaim?: string;
   /**
      * Only addresses in these domains may sign in. Leave it empty to allow any address the provider vouches for.
      * @maxItems 20
@@ -1661,6 +1703,17 @@ export interface CreateDraftFromAgentResponseModel {
   draftid?: string;
 }
 
+export interface CreateGroupsModel {
+  /**
+     * Names of the groups to add to the account. Groups that already exist are left as they are.
+     * @minItems 1
+     * @maxItems 100
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups: string[];
+}
+
 export interface CreateIntegrationTokenModel {
   /**
      * What to call this token in the list, so it can be told apart from other integrations later.
@@ -1738,6 +1791,12 @@ export interface CreateServiceAccountModel {
   role: UserRole;
   /** Address for the service account. Leave it out to use '<name>@service', which receives no mail. */
   email?: string | null;
+  /**
+     * Groups to place the service account in. '*' means every group. Empty creates it with no groups.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
 }
 
 export interface CreateServiceAccountResponseModel {
@@ -1751,6 +1810,12 @@ export interface CreateServiceAccountResponseModel {
   userName?: string;
   /** Role the service account acts with. */
   role?: UserRole | null;
+  /**
+     * The groups the new service account is in. '*' means every group. Empty means none.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
   /** The service key, which the program uses to authenticate. It is returned once and is stored nowhere, so keep it. Rotate the key to get another. */
   token?: string;
   /** Type of the key. Typically its value is 'Bearer'. */
@@ -1783,6 +1848,15 @@ export interface DeleteDraftModel {
      * @maxItems 25
      */
   draftids: string[];
+}
+
+export interface DeleteGroupModel {
+  /**
+     * The group to delete. It is removed from every user, agent and profile that was in it.
+     * @minLength 1
+     * @maxLength 256
+     */
+  name: string;
 }
 
 export interface DeleteUsersModel {
@@ -1861,6 +1935,12 @@ export interface DraftResponseModel {
   agentTitle?: string;
   /** Agent tag used to filter searches. */
   agentTag?: string;
+  /**
+     * The groups the published agent will be open to. '*' means everyone. Empty until set or until validation fills it with the groups the draft's profiles share.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
   /** Last time the draft was updated in epoch milliseconds. */
   draftUpdatedAt?: number;
   /** The agent definition, as JSON. */
@@ -2177,6 +2257,12 @@ export interface ServiceAccountItemModel {
   email: string;
   /** This service account's role, which determines what it can do. */
   role: UserRole;
+  /**
+     * The groups this service account is in. '*' means every group. Empty means none.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
 }
 
 export interface GetServiceAccountsResponseModel {
@@ -2218,6 +2304,12 @@ export interface UserModel {
   userName: string;
   /** This user's role, which determines the actions that the user can execute in the system. */
   role: UserRole;
+  /**
+     * The groups this user is in. '*' means every group. Empty means none.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
   /** Last time the user logged in, in epoch milliseconds. Null if the user has never logged in. */
   lastLoginAt?: number | null;
 }
@@ -2265,6 +2357,7 @@ export type UserRoleFacet = typeof UserRoleFacet[keyof typeof UserRoleFacet];
 export const UserRoleFacet = {
   user: 'user',
   developer: 'developer',
+  devlead: 'devlead',
   admin: 'admin',
   owner: 'owner',
   all: 'all',
@@ -2289,6 +2382,12 @@ export interface UserItemModel {
   userName: string;
   /** This user's role, which determines the actions that the user can execute in the system. */
   role: UserRole;
+  /**
+     * The groups this user is in. '*' means every group. Empty means none.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
 }
 
 export interface GetUsersResponseModel {
@@ -2302,6 +2401,19 @@ export interface GetUsersResponseModel {
   nextCursor?: string | null;
   /** Number of users holding each role. The size of the current facet is that role's entry, or the sum of all of them for the 'all' facet. This is a snapshot taken when users last changed, so a page can hold one row more or fewer than it implies; nextCursor remains the authority on whether more results exist. */
   userCounts?: Partial<Record<UserRoleFacet, number>>;
+}
+
+export interface GroupsResponseModel {
+  /** Included in every response. Specifies whether the request was successful. */
+  success?: boolean;
+  /** Included in the response if the request was unsuccessful. */
+  error?: ErrorResponseModel | null;
+  /**
+     * Every group defined on the account, ordered by name. '*' is never one of them: it is the wildcard that means everyone, not a group that can be managed here.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
 }
 
 export type ValidationErrorCtx = { [key: string]: unknown };
@@ -2502,10 +2614,16 @@ export interface ProfileInfoModel {
   name: string;
   /** Free-text notes describing what the profile is for. */
   doc: string;
+  /**
+     * The groups this profile is open to. ['*'] means it is open to everyone.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups?: string[];
 }
 
 /**
- * The configured profiles, grouped by type: llm, api, mcp and db. Each entry carries the profile's name and its documentation.
+ * The configured profiles, grouped by type: llm, api, mcp and db. Each entry carries the profile's name, its documentation and the groups it is open to.
  */
 export type ProfilesResponseModelProfiles = {[key: string]: ProfileInfoModel[]};
 
@@ -2514,7 +2632,7 @@ export interface ProfilesResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** The configured profiles, grouped by type: llm, api, mcp and db. Each entry carries the profile's name and its documentation. */
+  /** The configured profiles, grouped by type: llm, api, mcp and db. Each entry carries the profile's name, its documentation and the groups it is open to. */
   profiles?: ProfilesResponseModelProfiles;
 }
 
@@ -2553,8 +2671,23 @@ export interface PublishDraftResponseModel {
   isIndexed?: boolean;
   /** True when the publish was refused because the agent's title, run limits or prompts were changed after the draft was made from it. Publish again with overwrite to replace them with the draft's. */
   didMetaChange?: boolean;
-  /** With didMetaChange, the fields that differ between the draft and the agent: agentTitle, maxTime, maxCost, and agentPrompts.<name> for each prompt. */
+  /** With didMetaChange, the fields that differ between the draft and the agent: agentTitle, maxTime, maxCost, groups, and agentPrompts.<name> for each prompt. */
   metaFieldsChanged?: string[];
+}
+
+export interface RenameGroupModel {
+  /**
+     * The group to rename.
+     * @minLength 1
+     * @maxLength 256
+     */
+  name: string;
+  /**
+     * The name to give it.
+     * @minLength 1
+     * @maxLength 256
+     */
+  newName: string;
 }
 
 export interface ReportWindow {
@@ -2631,6 +2764,8 @@ export interface SaveDraftAgentModel {
   draftid: string;
   /** Omit to leave unchanged. */
   agentTitle?: string | null;
+  /** The groups the published agent will be open to. '*' means everyone. Omit to leave unchanged; an empty list lets validation fill it with the groups the draft's profiles share. */
+  groups?: string[] | null;
   /** Omit to leave unchanged. */
   agentDefinition?: string | null;
   /** Omit to leave unchanged. */
@@ -2666,6 +2801,8 @@ export interface SaveDraftNewModel {
   agentTitle?: string | null;
   /** Omit to leave unchanged. */
   agentTag?: string | null;
+  /** The groups the published agent will be open to. '*' means everyone. Omit to leave unchanged; an empty list lets validation fill it with the groups the draft's profiles share. */
+  groups?: string[] | null;
   /** Omit to leave unchanged. */
   agentDefinition?: string | null;
   /** Omit to leave unchanged. */
@@ -3020,6 +3157,23 @@ export interface UpdateAgentBudgetModel {
   maxCost: number;
 }
 
+export interface UpdateAgentGroupsModel {
+  /**
+     * Agent whose groups are being changed.
+     * @minLength 2
+     * @maxLength 32
+     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     */
+  agentName: string;
+  /**
+     * The groups allowed to find and run the agent, replacing the ones it has. ['*'] opens it to everyone. Each must be a group that every profile the agent uses is open to.
+     * @minItems 1
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups: string[];
+}
+
 /**
  * What is wrong with the configuration that was sent, when the request was unsuccessful. Each key is the line exactly as it was sent, and its value says what is wrong with that line.
  */
@@ -3083,6 +3237,23 @@ export interface UpdateTitleModel {
   agentTitle: string;
 }
 
+export interface UpdateUserGroupsModel {
+  /**
+     * Addresses of the users or service accounts whose groups are being set. A service account's address is not an ordinary email, so these are plain strings.
+     * @minItems 1
+     * @maxItems 25
+     * @items.minLength 1
+     * @items.maxLength 320
+     */
+  emails: string[];
+  /**
+     * The groups to give each of them, replacing whatever they had. '*' means every group. An empty list clears their groups.
+     * @items.minLength 1
+     * @items.maxLength 256
+     */
+  groups: string[];
+}
+
 export interface UpdateUserProfileModel {
   /**
      * Full name of this user or what the user prefers others to see them as
@@ -3097,6 +3268,8 @@ export interface UpdateUserProfileModel {
 export interface UpsertAgentConfigPartModel {
   configValue: LlmModel | ApiServerModel | McpServerModel | DbConnectionModel;
   configVersion: number;
+  /** The groups this profile is open to. '*' means everyone. Omit to leave unchanged. */
+  groups?: string[] | null;
 }
 
 export interface UpsertAgentConfigPartResponseModel {

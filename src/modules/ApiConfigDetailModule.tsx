@@ -17,6 +17,10 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Trash2 } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
+import { ProfileGroups } from "@/shared/ProfileGroups";
+import { ALL_GROUPS } from "@/shared/groups";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { ProfileDoc } from "@/shared/ProfileDoc";
 import { openNameSet, reopenByName, makeUiId } from "@/shared/collectionUi";
@@ -64,6 +68,7 @@ interface EditableApi extends Omit<ApiServerModel, "headers" | "queryParams"> {
     lastUpdatedByName?: string;
     configVersion?: number;
     usedBy: string[];
+    groups: string[];
     isNew?: boolean;
     isSaving?: boolean;
     isDeleting?: boolean;
@@ -87,6 +92,7 @@ function apiToEditable(item: AgentConfigPartRowModel): EditableApi {
         lastUpdatedByName: item.lastUpdatedByName,
         configVersion: item.configVersion,
         usedBy: item.usedBy ?? [],
+        groups: item.groups ?? [ALL_GROUPS],
     };
 }
 
@@ -107,6 +113,7 @@ function editableToApi(api: EditableApi): ApiServerModel {
 }
 
 export default function ApiConfigDetailModule() {
+    const canChange = useCanChangeConfig();
     function addApi() {
         const uiId = makeUiId("api");
         setApis((previous) => [
@@ -123,6 +130,7 @@ export default function ApiConfigDetailModule() {
                 connectionPoolName: DEFAULT_POOL_NAME,
                 isNew: true,
                 usedBy: [],
+                groups: [ALL_GROUPS],
             },
             ...previous,
         ]);
@@ -231,12 +239,17 @@ export default function ApiConfigDetailModule() {
             toast.error(text);
             return false;
         }
+        if (api.groups.length === 0) {
+            toast.error(uiText("groups.needOne"));
+            return false;
+        }
 
         try {
             updateApiField(index, "isSaving", true);
             const response = await API.upsertAgentConfigPart({
                 configValue: editableToApi(api),
                 configVersion: api.configVersion ?? collectionConfigVersion ?? 0,
+                groups: api.groups,
             });
 
             if (!response.success) {
@@ -404,176 +417,195 @@ export default function ApiConfigDetailModule() {
                     </div>
                 </CardHeader>
 
-                <CardContent className="p-0">
-                    <div className="max-w-4xl space-y-6 px-6 pb-4">
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <div className="grid gap-2 md:col-span-2">
-                                <FieldLabel help={fh("url")} htmlFor={`api-url-${index}`}>
-                                    {ft("url", "Server URL")}
-                                </FieldLabel>
-                                <HoverTip
-                                    tip={dynamic.field("url") ? dynamicFieldTitle() : undefined}
-                                >
-                                    <WrappingInput
-                                        id={`api-url-${index}`}
-                                        value={api.url}
-                                        onValueChange={(value) =>
-                                            updateApiField(index, "url", value)
-                                        }
-                                        placeholder="https://api.example.com"
-                                        className={
-                                            dynamic.field("url")
-                                                ? DYNAMIC_FIELD_INPUT_CLASS
-                                                : undefined
-                                        }
-                                        disabled={api.isSaving || api.isDeleting}
-                                    />
-                                </HoverTip>
-                            </div>
-
-                            <div className="grid min-w-0 gap-2">
-                                <FieldLabel help={fh("addPath")} htmlFor={`api-add-path-${index}`}>
-                                    Path
-                                </FieldLabel>
-                                <Select
-                                    value={api.addPath ?? "can"}
-                                    onValueChange={(value) =>
-                                        updateApiField(index, "addPath", value as PathAdd)
-                                    }
-                                    disabled={api.isSaving || api.isDeleting}
-                                >
-                                    <SelectTrigger
-                                        id={`api-add-path-${index}`}
-                                        className="w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate"
-                                    >
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="can">
-                                            {uiText("api.addPath.can")}
-                                        </SelectItem>
-                                        <SelectItem value="cannot">
-                                            {uiText("api.addPath.cannot")}
-                                        </SelectItem>
-                                        <SelectItem value="must">
-                                            {uiText("api.addPath.must")}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <ConnectionPoolNameField
-                                id={`api-pool-${index}`}
-                                help={fh("connectionPoolName")}
-                                value={api.connectionPoolName ?? DEFAULT_POOL_NAME}
-                                onChange={(next) =>
-                                    updateApiField(index, "connectionPoolName", next)
-                                }
+                <ConfigFields readOnly={!canChange}>
+                    <CardContent className="p-0">
+                        <div className="max-w-4xl space-y-6 px-6 pb-4">
+                            <ProfileGroups
+                                id={`api-groups-${index}`}
+                                value={api.groups}
+                                onChange={(v) => updateApiField(index, "groups", v)}
                                 disabled={api.isSaving || api.isDeleting}
                             />
+
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <div className="grid gap-2 md:col-span-2">
+                                    <FieldLabel help={fh("url")} htmlFor={`api-url-${index}`}>
+                                        {ft("url", "Server URL")}
+                                    </FieldLabel>
+                                    <HoverTip
+                                        tip={dynamic.field("url") ? dynamicFieldTitle() : undefined}
+                                    >
+                                        <WrappingInput
+                                            id={`api-url-${index}`}
+                                            value={api.url}
+                                            onValueChange={(value) =>
+                                                updateApiField(index, "url", value)
+                                            }
+                                            placeholder="https://api.example.com"
+                                            className={
+                                                dynamic.field("url")
+                                                    ? DYNAMIC_FIELD_INPUT_CLASS
+                                                    : undefined
+                                            }
+                                            disabled={api.isSaving || api.isDeleting}
+                                        />
+                                    </HoverTip>
+                                </div>
+
+                                <div className="grid min-w-0 gap-2">
+                                    <FieldLabel
+                                        help={fh("addPath")}
+                                        htmlFor={`api-add-path-${index}`}
+                                    >
+                                        Path
+                                    </FieldLabel>
+                                    <Select
+                                        value={api.addPath ?? "can"}
+                                        onValueChange={(value) =>
+                                            updateApiField(index, "addPath", value as PathAdd)
+                                        }
+                                        disabled={api.isSaving || api.isDeleting}
+                                    >
+                                        <SelectTrigger
+                                            id={`api-add-path-${index}`}
+                                            className="w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate"
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="can">
+                                                {uiText("api.addPath.can")}
+                                            </SelectItem>
+                                            <SelectItem value="cannot">
+                                                {uiText("api.addPath.cannot")}
+                                            </SelectItem>
+                                            <SelectItem value="must">
+                                                {uiText("api.addPath.must")}
+                                            </SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <ConnectionPoolNameField
+                                    id={`api-pool-${index}`}
+                                    help={fh("connectionPoolName")}
+                                    value={api.connectionPoolName ?? DEFAULT_POOL_NAME}
+                                    onChange={(next) =>
+                                        updateApiField(index, "connectionPoolName", next)
+                                    }
+                                    disabled={api.isSaving || api.isDeleting}
+                                />
+                            </div>
+
+                            <Separator />
+
+                            <KeyValueRows
+                                idPrefix={`api-headers-${index}`}
+                                label={ft("headers", "Server headers")}
+                                help={fh("headers")}
+                                rows={api.headersRows}
+                                onChange={(rows) => updateApiField(index, "headersRows", rows)}
+                                addLabel="Add header"
+                                emptyText="No headers are sent with every call."
+                                keyHeading="Header"
+                                valueHeading="Value"
+                                keyPlaceholder="Authorization"
+                                valuePlaceholder="Header value"
+                                valueTip={
+                                    dynamic.entryValue("headers") ? dynamicFieldTitle() : undefined
+                                }
+                                valueClassName={
+                                    dynamic.entryValue("headers")
+                                        ? DYNAMIC_FIELD_INPUT_CLASS
+                                        : undefined
+                                }
+                                overrideLabel={COMMAND_CAN_OVERRIDE}
+                                overrideHelp={fh("override")}
+                                disabled={api.isSaving || api.isDeleting}
+                                footer={
+                                    <FieldLabel
+                                        help={fh("canAddHeaders")}
+                                        className="flex w-fit items-center gap-2 font-normal"
+                                    >
+                                        <Checkbox
+                                            checked={api.canAddHeaders ?? false}
+                                            onCheckedChange={(checked) =>
+                                                updateApiField(
+                                                    index,
+                                                    "canAddHeaders",
+                                                    checked === true,
+                                                )
+                                            }
+                                            disabled={api.isSaving || api.isDeleting}
+                                        />
+                                        {uiText("api.canAddHeaders")}
+                                    </FieldLabel>
+                                }
+                            />
+
+                            <Separator />
+
+                            <KeyValueRows
+                                idPrefix={`api-params-${index}`}
+                                label={ft("queryParams", "Query parameters")}
+                                help={fh("queryParams")}
+                                rows={api.queryParamRows}
+                                onChange={(rows) => updateApiField(index, "queryParamRows", rows)}
+                                addLabel="Add query parameter"
+                                emptyText="No query parameters are sent with every call."
+                                keyHeading="Parameter"
+                                valueHeading="Value"
+                                keyPlaceholder="api_version"
+                                valuePlaceholder="Parameter value"
+                                valueTip={
+                                    dynamic.entryValue("queryParams")
+                                        ? dynamicFieldTitle()
+                                        : undefined
+                                }
+                                valueClassName={
+                                    dynamic.entryValue("queryParams")
+                                        ? DYNAMIC_FIELD_INPUT_CLASS
+                                        : undefined
+                                }
+                                overrideLabel={COMMAND_CAN_OVERRIDE}
+                                overrideHelp={fh("override")}
+                                disabled={api.isSaving || api.isDeleting}
+                                footer={
+                                    <FieldLabel
+                                        help={fh("canAddQueryParams")}
+                                        className="flex w-fit items-center gap-2 font-normal"
+                                    >
+                                        <Checkbox
+                                            checked={api.canAddQueryParams ?? false}
+                                            onCheckedChange={(checked) =>
+                                                updateApiField(
+                                                    index,
+                                                    "canAddQueryParams",
+                                                    checked === true,
+                                                )
+                                            }
+                                            disabled={api.isSaving || api.isDeleting}
+                                        />
+                                        {uiText("api.canAddQueryParams")}
+                                    </FieldLabel>
+                                }
+                            />
+
+                            <Separator />
+
+                            <ProfileDoc
+                                id={`api-doc-${index}`}
+                                value={api.doc ?? ""}
+                                help={fh("doc")}
+                                disabled={api.isSaving || api.isDeleting}
+                                onChange={(v) => updateApiField(index, "doc", v)}
+                            />
                         </div>
-
-                        <Separator />
-
-                        <KeyValueRows
-                            idPrefix={`api-headers-${index}`}
-                            label={ft("headers", "Server headers")}
-                            help={fh("headers")}
-                            rows={api.headersRows}
-                            onChange={(rows) => updateApiField(index, "headersRows", rows)}
-                            addLabel="Add header"
-                            emptyText="No headers are sent with every call."
-                            keyHeading="Header"
-                            valueHeading="Value"
-                            keyPlaceholder="Authorization"
-                            valuePlaceholder="Header value"
-                            valueTip={
-                                dynamic.entryValue("headers") ? dynamicFieldTitle() : undefined
-                            }
-                            valueClassName={
-                                dynamic.entryValue("headers")
-                                    ? DYNAMIC_FIELD_INPUT_CLASS
-                                    : undefined
-                            }
-                            overrideLabel={COMMAND_CAN_OVERRIDE}
-                            overrideHelp={fh("override")}
-                            disabled={api.isSaving || api.isDeleting}
-                            footer={
-                                <FieldLabel
-                                    help={fh("canAddHeaders")}
-                                    className="flex w-fit items-center gap-2 font-normal"
-                                >
-                                    <Checkbox
-                                        checked={api.canAddHeaders ?? false}
-                                        onCheckedChange={(checked) =>
-                                            updateApiField(index, "canAddHeaders", checked === true)
-                                        }
-                                        disabled={api.isSaving || api.isDeleting}
-                                    />
-                                    {uiText("api.canAddHeaders")}
-                                </FieldLabel>
-                            }
-                        />
-
-                        <Separator />
-
-                        <KeyValueRows
-                            idPrefix={`api-params-${index}`}
-                            label={ft("queryParams", "Query parameters")}
-                            help={fh("queryParams")}
-                            rows={api.queryParamRows}
-                            onChange={(rows) => updateApiField(index, "queryParamRows", rows)}
-                            addLabel="Add query parameter"
-                            emptyText="No query parameters are sent with every call."
-                            keyHeading="Parameter"
-                            valueHeading="Value"
-                            keyPlaceholder="api_version"
-                            valuePlaceholder="Parameter value"
-                            valueTip={
-                                dynamic.entryValue("queryParams") ? dynamicFieldTitle() : undefined
-                            }
-                            valueClassName={
-                                dynamic.entryValue("queryParams")
-                                    ? DYNAMIC_FIELD_INPUT_CLASS
-                                    : undefined
-                            }
-                            overrideLabel={COMMAND_CAN_OVERRIDE}
-                            overrideHelp={fh("override")}
-                            disabled={api.isSaving || api.isDeleting}
-                            footer={
-                                <FieldLabel
-                                    help={fh("canAddQueryParams")}
-                                    className="flex w-fit items-center gap-2 font-normal"
-                                >
-                                    <Checkbox
-                                        checked={api.canAddQueryParams ?? false}
-                                        onCheckedChange={(checked) =>
-                                            updateApiField(
-                                                index,
-                                                "canAddQueryParams",
-                                                checked === true,
-                                            )
-                                        }
-                                        disabled={api.isSaving || api.isDeleting}
-                                    />
-                                    {uiText("api.canAddQueryParams")}
-                                </FieldLabel>
-                            }
-                        />
-
-                        <Separator />
-
-                        <ProfileDoc
-                            id={`api-doc-${index}`}
-                            value={api.doc ?? ""}
-                            help={fh("doc")}
-                            disabled={api.isSaving || api.isDeleting}
-                            onChange={(v) => updateApiField(index, "doc", v)}
-                        />
-                    </div>
-                </CardContent>
+                    </CardContent>
+                </ConfigFields>
 
                 <ActionBar
+                    readOnly={!canChange}
                     onUpdate={() => void handleUpsert(index)}
                     dirty={dirty}
                     busy={!!api.isSaving}

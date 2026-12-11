@@ -23,8 +23,13 @@ import { SortHeaderButton } from "@/shared/SortHeaderButton";
 import { compareText, textMatches, useColumnSort } from "@/shared/columnSort";
 import { uiText } from "@/shared/uiText";
 import { fmtLocalShort } from "@/shared/commonFuncs";
+import { ALL_GROUPS, groupsText } from "@/shared/groups";
 
-type SortKey = "agentName" | "agentTitle" | "agentTag" | "developer" | "modified" | "indexed";
+type SortKey =
+    "agentName" | "agentTitle" | "agentTag" | "groups" | "developer" | "modified" | "indexed";
+
+const groupsOf = (agent: AgentItemModel): string =>
+    groupsText(agent.groups ?? [ALL_GROUPS], uiText("groups.everyone"), "—");
 
 function formatEpoch(ms: number | string | undefined): string {
     if (!ms && ms !== 0) return "";
@@ -64,13 +69,14 @@ export default function AgentsModule() {
     const filtered = useMemo(() => {
         const rows = agents.filter(
             (a) =>
-                textMatches(filter, a.agentName, a.agentTitle, a.agentTag) &&
+                textMatches(filter, a.agentName, a.agentTitle, a.agentTag, groupsOf(a)) &&
                 (!onlyUnindexed || !a.isIndexed),
         );
         const by: Record<SortKey, (a: AgentItemModel, b: AgentItemModel) => number> = {
             agentName: (a, b) => compareText(a.agentName, b.agentName),
             agentTitle: (a, b) => compareText(a.agentTitle, b.agentTitle),
             agentTag: (a, b) => compareText(a.agentTag, b.agentTag),
+            groups: (a, b) => compareText(groupsOf(a), groupsOf(b)),
             developer: (a, b) => compareText(a.lastUpdatedByName, b.lastUpdatedByName),
             modified: (a, b) => Number(a.agentVersion ?? 0) - Number(b.agentVersion ?? 0),
             indexed: (a, b) => Number(Boolean(a.isIndexed)) - Number(Boolean(b.isIndexed)),
@@ -148,6 +154,7 @@ export default function AgentsModule() {
                                 {sortHead("agentName", "Agent", "min-w-[180px]")}
                                 {sortHead("agentTitle", "Title", "min-w-[220px]")}
                                 {sortHead("agentTag", "Tag", "w-[140px]")}
+                                {sortHead("groups", "Open to", "w-[160px]")}
                                 {sortHead("developer", "Developer", "whitespace-nowrap")}
                                 {sortHead("modified", "Modified", "whitespace-nowrap")}
                                 {sortHead("indexed", "Search index", "whitespace-nowrap")}
@@ -158,7 +165,7 @@ export default function AgentsModule() {
                             {loading && paging.rows.length === 0 && (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={6}
+                                        colSpan={7}
                                         className="py-10 text-center text-muted-foreground"
                                     >
                                         Loading agents…
@@ -169,7 +176,7 @@ export default function AgentsModule() {
                             {!loading && paging.rows.length === 0 && (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={6}
+                                        colSpan={7}
                                         className="py-10 text-center text-muted-foreground"
                                     >
                                         {error ??
@@ -198,6 +205,12 @@ export default function AgentsModule() {
                                         <span className="block truncate text-muted-foreground">
                                             {item.agentTag}
                                         </span>
+                                    </TableCell>
+
+                                    <TableCell className="w-[160px] max-w-[160px]">
+                                        <HoverTip tip={groupsOf(item)}>
+                                            <span className="block truncate">{groupsOf(item)}</span>
+                                        </HoverTip>
                                     </TableCell>
 
                                     <TableCell className="whitespace-nowrap">

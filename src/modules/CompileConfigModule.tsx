@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
@@ -41,6 +43,7 @@ function ruleForMode(mode: OperatorMode, rewrite: string): OperatorMappingAction
 }
 
 export default function CompileConfigModule() {
+    const canChange = useCanChangeConfig();
     const fh = useFieldHelp("CompileOptions", "OperatorMappingModel", "OperatorMappingAction");
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [model, setModel] = useState<ConfigPartResponseModel | null>(null);
@@ -181,161 +184,169 @@ export default function CompileConfigModule() {
                 <UpdatedBy obj={res} />
             </CardHeader>
 
-            <CardContent className="space-y-8">
-                <div className="space-y-4">
-                    <div>
-                        <h3 className="text-sm font-medium">Agent definition</h3>
-                    </div>
-
-                    <div className="grid gap-2">
-                        <FieldLabel help={fh("agentMaxLength")} htmlFor="agentMaxLength">
-                            Max agent length (characters)
-                        </FieldLabel>
-                        <Input
-                            id="agentMaxLength"
-                            type="number"
-                            min={0}
-                            step={1}
-                            className="w-28"
-                            value={configPart?.agentMaxLength ?? ""}
-                            onChange={(e) => handleNumberChange("agentMaxLength", e.target.value)}
-                            disabled={isLoading}
-                        />
-                    </div>
-                </div>
-
-                <Separator />
-
-                <div className="space-y-4">
+            <ConfigFields readOnly={!canChange}>
+                <CardContent className="space-y-8">
                     <div className="space-y-4">
                         <div>
-                            <h3 className="text-sm font-medium">Python expressions</h3>
+                            <h3 className="text-sm font-medium">Agent definition</h3>
                         </div>
 
-                        <div className="grid gap-4 max-w-2xl">
-                            <div className="grid gap-2">
-                                <FieldLabel
-                                    help={fh("maxComprehensionDepth")}
-                                    htmlFor="maxComprehensionDepth"
-                                >
-                                    Max comprehension depth
-                                </FieldLabel>
-                                <Input
-                                    id="maxComprehensionDepth"
-                                    type="number"
-                                    min={0}
-                                    max={999}
-                                    className="w-24"
-                                    value={configPart?.maxComprehensionDepth ?? 4}
-                                    onChange={(e) =>
-                                        handleNumberChange("maxComprehensionDepth", e.target.value)
-                                    }
-                                    disabled={isLoading}
-                                />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <FieldLabel
-                                    help={fh("maxGeneratorsInComprehension")}
-                                    htmlFor="maxGeneratorsInComprehension"
-                                >
-                                    Max generators per comprehension
-                                </FieldLabel>
-                                <Input
-                                    id="maxGeneratorsInComprehension"
-                                    type="number"
-                                    min={0}
-                                    max={999}
-                                    className="w-24"
-                                    value={configPart?.maxGeneratorsInComprehension ?? 3}
-                                    onChange={(e) =>
-                                        handleNumberChange(
-                                            "maxGeneratorsInComprehension",
-                                            e.target.value,
-                                        )
-                                    }
-                                    disabled={isLoading}
-                                />
-                            </div>
+                        <div className="grid gap-2">
+                            <FieldLabel help={fh("agentMaxLength")} htmlFor="agentMaxLength">
+                                Max agent length (characters)
+                            </FieldLabel>
+                            <Input
+                                id="agentMaxLength"
+                                type="number"
+                                min={0}
+                                step={1}
+                                className="w-28"
+                                value={configPart?.agentMaxLength ?? ""}
+                                onChange={(e) =>
+                                    handleNumberChange("agentMaxLength", e.target.value)
+                                }
+                                disabled={isLoading}
+                            />
                         </div>
                     </div>
-                </div>
 
-                <Separator />
+                    <Separator />
 
-                <div className="space-y-4">
-                    <div>
-                        <FieldLabel help={fh("operators")}>
-                            <h3 className="text-sm font-medium">Operators</h3>
-                        </FieldLabel>
-                    </div>
+                    <div className="space-y-4">
+                        <div className="space-y-4">
+                            <div>
+                                <h3 className="text-sm font-medium">Python expressions</h3>
+                            </div>
 
-                    <div className="grid max-w-2xl gap-3">
-                        {OPERATOR_ROWS.map((row) => {
-                            const rule = ruleOf(operators, row.key);
-                            const mode = modes[row.key] ?? modeOf(rule);
-                            return (
-                                <div
-                                    key={row.key}
-                                    className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2"
-                                >
-                                    <Label className="w-48 font-normal">{row.label}</Label>
-                                    <RadioGroup
-                                        className="flex items-center gap-4"
-                                        aria-label={row.label}
-                                        value={mode}
-                                        disabled={isLoading}
-                                        onValueChange={(v) =>
-                                            handleModeChange(row.key, v as OperatorMode)
-                                        }
+                            <div className="grid gap-4 max-w-2xl">
+                                <div className="grid gap-2">
+                                    <FieldLabel
+                                        help={fh("maxComprehensionDepth")}
+                                        htmlFor="maxComprehensionDepth"
                                     >
-                                        {MODES.map((m) => (
-                                            <div
-                                                key={m.value}
-                                                className="flex items-center gap-1.5"
-                                            >
-                                                <RadioGroupItem
-                                                    value={m.value}
-                                                    id={`${row.key}-${m.value}`}
-                                                />
-                                                <FieldLabel
-                                                    htmlFor={`${row.key}-${m.value}`}
-                                                    className="font-normal"
-                                                    help={
-                                                        m.value === "rewrite"
-                                                            ? fh("rewrite")
-                                                            : undefined
-                                                    }
-                                                >
-                                                    {m.label}
-                                                </FieldLabel>
-                                            </div>
-                                        ))}
-                                    </RadioGroup>
-                                    <div className="w-56">
-                                        {mode === "rewrite" && (
-                                            <Input
-                                                aria-label={`Rewrite ${row.label} to`}
-                                                className="w-full"
-                                                value={rule.rewrite ?? ""}
-                                                placeholder={uiText("compile.rewriteTo")}
-                                                disabled={isLoading}
-                                                aria-invalid={!(rule.rewrite ?? "").trim()}
-                                                onChange={(e) =>
-                                                    handleRewriteChange(row.key, e.target.value)
-                                                }
-                                            />
-                                        )}
-                                    </div>
+                                        Max comprehension depth
+                                    </FieldLabel>
+                                    <Input
+                                        id="maxComprehensionDepth"
+                                        type="number"
+                                        min={0}
+                                        max={999}
+                                        className="w-24"
+                                        value={configPart?.maxComprehensionDepth ?? 4}
+                                        onChange={(e) =>
+                                            handleNumberChange(
+                                                "maxComprehensionDepth",
+                                                e.target.value,
+                                            )
+                                        }
+                                        disabled={isLoading}
+                                    />
                                 </div>
-                            );
-                        })}
+
+                                <div className="grid gap-2">
+                                    <FieldLabel
+                                        help={fh("maxGeneratorsInComprehension")}
+                                        htmlFor="maxGeneratorsInComprehension"
+                                    >
+                                        Max generators per comprehension
+                                    </FieldLabel>
+                                    <Input
+                                        id="maxGeneratorsInComprehension"
+                                        type="number"
+                                        min={0}
+                                        max={999}
+                                        className="w-24"
+                                        value={configPart?.maxGeneratorsInComprehension ?? 3}
+                                        onChange={(e) =>
+                                            handleNumberChange(
+                                                "maxGeneratorsInComprehension",
+                                                e.target.value,
+                                            )
+                                        }
+                                        disabled={isLoading}
+                                    />
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </CardContent>
+
+                    <Separator />
+
+                    <div className="space-y-4">
+                        <div>
+                            <FieldLabel help={fh("operators")}>
+                                <h3 className="text-sm font-medium">Operators</h3>
+                            </FieldLabel>
+                        </div>
+
+                        <div className="grid max-w-2xl gap-3">
+                            {OPERATOR_ROWS.map((row) => {
+                                const rule = ruleOf(operators, row.key);
+                                const mode = modes[row.key] ?? modeOf(rule);
+                                return (
+                                    <div
+                                        key={row.key}
+                                        className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2"
+                                    >
+                                        <Label className="w-48 font-normal">{row.label}</Label>
+                                        <RadioGroup
+                                            className="flex items-center gap-4"
+                                            aria-label={row.label}
+                                            value={mode}
+                                            disabled={isLoading}
+                                            onValueChange={(v) =>
+                                                handleModeChange(row.key, v as OperatorMode)
+                                            }
+                                        >
+                                            {MODES.map((m) => (
+                                                <div
+                                                    key={m.value}
+                                                    className="flex items-center gap-1.5"
+                                                >
+                                                    <RadioGroupItem
+                                                        value={m.value}
+                                                        id={`${row.key}-${m.value}`}
+                                                    />
+                                                    <FieldLabel
+                                                        htmlFor={`${row.key}-${m.value}`}
+                                                        className="font-normal"
+                                                        help={
+                                                            m.value === "rewrite"
+                                                                ? fh("rewrite")
+                                                                : undefined
+                                                        }
+                                                    >
+                                                        {m.label}
+                                                    </FieldLabel>
+                                                </div>
+                                            ))}
+                                        </RadioGroup>
+                                        <div className="w-56">
+                                            {mode === "rewrite" && (
+                                                <Input
+                                                    aria-label={`Rewrite ${row.label} to`}
+                                                    className="w-full"
+                                                    value={rule.rewrite ?? ""}
+                                                    placeholder={uiText("compile.rewriteTo")}
+                                                    disabled={isLoading}
+                                                    aria-invalid={!(rule.rewrite ?? "").trim()}
+                                                    onChange={(e) =>
+                                                        handleRewriteChange(row.key, e.target.value)
+                                                    }
+                                                />
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </CardContent>
+            </ConfigFields>
 
             {unsavedDialog}
             <ActionBar
+                readOnly={!canChange}
                 onUpdate={onUpdate}
                 dirty={dirty}
                 busy={isSaving}

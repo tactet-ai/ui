@@ -44,6 +44,8 @@ import { toast } from "sonner";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { ChevronDown, ChevronRight, Copy, Plus, Trash2 } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
@@ -480,6 +482,7 @@ function ServerEditor(props: {
 }
 
 export default function AgentServerConfigModule() {
+    const canChange = useCanChangeConfig();
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -675,56 +678,61 @@ export default function AgentServerConfigModule() {
                             <ModuleCardTitle title="Agent server configuration" />
                             <UpdatedBy obj={res} />
                         </div>
-                        <Button
-                            type="button"
-                            onClick={addServer}
-                            className="gap-2"
-                            variant="outline"
-                            disabled={disabled}
-                        >
-                            <Plus className="h-4 w-4" />
-                            Add server configuration
-                        </Button>
+                        {canChange ? (
+                            <Button
+                                type="button"
+                                onClick={addServer}
+                                className="gap-2"
+                                variant="outline"
+                                disabled={disabled}
+                            >
+                                <Plus className="h-4 w-4" />
+                                Add server configuration
+                            </Button>
+                        ) : null}
                     </div>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                    {loading ? (
-                        <div className="text-sm text-muted-foreground">
-                            Loading agent server settings…
-                        </div>
-                    ) : servers.length === 0 ? (
-                        <div className="text-sm text-destructive">
-                            Unable to load configuration.
-                        </div>
-                    ) : (
-                        <>
-                            <p className="text-sm text-muted-foreground">
-                                Each configuration below is selected by the license key the agent
-                                server starts with. A license key with no suffix uses{" "}
-                                <code>default</code>; a key ending in <code>/&lt;name&gt;</code>{" "}
-                                uses the matching configuration.
-                            </p>
+                <ConfigFields readOnly={!canChange}>
+                    <CardContent className="space-y-6">
+                        {loading ? (
+                            <div className="text-sm text-muted-foreground">
+                                Loading agent server settings…
+                            </div>
+                        ) : servers.length === 0 ? (
+                            <div className="text-sm text-destructive">
+                                Unable to load configuration.
+                            </div>
+                        ) : (
+                            <>
+                                <p className="text-sm text-muted-foreground">
+                                    Each configuration below is selected by the license key the
+                                    agent server starts with. A license key with no suffix uses{" "}
+                                    <code>default</code>; a key ending in <code>/&lt;name&gt;</code>{" "}
+                                    uses the matching configuration.
+                                </p>
 
-                            {servers.map((s) => (
-                                <ServerEditor
-                                    key={s.id}
-                                    server={s}
-                                    open={openServers[s.id] ?? false}
-                                    disabled={disabled}
-                                    onToggle={(open) =>
-                                        setOpenServers((prev) => ({ ...prev, [s.id]: open }))
-                                    }
-                                    patch={(patch) => patchServer(s.id, patch)}
-                                    patchModel={(patch) => patchServerModel(s.id, patch)}
-                                    onCopy={() => copyServer(s.id)}
-                                    onDelete={() => setDeleteTargetId(s.id)}
-                                />
-                            ))}
-                        </>
-                    )}
-                </CardContent>
+                                {servers.map((s) => (
+                                    <ServerEditor
+                                        key={s.id}
+                                        server={s}
+                                        open={openServers[s.id] ?? false}
+                                        disabled={disabled}
+                                        onToggle={(open) =>
+                                            setOpenServers((prev) => ({ ...prev, [s.id]: open }))
+                                        }
+                                        patch={(patch) => patchServer(s.id, patch)}
+                                        patchModel={(patch) => patchServerModel(s.id, patch)}
+                                        onCopy={() => copyServer(s.id)}
+                                        onDelete={() => setDeleteTargetId(s.id)}
+                                    />
+                                ))}
+                            </>
+                        )}
+                    </CardContent>
+                </ConfigFields>
                 {unsavedDialog}
                 <ActionBar
+                    readOnly={!canChange}
                     onUpdate={onSave}
                     dirty={dirty}
                     busy={saving}

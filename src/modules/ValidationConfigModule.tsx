@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import type { AgentValidationModel, ConfigPartResponseModel } from "@/orval/tactet.schemas";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
@@ -24,6 +26,7 @@ function SectionHeading({ title, hint }: { title: string; hint: string }) {
 }
 
 export default function ValidationConfigModule() {
+    const canChange = useCanChangeConfig();
     const fh = useFieldHelp("AgentValidationModel");
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [loading, setLoading] = useState(true);
@@ -97,154 +100,165 @@ export default function ValidationConfigModule() {
                 <ModuleCardTitle title="Agent runtime" />
                 <UpdatedBy obj={res} />
             </CardHeader>
-            <CardContent className="space-y-6">
-                <SectionHeading title="Limits" hint={uiText("help.limitsSection")} />
+            <ConfigFields readOnly={!canChange}>
+                <CardContent className="space-y-6">
+                    <SectionHeading title="Limits" hint={uiText("help.limitsSection")} />
 
-                <div className="grid max-w-3xl gap-2">
-                    <div className="flex items-center justify-between gap-3">
-                        <FieldLabel help={fh("maxIterationLoops")} htmlFor="maxIterations">
-                            Max iterations in for and while loops
-                        </FieldLabel>
-                        <Input
-                            id="maxIterations"
-                            type="number"
-                            className="w-28 shrink-0"
-                            min={0}
-                            step={1}
-                            disabled={disabled}
-                            value={configPart?.maxIterationLoops ?? ""}
-                            onChange={(e) =>
-                                setConfigPart((prev) =>
-                                    prev
-                                        ? {
-                                              ...prev,
-                                              maxIterationLoops:
-                                                  e.target.value === ""
-                                                      ? undefined
-                                                      : Math.max(
-                                                            0,
-                                                            Number.parseInt(e.target.value, 10) ||
+                    <div className="grid max-w-3xl gap-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <FieldLabel help={fh("maxIterationLoops")} htmlFor="maxIterations">
+                                Max iterations in for and while loops
+                            </FieldLabel>
+                            <Input
+                                id="maxIterations"
+                                type="number"
+                                className="w-28 shrink-0"
+                                min={0}
+                                step={1}
+                                disabled={disabled}
+                                value={configPart?.maxIterationLoops ?? ""}
+                                onChange={(e) =>
+                                    setConfigPart((prev) =>
+                                        prev
+                                            ? {
+                                                  ...prev,
+                                                  maxIterationLoops:
+                                                      e.target.value === ""
+                                                          ? undefined
+                                                          : Math.max(
                                                                 0,
-                                                        ),
-                                          }
-                                        : prev,
-                                )
-                            }
-                        />
+                                                                Number.parseInt(
+                                                                    e.target.value,
+                                                                    10,
+                                                                ) || 0,
+                                                            ),
+                                              }
+                                            : prev,
+                                    )
+                                }
+                            />
+                        </div>
                     </div>
-                </div>
 
-                <div className="grid max-w-3xl gap-2">
-                    <div className="flex items-center justify-between gap-3">
-                        <FieldLabel help={fh("dbMaxRows")} htmlFor="dbMaxRows">
-                            Max database rows per query
-                        </FieldLabel>
-                        <Input
-                            id="dbMaxRows"
-                            type="number"
-                            className="w-28 shrink-0"
-                            min={0}
-                            step={1}
-                            disabled={disabled}
-                            value={configPart?.dbMaxRows ?? ""}
-                            onChange={(e) =>
-                                setConfigPart((prev) =>
-                                    prev
-                                        ? {
-                                              ...prev,
-                                              dbMaxRows:
-                                                  e.target.value === ""
-                                                      ? undefined
-                                                      : Math.max(
-                                                            0,
-                                                            Number.parseInt(e.target.value, 10) ||
+                    <div className="grid max-w-3xl gap-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <FieldLabel help={fh("dbMaxRows")} htmlFor="dbMaxRows">
+                                Max database rows per query
+                            </FieldLabel>
+                            <Input
+                                id="dbMaxRows"
+                                type="number"
+                                className="w-28 shrink-0"
+                                min={0}
+                                step={1}
+                                disabled={disabled}
+                                value={configPart?.dbMaxRows ?? ""}
+                                onChange={(e) =>
+                                    setConfigPart((prev) =>
+                                        prev
+                                            ? {
+                                                  ...prev,
+                                                  dbMaxRows:
+                                                      e.target.value === ""
+                                                          ? undefined
+                                                          : Math.max(
                                                                 0,
-                                                        ),
-                                          }
-                                        : prev,
-                                )
-                            }
-                        />
+                                                                Number.parseInt(
+                                                                    e.target.value,
+                                                                    10,
+                                                                ) || 0,
+                                                            ),
+                                              }
+                                            : prev,
+                                    )
+                                }
+                            />
+                        </div>
                     </div>
-                </div>
 
-                <Separator />
+                    <Separator />
 
-                <SectionHeading
-                    title="Execution behaviour"
-                    hint={uiText("help.executionSection")}
-                />
+                    <SectionHeading
+                        title="Execution behaviour"
+                        hint={uiText("help.executionSection")}
+                    />
 
-                <div className="grid max-w-3xl gap-2">
-                    <div className="flex items-center justify-between gap-3">
-                        <FieldLabel help={fh("yieldLoopsAfter")} htmlFor="yieldLoopsAfter">
-                            Check runtime every (loop iterations)
-                        </FieldLabel>
-                        <Input
-                            id="yieldLoopsAfter"
-                            type="number"
-                            className="w-28 shrink-0"
-                            min={1}
-                            step={1}
-                            disabled={disabled}
-                            value={configPart?.yieldLoopsAfter ?? ""}
-                            onChange={(e) =>
-                                setConfigPart((prev) =>
-                                    prev
-                                        ? {
-                                              ...prev,
-                                              yieldLoopsAfter:
-                                                  e.target.value === ""
-                                                      ? undefined
-                                                      : Math.max(
-                                                            1,
-                                                            Number.parseInt(e.target.value, 10) ||
-                                                                0,
-                                                        ),
-                                          }
-                                        : prev,
-                                )
-                            }
-                        />
-                    </div>
-                </div>
-
-                <div className="grid max-w-3xl gap-2">
-                    <div className="flex items-center justify-between gap-3">
-                        <FieldLabel help={fh("streamHeartbeat")} htmlFor="streamHeartbeat">
-                            Stream heartbeat (sec)
-                        </FieldLabel>
-                        <Input
-                            id="streamHeartbeat"
-                            type="number"
-                            className="w-28 shrink-0"
-                            min={1}
-                            step={1}
-                            disabled={disabled}
-                            value={configPart?.streamHeartbeat ?? ""}
-                            onChange={(e) =>
-                                setConfigPart((prev) =>
-                                    prev
-                                        ? {
-                                              ...prev,
-                                              streamHeartbeat:
-                                                  e.target.value === ""
-                                                      ? undefined
-                                                      : Math.max(
-                                                            1,
-                                                            Number.parseInt(e.target.value, 10) ||
+                    <div className="grid max-w-3xl gap-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <FieldLabel help={fh("yieldLoopsAfter")} htmlFor="yieldLoopsAfter">
+                                Check runtime every (loop iterations)
+                            </FieldLabel>
+                            <Input
+                                id="yieldLoopsAfter"
+                                type="number"
+                                className="w-28 shrink-0"
+                                min={1}
+                                step={1}
+                                disabled={disabled}
+                                value={configPart?.yieldLoopsAfter ?? ""}
+                                onChange={(e) =>
+                                    setConfigPart((prev) =>
+                                        prev
+                                            ? {
+                                                  ...prev,
+                                                  yieldLoopsAfter:
+                                                      e.target.value === ""
+                                                          ? undefined
+                                                          : Math.max(
                                                                 1,
-                                                        ),
-                                          }
-                                        : prev,
-                                )
-                            }
-                        />
+                                                                Number.parseInt(
+                                                                    e.target.value,
+                                                                    10,
+                                                                ) || 0,
+                                                            ),
+                                              }
+                                            : prev,
+                                    )
+                                }
+                            />
+                        </div>
                     </div>
-                </div>
-            </CardContent>
+
+                    <div className="grid max-w-3xl gap-2">
+                        <div className="flex items-center justify-between gap-3">
+                            <FieldLabel help={fh("streamHeartbeat")} htmlFor="streamHeartbeat">
+                                Stream heartbeat (sec)
+                            </FieldLabel>
+                            <Input
+                                id="streamHeartbeat"
+                                type="number"
+                                className="w-28 shrink-0"
+                                min={1}
+                                step={1}
+                                disabled={disabled}
+                                value={configPart?.streamHeartbeat ?? ""}
+                                onChange={(e) =>
+                                    setConfigPart((prev) =>
+                                        prev
+                                            ? {
+                                                  ...prev,
+                                                  streamHeartbeat:
+                                                      e.target.value === ""
+                                                          ? undefined
+                                                          : Math.max(
+                                                                1,
+                                                                Number.parseInt(
+                                                                    e.target.value,
+                                                                    10,
+                                                                ) || 1,
+                                                            ),
+                                              }
+                                            : prev,
+                                    )
+                                }
+                            />
+                        </div>
+                    </div>
+                </CardContent>
+            </ConfigFields>
             {unsavedDialog}
             <ActionBar
+                readOnly={!canChange}
                 onUpdate={() => void onUpdate()}
                 dirty={dirty}
                 busy={saving}

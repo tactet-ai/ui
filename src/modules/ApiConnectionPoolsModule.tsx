@@ -26,6 +26,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
 
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
@@ -78,6 +80,7 @@ function uniqueName(existing: PoolForm[]): string {
 }
 
 export default function ApiConnectionPoolsModule() {
+    const canChange = useCanChangeConfig();
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [pools, setPools] = useState<PoolForm[]>([]);
     const { dirty, markSaved } = useSavedBaseline(pools);
@@ -203,123 +206,130 @@ export default function ApiConnectionPoolsModule() {
                     <ModuleCardTitle title="API connection pools" />
                     <UpdatedBy obj={res} />
                 </div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="gap-2"
-                    onClick={addPool}
-                    disabled={disabled}
-                >
-                    <Plus className="h-4 w-4" />
-                    Add pool
-                </Button>
+                {canChange ? (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        onClick={addPool}
+                        disabled={disabled}
+                    >
+                        <Plus className="h-4 w-4" />
+                        Add pool
+                    </Button>
+                ) : null}
             </CardHeader>
 
-            <CardContent className="space-y-3 pt-4">
-                <p className="max-w-3xl text-sm text-muted-foreground">
-                    Connection pools shared by the whole deployment. LLM profiles and API profiles
-                    choose one by name. The pool named “{DEFAULT_POOL_NAME}” is what they fall back
-                    to and cannot be removed.
-                </p>
+            <ConfigFields readOnly={!canChange}>
+                <CardContent className="space-y-3 pt-4">
+                    <p className="max-w-3xl text-sm text-muted-foreground">
+                        Connection pools shared by the whole deployment. LLM profiles and API
+                        profiles choose one by name. The pool named “{DEFAULT_POOL_NAME}” is what
+                        they fall back to and cannot be removed.
+                    </p>
 
-                {loading ? (
-                    <p className="text-sm text-muted-foreground">Loading…</p>
-                ) : (
-                    pools.map((pool) => {
-                        const isOpen = Boolean(open[pool.id]);
-                        return (
-                            <Collapsible
-                                key={pool.id}
-                                open={isOpen}
-                                onOpenChange={(next) =>
-                                    setOpen((prev) => ({ ...prev, [pool.id]: next }))
-                                }
-                                className="rounded-lg border bg-card"
-                            >
-                                <div className="flex items-center justify-between gap-3 px-3 py-2">
-                                    <CollapsibleTrigger className="flex flex-1 items-center gap-2 text-left">
-                                        {isOpen ? (
-                                            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                                        ) : (
-                                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                                        )}
-                                        <span className="text-sm font-medium">
-                                            {pool.name.trim() || "(unnamed pool)"}
-                                        </span>
-                                        {pool.isDefault ? (
-                                            <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                                                default
+                    {loading ? (
+                        <p className="text-sm text-muted-foreground">Loading…</p>
+                    ) : (
+                        pools.map((pool) => {
+                            const isOpen = Boolean(open[pool.id]);
+                            return (
+                                <Collapsible
+                                    key={pool.id}
+                                    open={isOpen}
+                                    onOpenChange={(next) =>
+                                        setOpen((prev) => ({ ...prev, [pool.id]: next }))
+                                    }
+                                    className="rounded-lg border bg-card"
+                                >
+                                    <div className="flex items-center justify-between gap-3 px-3 py-2">
+                                        <CollapsibleTrigger className="flex flex-1 items-center gap-2 text-left">
+                                            {isOpen ? (
+                                                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                            ) : (
+                                                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                            )}
+                                            <span className="text-sm font-medium">
+                                                {pool.name.trim() || "(unnamed pool)"}
                                             </span>
-                                        ) : null}
-                                    </CollapsibleTrigger>
+                                            {pool.isDefault ? (
+                                                <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                                                    default
+                                                </span>
+                                            ) : null}
+                                        </CollapsibleTrigger>
 
-                                    {!pool.isDefault ? (
-                                        <HoverTip tip="Remove this pool">
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={`Remove ${pool.name}`}
-                                                className="text-muted-foreground hover:text-foreground"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setDeleteTargetId(pool.id);
-                                                }}
-                                                disabled={disabled}
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </HoverTip>
-                                    ) : null}
-                                </div>
-
-                                <CollapsibleContent>
-                                    <div className="space-y-6 border-t px-4 py-4">
-                                        <div className="grid max-w-sm gap-2">
-                                            <HoverTip
-                                                tip={
-                                                    pool.isDefault
-                                                        ? uiText("help.fallbackPool")
-                                                        : `${POOL_NAME_RULE} Renaming counts as removing the old name, so it is refused while anything still uses this pool.`
-                                                }
-                                            >
-                                                <Label htmlFor={`${pool.id}-name`}>Pool name</Label>
+                                        {!pool.isDefault ? (
+                                            <HoverTip tip="Remove this pool">
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    aria-label={`Remove ${pool.name}`}
+                                                    className="text-muted-foreground hover:text-foreground"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setDeleteTargetId(pool.id);
+                                                    }}
+                                                    disabled={disabled}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
                                             </HoverTip>
-                                            <Input
-                                                id={`${pool.id}-name`}
-                                                value={pool.name}
-                                                onChange={(e) =>
-                                                    patch(pool.id, { name: e.target.value })
-                                                }
-                                                disabled={disabled || pool.isDefault}
+                                        ) : null}
+                                    </div>
+
+                                    <CollapsibleContent>
+                                        <div className="space-y-6 border-t px-4 py-4">
+                                            <div className="grid max-w-sm gap-2">
+                                                <HoverTip
+                                                    tip={
+                                                        pool.isDefault
+                                                            ? uiText("help.fallbackPool")
+                                                            : `${POOL_NAME_RULE} Renaming counts as removing the old name, so it is refused while anything still uses this pool.`
+                                                    }
+                                                >
+                                                    <Label htmlFor={`${pool.id}-name`}>
+                                                        Pool name
+                                                    </Label>
+                                                </HoverTip>
+                                                <Input
+                                                    id={`${pool.id}-name`}
+                                                    value={pool.name}
+                                                    onChange={(e) =>
+                                                        patch(pool.id, { name: e.target.value })
+                                                    }
+                                                    disabled={disabled || pool.isDefault}
+                                                />
+                                            </div>
+
+                                            <ApiConnectionPoolFields
+                                                idPrefix={pool.id}
+                                                fields={pool}
+                                                onChange={(changes) => patch(pool.id, changes)}
+                                                disabled={disabled}
+                                            />
+
+                                            <ApiConnectionPoolCertificates
+                                                idPrefix={pool.id}
+                                                fields={pool}
+                                                onChange={(changes) => patch(pool.id, changes)}
+                                                warning={uiText("pools.certificateWarning")}
+                                                disabled={disabled}
                                             />
                                         </div>
-
-                                        <ApiConnectionPoolFields
-                                            idPrefix={pool.id}
-                                            fields={pool}
-                                            onChange={(changes) => patch(pool.id, changes)}
-                                            disabled={disabled}
-                                        />
-
-                                        <ApiConnectionPoolCertificates
-                                            idPrefix={pool.id}
-                                            fields={pool}
-                                            onChange={(changes) => patch(pool.id, changes)}
-                                            warning={uiText("pools.certificateWarning")}
-                                            disabled={disabled}
-                                        />
-                                    </div>
-                                </CollapsibleContent>
-                            </Collapsible>
-                        );
-                    })
-                )}
-            </CardContent>
+                                    </CollapsibleContent>
+                                </Collapsible>
+                            );
+                        })
+                    )}
+                </CardContent>
+            </ConfigFields>
 
             {unsavedDialog}
             <ActionBar
+                readOnly={!canChange}
                 onUpdate={onUpdate}
                 dirty={dirty}
                 busy={saving}

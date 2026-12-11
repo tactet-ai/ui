@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.16.0
+ * OpenAPI spec version: 0.18.0
  */
 import type {
   AccountModel,
@@ -30,6 +30,7 @@ import type {
   ConnectRequestResponseModel,
   ConversationRequestModel,
   CreateDraftFromAgentResponseModel,
+  CreateGroupsModel,
   CreateIntegrationTokenModel,
   CreateIntegrationTokenResponseModel,
   CreateNewDraftResponseModel,
@@ -40,6 +41,7 @@ import type {
   DeleteAgentConfigPartModel,
   DeleteConversationModel,
   DeleteDraftModel,
+  DeleteGroupModel,
   DeleteUsersModel,
   DocsQuestionRequestModel,
   DocsQuestionResponseModel,
@@ -77,6 +79,7 @@ import type {
   GetUserUsageReportModel,
   GetUsersModel,
   GetUsersResponseModel,
+  GroupsResponseModel,
   IntegrationTokensResponseModel,
   InvoiceResponseModel,
   LlmAdaptersResponseModel,
@@ -92,6 +95,7 @@ import type {
   PublishDescriptorResponseModel,
   PublishDraftModel,
   PublishDraftResponseModel,
+  RenameGroupModel,
   ReportWindow,
   RevokeIntegrationTokenModel,
   RotateEncryptionKeyResponseModel,
@@ -117,11 +121,13 @@ import type {
   UnpinnedConversationsResponseModel,
   UpdateAccountModel,
   UpdateAgentBudgetModel,
+  UpdateAgentGroupsModel,
   UpdateConfigPartResponseModel,
   UpdateRoleModel,
   UpdateSystemConfigPartModel,
   UpdateTagModel,
   UpdateTitleModel,
+  UpdateUserGroupsModel,
   UpdateUserProfileModel,
   UpsertAgentConfigPartModel,
   UpsertAgentConfigPartResponseModel,
@@ -1034,6 +1040,37 @@ return orvalFetcher<BaseResponseModel>(getUpdateTagUrl(),
 
 
 
+export const getUpdateAgentGroupsUrl = () => {
+
+
+
+
+  return `/api/dev/updateAgentGroups`
+}
+
+/**
+ * Changes the groups of one published agent, without publishing it again. The groups decide who can find and run the agent.
+ * @summary Update an agent's groups
+ */
+export const updateAgentGroups = async (updateAgentGroupsModel: UpdateAgentGroupsModel, options?: RequestInit): Promise<BaseResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<BaseResponseModel>(getUpdateAgentGroupsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateAgentGroupsModel)
+  }
+);}
+
+
+
 export const getDeleteAgentUrl = () => {
 
 
@@ -1632,7 +1669,7 @@ export const getUpdateRoleUrl = () => {
 }
 
 /**
- * Modifies a user's role. Users can run searches and execute agents. Developers can draft and publish agents and descriptors. They can also change the environment configuration. Administrators can add users and change the system configuration. Owners can access billing information. Each role is a superset of the one below it. Only owners can assign the role of an owner to a user.
+ * Modifies a user's role. Users can run searches and execute agents. Developers can draft and publish agents and descriptors. Development leads (devlead) can also save and delete profiles and change the system settings. Administrators can also add and manage users and groups. Owners can access billing information. Each role is a superset of the one below it. Only owners can assign the role of an owner to a user.
  * @summary Modify a user's role
  */
 export const updateRole = async (updateRoleModel: UpdateRoleModel, options?: RequestInit): Promise<BaseResponseModel> => {
@@ -1804,6 +1841,161 @@ return orvalFetcher<BaseResponseModel>(getDeleteServiceAccountUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(serviceAccountEmailModel)
+  }
+);}
+
+
+
+export const getGetGroupsUrl = () => {
+
+
+
+
+  return `/api/admin/getGroups`
+}
+
+/**
+ * Lists every group defined on the account. Groups control who can find and run an agent and who can use a profile.
+ * @summary Get the account's groups
+ */
+export const getGroups = async (emptyRequestModel: EmptyRequestModel, options?: RequestInit): Promise<GroupsResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<GroupsResponseModel>(getGetGroupsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emptyRequestModel)
+  }
+);}
+
+
+
+export const getCreateGroupsUrl = () => {
+
+
+
+
+  return `/api/admin/createGroups`
+}
+
+/**
+ * Adds one or more groups to the account and returns the full list. A group must exist before it can be given to a user, agent or profile.
+ * @summary Add groups
+ */
+export const createGroups = async (createGroupsModel: CreateGroupsModel, options?: RequestInit): Promise<GroupsResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<GroupsResponseModel>(getCreateGroupsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createGroupsModel)
+  }
+);}
+
+
+
+export const getRenameGroupUrl = () => {
+
+
+
+
+  return `/api/admin/renameGroup`
+}
+
+/**
+ * Renames a group everywhere it is used, and returns the full list.
+ * @summary Rename a group
+ */
+export const renameGroup = async (renameGroupModel: RenameGroupModel, options?: RequestInit): Promise<GroupsResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<GroupsResponseModel>(getRenameGroupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(renameGroupModel)
+  }
+);}
+
+
+
+export const getDeleteGroupUrl = () => {
+
+
+
+
+  return `/api/admin/deleteGroup`
+}
+
+/**
+ * Deletes a group and removes it from every user, agent and profile that was in it, then returns the full list.
+ * @summary Delete a group
+ */
+export const deleteGroup = async (deleteGroupModel: DeleteGroupModel, options?: RequestInit): Promise<GroupsResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<GroupsResponseModel>(getDeleteGroupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deleteGroupModel)
+  }
+);}
+
+
+
+export const getUpdateUserGroupsUrl = () => {
+
+
+
+
+  return `/api/admin/updateUserGroups`
+}
+
+/**
+ * Replaces the groups of the listed users or service accounts with the groups given.
+ * @summary Set users' groups
+ */
+export const updateUserGroups = async (updateUserGroupsModel: UpdateUserGroupsModel, options?: RequestInit): Promise<BaseResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<BaseResponseModel>(getUpdateUserGroupsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateUserGroupsModel)
   }
 );}
 

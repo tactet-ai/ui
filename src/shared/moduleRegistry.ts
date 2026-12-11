@@ -10,6 +10,7 @@ export type ModuleKey =
     | "AgentRun"
     | "Users"
     | "UserView"
+    | "Groups"
     | "License"
     | "SecretsEncryption"
     | "ValidationConfig"
@@ -55,6 +56,7 @@ export const MODULE_IMPORTS: Record<ModuleKey, () => Promise<{ default: React.Co
 
     Users: () => import("@/modules/UsersModule"),
     UserView: () => import("@/modules/UserViewModule"),
+    Groups: () => import("@/modules/GroupsModule"),
     License: () => import("@/modules/LicenseModule"),
     SecretsEncryption: () => import("@/modules/SecretsEncryptionModule"),
     ValidationConfig: () => import("@/modules/ValidationConfigModule"),

@@ -49,6 +49,7 @@ import { constKeys, constPayload, constText, sameConst } from "@/shared/agentCon
 import { ConstError, DraftConst } from "@/shared/ConstFields";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
+import { sameGroups } from "@/shared/groups";
 import { useFieldTitle } from "@/shared/fieldHelp";
 import { AGENT_NAME, matchesRule } from "@/shared/schemaRules";
 import { useMediaQuery } from "@/shared/useMediaQuery";
@@ -96,6 +97,7 @@ export default function DraftEditModule() {
     const [title, setTitle] = useState<string>("");
     const titleTouchedRef = useRef(false);
     const [tag, setTag] = useState<string>("general");
+    const [groups, setGroups] = useState<string[]>([]);
     const [maxTime, setMaxTime] = useState<string>("");
     const [maxCost, setMaxCost] = useState<string>("");
     const ft = useFieldTitle("DraftResponseModel");
@@ -119,6 +121,7 @@ export default function DraftEditModule() {
         name: string;
         title: string;
         tag: string;
+        groups: string[];
         maxTime: string;
         maxCost: string;
         definitionText: string;
@@ -130,6 +133,7 @@ export default function DraftEditModule() {
         name: "",
         title: "",
         tag: "general",
+        groups: [],
         maxTime: "",
         maxCost: "",
         definitionText: "",
@@ -201,6 +205,7 @@ export default function DraftEditModule() {
                 setTitle(resp.agentTitle ?? "");
                 titleTouchedRef.current = Boolean(resp.agentTitle);
                 setTag(resp.agentTag ?? "");
+                setGroups(resp.groups ?? []);
                 setMaxTime(limitText(resp.maxTime));
                 setMaxCost(limitText(resp.maxCost));
                 const defText =
@@ -220,6 +225,7 @@ export default function DraftEditModule() {
                     name: loadedName,
                     title: resp.agentTitle ?? "",
                     tag: resp.agentTag ?? "",
+                    groups: resp.groups ?? [],
                     maxTime: limitText(resp.maxTime),
                     maxCost: limitText(resp.maxCost),
                     definitionText: defText,
@@ -247,6 +253,7 @@ export default function DraftEditModule() {
         name.trim() !== originalRef.current.name;
     const dirtyTitle = title !== originalRef.current.title;
     const dirtyTag = tag !== originalRef.current.tag;
+    const dirtyGroups = !sameGroups(groups, originalRef.current.groups);
     const dirtyLimits =
         maxTime.trim() !== originalRef.current.maxTime ||
         maxCost.trim() !== originalRef.current.maxCost;
@@ -260,6 +267,7 @@ export default function DraftEditModule() {
         name,
         title,
         tag,
+        groups,
         maxTime,
         maxCost,
         definitionText,
@@ -273,6 +281,7 @@ export default function DraftEditModule() {
         name,
         title,
         tag,
+        groups,
         maxTime,
         maxCost,
         definitionText,
@@ -290,6 +299,7 @@ export default function DraftEditModule() {
             (v.isNewDraft && v.name.trim() !== "" && v.name.trim() !== o.name) ||
             v.title !== o.title ||
             v.tag !== o.tag ||
+            !sameGroups(v.groups, o.groups) ||
             v.maxTime.trim() !== o.maxTime ||
             v.maxCost.trim() !== o.maxCost ||
             v.definitionText !== o.definitionText ||
@@ -380,6 +390,7 @@ export default function DraftEditModule() {
             dirtyName ||
             dirtyTitle ||
             dirtyTag ||
+            dirtyGroups ||
             dirtyLimits ||
             dirtyDefinition ||
             dirtyValidationRequest ||
@@ -425,6 +436,7 @@ export default function DraftEditModule() {
                       ...(dirtyName ? { draftName: newName } : {}),
                       ...(dirtyTitle ? { agentTitle: title } : {}),
                       ...(dirtyTag ? { agentTag: tag } : {}),
+                      ...(dirtyGroups ? { groups } : {}),
                       ...(limits ?? {}),
                       ...(dirtyDefinition ? { agentDefinition: definitionText } : {}),
                       ...(dirtyValidationRequest ? { validationRequest } : {}),
@@ -435,6 +447,7 @@ export default function DraftEditModule() {
                 : await API.saveDraftAgent({
                       draftid: pageState.draftid,
                       ...(dirtyTitle ? { agentTitle: title } : {}),
+                      ...(dirtyGroups ? { groups } : {}),
                       ...(limits ?? {}),
                       ...(dirtyDefinition ? { agentDefinition: definitionText } : {}),
                       ...(dirtyValidationRequest ? { validationRequest } : {}),
@@ -452,6 +465,7 @@ export default function DraftEditModule() {
                 name: dirtyName ? newName : originalRef.current.name,
                 title,
                 tag,
+                groups,
                 maxTime: limits ? String(limits.maxTime) : originalRef.current.maxTime,
                 maxCost: limits ? String(limits.maxCost) : originalRef.current.maxCost,
                 definitionText,
@@ -480,6 +494,7 @@ export default function DraftEditModule() {
                           ...(dirtyName ? { draftName: newName } : {}),
                           agentTitle: title,
                           agentTag: tag,
+                          groups,
                           agentDefinition: definitionText,
                           validationRequest,
                           draftCompilationValidated: false,
@@ -503,6 +518,8 @@ export default function DraftEditModule() {
         dirtyName,
         dirtyTitle,
         dirtyTag,
+        dirtyGroups,
+        groups,
         dirtyLimits,
         maxTime,
         maxCost,
@@ -564,6 +581,27 @@ export default function DraftEditModule() {
 
     const run = useDraftValidation({ pageState, setPageState, validationRequest, saveChanges });
     const { onValidate } = run;
+
+    const validatedDraftid = pageState?.draftExecutionValidated ? pageState.draftid : null;
+    useEffect(() => {
+        if (!validatedDraftid) return;
+        if (valuesRef.current.groups.length > 0 || originalRef.current.groups.length > 0) return;
+        let cancelled = false;
+        void (async () => {
+            try {
+                const resp = await API.getDraft({ draftid: validatedDraftid });
+                const settled = resp?.success ? (resp.groups ?? []) : [];
+                if (cancelled || settled.length === 0) return;
+                if (valuesRef.current.groups.length > 0) return;
+                originalRef.current = { ...originalRef.current, groups: settled };
+                setGroups(settled);
+                setPageState((prev) => (prev ? { ...prev, groups: settled } : prev));
+            } catch {}
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [validatedDraftid]);
 
     const publishNow = useCallback(
         async (overwrite = false) => {
@@ -646,6 +684,7 @@ export default function DraftEditModule() {
                 dirtyName ||
                 dirtyTitle ||
                 dirtyTag ||
+                dirtyGroups ||
                 dirtyLimits ||
                 dirtyDefinition ||
                 dirtyValidationRequest ||
@@ -657,6 +696,7 @@ export default function DraftEditModule() {
             dirtyName,
             dirtyTitle,
             dirtyTag,
+            dirtyGroups,
             dirtyLimits,
             dirtyDefinition,
             dirtyValidationRequest,
@@ -739,6 +779,8 @@ export default function DraftEditModule() {
                     }}
                     tag={tag}
                     onTagChange={setTag}
+                    groups={groups}
+                    onGroupsChange={setGroups}
                     title={title}
                     onTitleChange={(next) => {
                         titleTouchedRef.current = true;

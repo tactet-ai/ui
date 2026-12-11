@@ -108,6 +108,7 @@ const CRUMBS: Record<UI.ModuleKey, string[]> = {
     SecretsEncryption: ["Operations", "Secrets & encryption"],
     AuthenticationConfig: ["Admin", "Authentication"],
     ServiceAccounts: ["Admin", "Service accounts"],
+    Groups: ["Admin", "Groups"],
     AgentServerConfig: ["Operations", "Agent servers"],
     ApiConnectionPools: ["Operations", "API connection pools"],
     HooksConfig: ["Operations", "Hooks"],

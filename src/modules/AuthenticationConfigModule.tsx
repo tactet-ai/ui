@@ -10,7 +10,7 @@ import type {
     OidcAuthModel,
     PasswordModel,
 } from "@/orval/tactet.schemas";
-import { SsoProvisioning } from "@/orval/tactet.schemas";
+import { SsoGroups, SsoProvisioning } from "@/orval/tactet.schemas";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -62,6 +62,8 @@ const NEW_OIDC: OidcAuthModel = {
     emailClaim: "email",
     nameClaim: "name",
     provisioning: SsoProvisioning.reject,
+    groupsFromProvider: SsoGroups.matchingOnly,
+    groupsClaim: "groups",
     allowedEmailDomains: [],
 };
 
@@ -707,6 +709,63 @@ export default function AuthenticationConfigModule() {
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
+                                                <div className={FIELD}>
+                                                    <FieldLabel
+                                                        htmlFor="oidc-groups-from-provider"
+                                                        help={fh("groupsFromProvider")}
+                                                    >
+                                                        {ft("groupsFromProvider")}
+                                                    </FieldLabel>
+                                                    <Select
+                                                        value={
+                                                            oidc.groupsFromProvider ??
+                                                            SsoGroups.matchingOnly
+                                                        }
+                                                        onValueChange={(v) =>
+                                                            updateOidc(
+                                                                "groupsFromProvider",
+                                                                v as SsoGroups,
+                                                            )
+                                                        }
+                                                    >
+                                                        <SelectTrigger
+                                                            id="oidc-groups-from-provider"
+                                                            className="w-full"
+                                                        >
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value={SsoGroups.off}>
+                                                                Ignore them
+                                                            </SelectItem>
+                                                            <SelectItem
+                                                                value={SsoGroups.matchingOnly}
+                                                            >
+                                                                Use the ones this account has
+                                                            </SelectItem>
+                                                            <SelectItem
+                                                                value={SsoGroups.autoCreate}
+                                                            >
+                                                                Use all, adding new ones
+                                                            </SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                {(oidc.groupsFromProvider ??
+                                                    SsoGroups.matchingOnly) !== SsoGroups.off ? (
+                                                    <TextField
+                                                        id="oidc-groups-claim"
+                                                        label={ft("groupsClaim")}
+                                                        help={fh("groupsClaim")}
+                                                        value={oidc.groupsClaim ?? ""}
+                                                        maxLength={
+                                                            MAX_LENGTHS.OIDC_GROUPS_CLAIM.max
+                                                        }
+                                                        onChange={(v) =>
+                                                            updateOidc("groupsClaim", v)
+                                                        }
+                                                    />
+                                                ) : null}
                                                 <SwitchField
                                                     id="oidc-verified-email"
                                                     label={ft("requireVerifiedEmail")}
