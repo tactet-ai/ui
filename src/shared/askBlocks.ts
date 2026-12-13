@@ -1,5 +1,5 @@
 import type { AskInputModel, AskInputsModel } from "@/orval/tactet.schemas";
-import { defaultFor } from "@/shared/askDefaults";
+import { defaultFor, isRequired } from "@/shared/askDefaults";
 
 export type AskBlocks = { [key: string]: AskInputsModel | { [key: string]: unknown } };
 
@@ -54,6 +54,27 @@ export function blockDefaults(block: AskInputsModel): AskAnswers {
 
 export function initialAnswers(blocks: FlatAskBlock[]): Record<string, AskAnswers> {
     return Object.fromEntries(blocks.map((b) => [blockKey(b.path), blockDefaults(b.block)]));
+}
+
+export function isEmptyAnswer(value: string | string[] | undefined): boolean {
+    if (value === undefined) return true;
+    if (Array.isArray(value)) return value.length === 0;
+    return value.trim() === "";
+}
+
+export function missingAnswers(
+    blocks: FlatAskBlock[],
+    values: Record<string, AskAnswers>,
+): Record<string, string[]> {
+    const out: Record<string, string[]> = {};
+    for (const b of blocks) {
+        const key = blockKey(b.path);
+        const names = (b.block.inputs ?? [])
+            .filter((i) => !i.hidden && isRequired(i) && isEmptyAnswer(values[key]?.[i.name]))
+            .map((i) => i.name);
+        if (names.length > 0) out[key] = names;
+    }
+    return out;
 }
 
 export function nestAnswers(

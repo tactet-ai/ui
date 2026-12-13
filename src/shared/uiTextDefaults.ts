@@ -299,6 +299,7 @@ export const UI_TEXT_DEFAULTS = {
     "validate.mcpNameChars":
         "Letters and numbers only, starting with a letter — the name has to be valid as an LLM tool name. 2 to 16 characters.",
     "validate.profileNameRequired": "Please enter a profile name.",
+    "validate.askNeeded": "Please answer this.",
     "validate.serverNameRequired": "Every server configuration must have a name.",
     "validate.poolName":
         "A pool name must start with a letter, end with a letter or number, and contain only letters, numbers and underscores. Up to 50 characters.",

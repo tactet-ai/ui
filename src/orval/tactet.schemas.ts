@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.18.0
+ * OpenAPI spec version: 0.18.1
  */
 /**
  * Structured details about the error, when there are any.
@@ -1181,6 +1181,8 @@ export interface AskInputModel {
   default?: string | null;
   /** Sent back by the UI without being shown to the user. */
   hidden?: boolean;
+  /** Whether the agent needs a value for this input. The agent asks again until every required input has one. An input that is not required may be left empty, and then holds None. */
+  required?: boolean;
 }
 
 export interface AskInputsModel {
