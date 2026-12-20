@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.18.1
+ * OpenAPI spec version: 0.19.0
  */
 /**
  * Structured details about the error, when there are any.
@@ -1022,6 +1022,39 @@ export interface ConnectionPoolModel {
   timeout?: TimeoutModel;
 }
 
+export interface UserMessage {
+  /** Shown when an agent fails and gives no message of its own. */
+  agentProblem?: string;
+  /** Shown when a call to an LLM, a database, an MCP server or an API fails. */
+  serviceRetry?: string;
+  /** Shown when a run passes the agent's time limit. */
+  timeLimit?: string;
+  /** Shown when a run passes the agent's LLM cost limit. */
+  costLimit?: string;
+  /** Shown when the user stops a running agent. */
+  agentStopped?: string;
+  /** Shown when a conversation is unknown or has expired. */
+  conversationExpired?: string;
+  /** Shown when answers are sent but the conversation is not waiting for any, for example because a request that came after the question has run successfully. */
+  noOpenQuestion?: string;
+  /** Shown when an agent was published again after it asked for inputs. */
+  agentUpdatedDuringAsk?: string;
+  /** Shown when a run ends but the conversation cannot be saved. */
+  conversationNotSaved?: string;
+  /** Shown when a run fails for an unexpected reason. */
+  systemIssue?: string;
+  /** Shown when the agent server's hooks could not be loaded, so it cannot run agents. */
+  hooksNotLoaded?: string;
+  /** Added to the output when an agent ends successfully without an output. */
+  noOutput?: string;
+  /** Progress line sent when a run fails. */
+  agentFailed?: string;
+  /** Progress line sent when a run passes the agent's time limit. */
+  agentTimedOut?: string;
+  /** Progress line sent when the user's session expires during a run. */
+  sessionExpired?: string;
+}
+
 export interface AgentServerModel {
   /** The path the bundled UI is served at. Leave it empty to not serve it at all. */
   uiPath?: string;
@@ -1043,6 +1076,8 @@ export interface AgentServerModel {
   cloudPool?: ConnectionPoolModel;
   /** A free form JSON configuration that is sent to the UI from the getUiConfig call. */
   uiConfig?: AgentServerModelUiConfig;
+  /** The texts this agent server sends to users, by key. A key left out keeps its default English text. Changing this needs an agent server restart. */
+  userMessage?: UserMessage;
   /**
      * When this agent server shuts down, how many seconds agents that are still running get to finish before they are stopped. Changing this needs an agent server restart.
      * @minimum 0
@@ -1187,7 +1222,7 @@ export interface AskInputModel {
 
 export interface AskInputsModel {
   /** Message shown above the input fields. */
-  message?: string;
+  message: string;
   /** The inputs the user is asked for. */
   inputs?: AskInputModel[];
 }
@@ -2685,13 +2720,6 @@ export interface ReportWindow {
   end: number;
 }
 
-export type RerankModel = typeof RerankModel[keyof typeof RerankModel];
-
-
-export const RerankModel = {
-  jev: 'jev',
-} as const;
-
 export interface RevokeIntegrationTokenModel {
   /**
      * The token to revoke.
@@ -2816,16 +2844,6 @@ export interface SearchModel {
   request: string;
   /** Search only agents with this tag. Leave it out, or set it to an empty string, to search every tag. */
   tag?: string | null;
-  /** Set to true to have a model pick the best match by comparing the request with the agents' descriptions. Its pick moves to the front and the rest stay in search order. If that takes too long or fails, the results come back in search order. */
-  rerank?: boolean;
-  /** The model that reranks the results. */
-  rerankModel?: RerankModel;
-  /**
-     * The most agents to return, from 1 to 3.
-     * @minimum 1
-     * @maximum 3
-     */
-  maxResults?: number;
 }
 
 export interface SearchResponseModel {
@@ -2833,8 +2851,8 @@ export interface SearchResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** Up to three agents that match the request, best match first. Empty when none match. */
-  searchResults?: AgentTitleModel[];
+  /** The agent that fits the request, or null when no agent fits. */
+  agent?: AgentTitleModel | null;
 }
 
 export interface SendHelpMessageRequestModel {

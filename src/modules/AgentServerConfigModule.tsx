@@ -19,6 +19,8 @@ import { AGENT_SERVER_ROUTES, routeHelp, routesMissingForUi } from "@/shared/age
 import { FieldLabel } from "@/shared/FieldLabel";
 import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
 import { UiConfigHelp } from "@/shared/UiConfigHelp";
+import { UserMessageHelp } from "@/shared/UserMessageHelp";
+import { parseUserMessage, userMessageText } from "@/shared/userMessages";
 import { ApiConnectionPoolFields } from "@/shared/ApiConnectionPoolFields";
 import {
     connectionToFields,
@@ -60,6 +62,7 @@ type ServerForm = {
     model: AgentServerModel;
     logsText: string;
     uiConfigText: string;
+    userMessageText: string;
     cloudPool: ConnectionFields;
 };
 
@@ -67,8 +70,14 @@ const UI_CONFIG_PLACEHOLDER = JSON.stringify(
     {
         apiTimeoutSeconds: 90,
         toastDurationSeconds: 10,
-        search: { tag: "", searchBehavior: "executeTopMatch", followupBehavior: "executeTopMatch" },
+        search: { tag: "" },
     },
+    null,
+    2,
+);
+
+const USER_MESSAGE_PLACEHOLDER = JSON.stringify(
+    { agentProblem: "Something went wrong. Our team has been told." },
     null,
     2,
 );
@@ -110,6 +119,7 @@ function toForm(id: string, name: string, m: AgentServerModel, isDefault: boolea
             m.uiConfig && Object.keys(m.uiConfig).length > 0
                 ? JSON.stringify(m.uiConfig, null, 2)
                 : "",
+        userMessageText: userMessageText(m.userMessage),
         cloudPool: connectionToFields(m.cloudPool),
     };
 }
@@ -462,6 +472,26 @@ function ServerEditor(props: {
                         />
                     </div>
 
+                    <div className="space-y-2">
+                        <FieldLabel
+                            help={<UserMessageHelp />}
+                            helpSide="right"
+                            className="w-fit"
+                            helpClassName="max-w-2xl max-h-(--radix-tooltip-content-available-height) overflow-y-auto"
+                            htmlFor={`${idPrefix}-userMessage`}
+                        >
+                            {ft("userMessage", "User messages")}
+                        </FieldLabel>
+                        <Textarea
+                            id={`${idPrefix}-userMessage`}
+                            value={server.userMessageText}
+                            onChange={(e) => patch({ userMessageText: e.target.value })}
+                            className="min-h-40"
+                            placeholder={USER_MESSAGE_PLACEHOLDER}
+                            disabled={disabled}
+                        />
+                    </div>
+
                     <div className="space-y-4 rounded-xl border p-4">
                         <FieldLabel help={fh("cloudPool")} className="w-fit text-sm font-medium">
                             {ft("cloudPool", "Cloud service connection pool")}
@@ -615,6 +645,15 @@ export default function AgentServerConfigModule() {
                 return false;
             }
 
+            const userMessage = parseUserMessage(
+                s.userMessageText,
+                `The user messages for "${s.name.trim()}"`,
+            );
+            if (!userMessage.ok) {
+                toast.error(userMessage.error);
+                return false;
+            }
+
             const pool = fieldsToConnection(s.cloudPool, s.model.cloudPool ?? {});
             if (!pool.ok) {
                 toast.error(
@@ -627,6 +666,7 @@ export default function AgentServerConfigModule() {
                 ...s.model,
                 logs: logs.value as AgentServerModelLogs,
                 uiConfig: uiConfig.value as AgentServerModelUiConfig,
+                userMessage: userMessage.value,
                 cloudPool: pool.pool,
             };
         }

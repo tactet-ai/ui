@@ -395,7 +395,6 @@ export const UI_TEXT_DEFAULTS = {
     "aiAssist.replaced": "The draft was replaced with the answer.",
 
     "run.connectionLost": "The connection to the server was lost, so this run was stopped.",
-    "run.noOutput": "Agent executed successfully without an output.",
 
     "groups.everyone": "Everyone",
     "groups.everyGroup": "Every group",

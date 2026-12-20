@@ -13,54 +13,6 @@ const ENTRIES: Entry[] = [
         key: "search.tag",
         text: "Only agents carrying this tag are searched. Leave empty to search every tag.",
     },
-    {
-        key: "search.rerank",
-        text: "Set to true to reorder the matching agents by comparing the request with their descriptions. If that takes too long or fails, the matches stay in search order. When left out, the server's default applies, which is false.",
-    },
-    {
-        key: "search.maxResults",
-        text: "The most agents a search returns, from 1 to 3. When left out, the server's default applies, which is 3.",
-    },
-    {
-        key: "search.searchBehavior",
-        text: "What happens when the user presses Enter on a new search. One of:",
-        values: [
-            {
-                value: "executeTopMatch",
-                text: "Run the best match. The best matching agent runs, however many matched.",
-            },
-            {
-                value: "executeOnlyMatch",
-                text: "Run a single match. When one agent matches, it runs. When several do, the user chooses.",
-            },
-            {
-                value: "showResults",
-                text: "Always show the matches. The user chooses which agent runs, even when only one matched.",
-            },
-        ],
-    },
-    {
-        key: "search.followupBehavior",
-        text: 'What happens when the user presses Enter on a follow-up in a conversation. The "previous agent" is the one that last answered. One of:',
-        values: [
-            {
-                value: "executeTopMatch",
-                text: 'Run the best match. The best matching agent runs, however many matched. When none do, the previous agent runs (for example, "and in French?").',
-            },
-            {
-                value: "executeOnlyMatch",
-                text: "Run a single match. When one agent matches, it runs. When several do, the user chooses, with the previous agent offered alongside them. When none do, the previous agent runs.",
-            },
-            {
-                value: "showResults",
-                text: "Always show the matches. The user chooses which agent runs, even when only one matched. The previous agent is offered alongside them.",
-            },
-            {
-                value: "executePrevious",
-                text: "Always the previous agent. A follow-up always runs the previous agent, and nothing is searched.",
-            },
-        ],
-    },
 ];
 
 export function UiConfigHelp() {

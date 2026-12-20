@@ -36,12 +36,12 @@ export function useDraftValidation({
     validationRequest: string;
     saveChanges: () => Promise<{ success: boolean } | undefined>;
 }) {
-    const sawOutputRef = useRef(false);
     const [traceItems, setTraceItems] = useState<TraceItem[]>([]);
     const [validationErrors, setValidationErrors] = useState<ValidationResult[] | null>(null);
     const [runtimeError, setRuntimeError] = useState<string | null>(null);
     const [isValidating, setIsValidating] = useState(false);
     const [pendingAsk, setPendingAsk] = useState<AskBlocks | null>(null);
+    const askBeforeRunRef = useRef<AskBlocks | null>(null);
     const [askWithoutForm, setAskWithoutForm] = useState(false);
     const [inConversation, setInConversation] = useState(false);
     const [followupRequest, setFollowupRequest] = useState("");
@@ -130,14 +130,18 @@ export function useDraftValidation({
             if (!saved?.success) return;
 
             if (!answers) {
-                sawOutputRef.current = false;
                 setTraceItems([]);
                 setValidationErrors([]);
                 setRuntimeError("");
             }
             const isFollowup = inConversation || !!answers;
+            const restoreAsk = () => {
+                setPendingAsk(askBeforeRunRef.current);
+                askBeforeRunRef.current = null;
+            };
 
-            if (!answers) setPendingAsk(null);
+            askBeforeRunRef.current = !answers && isFollowup ? pendingAsk : null;
+            setPendingAsk(null);
             setAskWithoutForm(false);
             setIsValidating(true);
             pinQueryRef.current = true;
@@ -164,16 +168,16 @@ export function useDraftValidation({
                                 { duration: m.value.duration, path: m.value.path || undefined },
                             );
                         } else if (m.type === "data") {
-                            sawOutputRef.current = true;
                             addTraceElement("data", JSON.stringify(m.value, null, 2));
                         } else if (m.type === "draft") {
                             const resp = m.value;
                             if (!resp?.success) {
                                 setIsValidating(false);
-                                if (resp?.resultCode === "unknownConversation") {
-                                    setPendingAsk(null);
+                                if (resp?.resultCode === "unknownConversation" && !answers) {
+                                    askBeforeRunRef.current = null;
                                     setInConversation(false);
                                 }
+                                restoreAsk();
                                 setRuntimeError(
                                     resp?.error?.message || "The validation run failed.",
                                 );
@@ -185,6 +189,7 @@ export function useDraftValidation({
                             setFollowupRequest("");
 
                             if (resp.resultCode === "ask") {
+                                askBeforeRunRef.current = null;
                                 setIsValidating(false);
                                 const blocks = hasAskBlocks(resp.askInput) ? resp.askInput : null;
                                 setAskWithoutForm(!blocks);
@@ -193,7 +198,6 @@ export function useDraftValidation({
                             }
 
                             setIsValidating(false);
-                            setPendingAsk(null);
                             setAskWithoutForm(false);
 
                             if (resp.validationSuccess) {
@@ -208,35 +212,38 @@ export function useDraftValidation({
                                 );
                                 setValidationErrors(null);
                                 setRuntimeError(null);
-                                if (!sawOutputRef.current) {
-                                    addTraceElement("data", uiText("run.noOutput"));
-                                }
+                                askBeforeRunRef.current = null;
                             } else {
                                 markNotValidated();
                                 setValidationErrors(
                                     resp.validationErrors?.length ? resp.validationErrors : null,
                                 );
                                 setRuntimeError(resp.runtimeError || null);
+                                restoreAsk();
                             }
                         }
                     },
                     onError: (err) => {
                         setRuntimeError(errorText(err, unreachable()));
+                        restoreAsk();
                     },
                     onClose: ({ cancelled }) => {
                         pinQueryRef.current = false;
                         setIsValidating(false);
                         if (cancelled) {
+                            restoreAsk();
                             toast.info(uiText("draft.runCancelled"));
                         }
                     },
                 });
             } catch (e) {
                 setIsValidating(false);
+                restoreAsk();
                 toast.warning(errorText(e, "Failed to validate the draft."));
             }
         },
         [
+            pendingAsk,
             pageState,
             validationRequest,
             followupRequest,

@@ -15,12 +15,11 @@ import { Composer } from "@/shared/Composer";
 import { useJsonStream, type StreamJsonMessage } from "@/shared/useJsonStream";
 import { AskInputsForm, type AskBlockAnswers, type AskBlocks } from "@/shared/AskInputsForm";
 import { hasAskBlocks } from "@/shared/askBlocks";
-import { decideFollowup, followupNeedsSearch, useAgentMatches } from "@/shared/agentSearch";
+import { decideSearch } from "@/shared/agentSearch";
 import { getUiConfig } from "@/shared/uiConfig";
 import { searchRequest } from "@/shared/searchOptions";
-import { AgentSuggestions, NoAgentMatch } from "@/shared/AgentSuggestions";
+import { NoAgentMatch } from "@/shared/NoAgentMatch";
 import { SafeContent } from "@/shared/SafeContent";
-import { showsEmptyAnswerNotice } from "@/shared/agentOutput";
 import * as UI from "@/shared/uistate";
 import {
     AlertDialog,
@@ -116,7 +115,6 @@ function ResponseBubble({
     progressText,
     running = false,
     onStop,
-    resultCode,
 }: {
     agentName: string;
     agentTitle?: string;
@@ -126,28 +124,15 @@ function ResponseBubble({
     progressText?: string;
     running?: boolean;
     onStop?: () => void;
-    resultCode?: string;
 }) {
     const progressDisplay = !final ? (progressText ?? "") : "";
-
-    const emptyAnswer = showsEmptyAnswerNotice({
-        running,
-        partCount: parts.length,
-        progressText: progressDisplay,
-        finalSuccess: final?.success,
-        resultCode: resultCode || final?.resultCode,
-    });
 
     return (
         <div className="flex justify-start">
             <div className="w-full max-w-[72ch] py-1 text-foreground">
                 <div className="space-y-3">
                     <div className="max-w-none text-foreground">
-                        {emptyAnswer ? (
-                            <p className="text-muted-foreground italic">{uiText("run.noOutput")}</p>
-                        ) : (
-                            parts.map((p, idx) => renderPart(p, idx))
-                        )}
+                        {parts.map((p, idx) => renderPart(p, idx))}
                     </div>
 
                     {progressDisplay && (
@@ -222,6 +207,8 @@ export default function SearchConversationModule() {
     const lastConversationSizeRef = useRef(0);
 
     const [pendingAsk, setPendingAsk] = useState<PendingAsk | null>(null);
+    const askBeforeRunRef = useRef<PendingAsk | null>(null);
+    const answeringRef = useRef(false);
 
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -245,7 +232,6 @@ export default function SearchConversationModule() {
         }
     };
 
-    const matches = useAgentMatches();
     const [followupNoMatch, setFollowupNoMatch] = useState(false);
     const [matching, setMatching] = useState(false);
 
@@ -363,11 +349,15 @@ export default function SearchConversationModule() {
                 return;
             }
 
-            setPendingAsk(null);
+            const askBefore = askBeforeRunRef.current;
+            askBeforeRunRef.current = null;
+            setPendingAsk(resp.success ? null : askBefore);
 
             if (!resp.success) {
                 setLoadingAgentExec(false);
-                if (resp.resultCode === "unknownConversation") setConvid(null);
+                if (resp.resultCode === "unknownConversation" && !answeringRef.current) {
+                    setConvid(null);
+                }
                 toast.error(resp.error?.message ?? "The agent could not be run. Try again.");
                 setLive((prev) => (prev ? { ...prev, progressText: "", final: resp } : prev));
                 return;
@@ -415,27 +405,11 @@ export default function SearchConversationModule() {
 
     const submitFollowup = async () => {
         const q = searchBox1.trim();
-        if (!q || !canSubmit || pendingAsk) return;
-
-        const chosen = matches.selectedAgent;
-        if (chosen) {
-            void handleSubmitAgentExec(chosen.agentName);
-            return;
-        }
+        if (!q || !canSubmit) return;
 
         const options = getUiConfig().search;
-        const previous = matchedAgentName
-            ? { agentName: matchedAgentName, agentTitle: matchedAgentTitle ?? matchedAgentName }
-            : null;
 
         setFollowupNoMatch(false);
-        if (!followupNeedsSearch(options.followupBehavior)) {
-            const outcome = decideFollowup([], options.followupBehavior, previous);
-            if (outcome.kind === "run") void handleSubmitAgentExec(outcome.agentName);
-            else setFollowupNoMatch(true);
-            return;
-        }
-
         setMatching(true);
         try {
             const resp = await API.search(searchRequest(q, options));
@@ -443,13 +417,8 @@ export default function SearchConversationModule() {
                 toast.error(resp.error?.message || "Could not search for a matching agent.");
                 return;
             }
-            const outcome = decideFollowup(
-                resp.searchResults ?? [],
-                options.followupBehavior,
-                previous,
-            );
+            const outcome = decideSearch(resp.agent);
             if (outcome.kind === "run") void handleSubmitAgentExec(outcome.agentName);
-            else if (outcome.kind === "show") matches.show(outcome.results);
             else setFollowupNoMatch(true);
         } catch (e) {
             toast.error(errorText(e, "Could not search for a matching agent."));
@@ -485,6 +454,14 @@ export default function SearchConversationModule() {
 
         resetPagedList("searchHistory");
 
+        answeringRef.current = !!answers;
+        askBeforeRunRef.current = answers ? null : pendingAsk;
+        setPendingAsk(null);
+        const restoreAsk = () => {
+            setPendingAsk(askBeforeRunRef.current);
+            askBeforeRunRef.current = null;
+        };
+
         setLoadingAgentExec(true);
         setLive({
             request: q,
@@ -509,11 +486,13 @@ export default function SearchConversationModule() {
                 onError: () => {
                     signalTabAttention("Search failed");
                     setLive(null);
+                    restoreAsk();
                 },
                 onClose: ({ cancelled }) => {
                     setLoadingAgentExec(false);
                     if (!cancelled) return;
                     setLive(null);
+                    restoreAsk();
                     toast.info(uiText("search.runCancelled"));
                 },
             });
@@ -521,6 +500,7 @@ export default function SearchConversationModule() {
             setLoadingAgentExec(false);
             toast.error("The agent run failed.");
             setLive(null);
+            restoreAsk();
         }
     };
 
@@ -535,7 +515,7 @@ export default function SearchConversationModule() {
     };
 
     const followupPlaceholder = pendingAsk
-        ? "Answer the question above to continue"
+        ? "Answer the question above, or make a new request"
         : "Make a follow-up request";
 
     const renderedConversation = useMemo(() => {
@@ -607,7 +587,6 @@ export default function SearchConversationModule() {
                                                 at={turn.respondedAt}
                                                 parts={rt.parts}
                                                 final={turn._final ?? null}
-                                                resultCode={turn.resultCode}
                                             />
                                         </div>
                                     );
@@ -669,27 +648,15 @@ export default function SearchConversationModule() {
                                 onChange={(e) => {
                                     setSearchBox1(e.target.value);
                                     setFollowupNoMatch(false);
-                                    matches.clear();
                                 }}
-                                onKeyDown={(e) => {
-                                    if (matches.handleKeyDown(e)) return;
-                                    onTextareaEnter(() => void submitFollowup())(e);
-                                }}
-                                role="combobox"
-                                aria-expanded={matches.results.length > 0}
-                                aria-controls="followup-agent-suggestions"
-                                aria-activedescendant={
-                                    matches.results.length > 0
-                                        ? `followup-agent-suggestion-${matches.selected}`
-                                        : undefined
-                                }
-                                disabled={!canSubmit || !!pendingAsk}
+                                onKeyDown={onTextareaEnter(() => void submitFollowup())}
+                                disabled={!canSubmit}
                                 action={
                                     <Button
                                         type="button"
                                         size="sm"
                                         onClick={() => void submitFollowup()}
-                                        disabled={!canSubmit || !!pendingAsk || !searchBox1.trim()}
+                                        disabled={!canSubmit || !searchBox1.trim()}
                                     >
                                         {matching ? (
                                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -725,19 +692,7 @@ export default function SearchConversationModule() {
                             </AlertDialogContent>
                         </AlertDialog>
 
-                        {!pendingAsk && (
-                            <div id="followup-agent-suggestions">
-                                <AgentSuggestions
-                                    results={matches.results}
-                                    selected={matches.selected}
-                                    onSelect={matches.setSelected}
-                                    onRun={(agent) => void handleSubmitAgentExec(agent.agentName)}
-                                    idPrefix="followup-agent-suggestion"
-                                />
-                            </div>
-                        )}
-
-                        {!pendingAsk && followupNoMatch ? <NoAgentMatch /> : null}
+                        {followupNoMatch ? <NoAgentMatch /> : null}
                     </div>
                 </CardContent>
             </Card>

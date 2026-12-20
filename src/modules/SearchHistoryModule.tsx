@@ -7,8 +7,8 @@ import { Loader2, SendHorizontal } from "lucide-react";
 import { Composer } from "@/shared/Composer";
 import * as UI from "@/shared/uistate";
 import { preloadModule } from "@/shared/moduleRegistry";
-import { AgentSuggestions, NoAgentMatch } from "@/shared/AgentSuggestions";
-import { decideSearch, useAgentMatches } from "@/shared/agentSearch";
+import { NoAgentMatch } from "@/shared/NoAgentMatch";
+import { decideSearch } from "@/shared/agentSearch";
 import { getUiConfig } from "@/shared/uiConfig";
 import { searchRequest } from "@/shared/searchOptions";
 import { errorText } from "@/shared/apiError";
@@ -22,7 +22,6 @@ export default function SearchHistoryModule() {
     const [query, setQuery] = useState("");
     const [noMatch, setNoMatch] = useState(false);
     const [busy, setBusy] = useState(false);
-    const matches = useAgentMatches();
 
     const run = (agentName: string) => {
         UI.openSubModule("SearchConversation", { request: query.trim(), agentName });
@@ -31,7 +30,6 @@ export default function SearchHistoryModule() {
     const onChange = (text: string) => {
         setQuery(text);
         setNoMatch(false);
-        matches.clear();
     };
 
     const search = async () => {
@@ -53,9 +51,8 @@ export default function SearchHistoryModule() {
                 return;
             }
 
-            const outcome = decideSearch(resp.searchResults ?? [], options.searchBehavior);
+            const outcome = decideSearch(resp.agent);
             if (outcome.kind === "run") run(outcome.agentName);
-            else if (outcome.kind === "show") matches.show(outcome.results);
             else setNoMatch(true);
         } catch (e) {
             toast.error(errorText(e, "Could not search for a matching agent."));
@@ -64,18 +61,11 @@ export default function SearchHistoryModule() {
         }
     };
 
-    const submit = () => {
-        const chosen = matches.selectedAgent;
-        if (chosen) run(chosen.agentName);
-        else void search();
-    };
-
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-        if (matches.handleKeyDown(e)) return;
         if (e.key !== "Enter" || e.shiftKey) return;
 
         e.preventDefault();
-        submit();
+        void search();
     };
 
     return (
@@ -95,20 +85,12 @@ export default function SearchHistoryModule() {
                             onChange={(e) => onChange(e.target.value)}
                             onKeyDown={onKeyDown}
                             disabled={busy}
-                            role="combobox"
-                            aria-expanded={matches.results.length > 0}
-                            aria-controls="search-agent-suggestions"
-                            aria-activedescendant={
-                                matches.results.length > 0
-                                    ? `search-agent-suggestion-${matches.selected}`
-                                    : undefined
-                            }
                             onFocus={() => preloadModule("SearchConversation")}
                             action={
                                 <Button
                                     type="button"
                                     size="sm"
-                                    onClick={submit}
+                                    onClick={() => void search()}
                                     disabled={busy || !query.trim()}
                                 >
                                     {busy ? (
@@ -122,14 +104,7 @@ export default function SearchHistoryModule() {
                         />
                     </div>
 
-                    <div id="search-agent-suggestions" className="mx-auto w-full max-w-3xl">
-                        <AgentSuggestions
-                            results={matches.results}
-                            selected={matches.selected}
-                            onSelect={matches.setSelected}
-                            onRun={(a) => run(a.agentName)}
-                            idPrefix="search-agent-suggestion"
-                        />
+                    <div className="mx-auto w-full max-w-3xl">
                         {noMatch ? <NoAgentMatch /> : null}
                     </div>
                 </CardContent>

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.18.1
+ * OpenAPI spec version: 0.19.0
  */
 import type {
   AccountModel,
@@ -1359,7 +1359,7 @@ export const getSearchUrl = () => {
 }
 
 /**
- * Finds the agents that best match the request.
+ * Finds the agent that best matches the request.
  * @summary Search for agents
  */
 export const search = async (searchModel: SearchModel, options?: RequestInit): Promise<SearchResponseModel> => {
