@@ -5,7 +5,7 @@ export type NameRule = {
 };
 
 export const AGENT_NAME: NameRule = {
-    pattern: "^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$",
+    pattern: "^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$",
     maxLength: 32,
     source: ["AgentNameModel", "agentName"],
 };
@@ -23,19 +23,19 @@ export const MCP_SERVER_NAME: NameRule = {
 };
 
 export const POOL_NAME: NameRule = {
-    pattern: "^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$",
+    pattern: "^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$",
     maxLength: 50,
     source: ["ApiConnectionPoolsModel", "pools", "key"],
 };
 
 export const PROFILE_NAME: NameRule = {
-    pattern: "^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$",
+    pattern: "^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$",
     maxLength: 50,
     source: ["LlmModel", "name"],
 };
 
 export const PROMPT_NAME: NameRule = {
-    pattern: "^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$",
+    pattern: "^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$",
     maxLength: 100,
     source: ["SaveDraftAgentModel", "agentPrompts", "key"],
 };

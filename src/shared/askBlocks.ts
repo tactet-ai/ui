@@ -70,7 +70,7 @@ export function missingAnswers(
     for (const b of blocks) {
         const key = blockKey(b.path);
         const names = (b.block.inputs ?? [])
-            .filter((i) => !i.hidden && isRequired(i) && isEmptyAnswer(values[key]?.[i.name]))
+            .filter((i) => isRequired(i) && isEmptyAnswer(values[key]?.[i.name]))
             .map((i) => i.name);
         if (names.length > 0) out[key] = names;
     }

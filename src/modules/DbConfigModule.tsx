@@ -6,7 +6,7 @@ import type { AgentConfigPartRowModel, DbConnectionModel } from "@/orval/tactet.
 import { ProfileTable, type ProfileColumn } from "@/shared/ProfileTable";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
-import { useCanChangeConfig } from "@/shared/configAccess";
+import { useCanChangeProfiles } from "@/shared/configAccess";
 import { ALL_GROUPS, groupsSummary } from "@/shared/groups";
 
 type Row = {
@@ -33,7 +33,7 @@ const COLUMNS: ProfileColumn<Row>[] = [
 ];
 
 export default function DbConfigModule() {
-    const canChange = useCanChangeConfig();
+    const canChange = useCanChangeProfiles();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [rows, setRows] = useState<Row[]>([]);

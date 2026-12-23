@@ -12,6 +12,10 @@ const PATTERN_RULES: Record<string, PatternRule> = {
         subject: "name",
         rule: "must start with a letter, end with a letter or a number, and contain only letters, numbers and underscores",
     },
+    "^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$": {
+        subject: "name",
+        rule: "must start with a letter, contain only letters, numbers and underscores, and cannot end with an underscore",
+    },
     "^(?:|[a-z0-9]+(?:_[a-z0-9]+)*)$": {
         subject: "value",
         rule: "may contain only lowercase letters, numbers and underscores, and cannot start or end with an underscore. Leave it empty to match every tag",

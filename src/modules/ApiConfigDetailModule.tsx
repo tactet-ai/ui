@@ -18,7 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { Trash2 } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
 import { ConfigFields } from "@/shared/ConfigFields";
-import { useCanChangeConfig } from "@/shared/configAccess";
+import { useCanChangeProfiles } from "@/shared/configAccess";
 import { ProfileGroups } from "@/shared/ProfileGroups";
 import { ALL_GROUPS } from "@/shared/groups";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
@@ -113,7 +113,7 @@ function editableToApi(api: EditableApi): ApiServerModel {
 }
 
 export default function ApiConfigDetailModule() {
-    const canChange = useCanChangeConfig();
+    const canChange = useCanChangeProfiles();
     function addApi() {
         const uiId = makeUiId("api");
         setApis((previous) => [

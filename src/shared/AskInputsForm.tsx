@@ -100,24 +100,22 @@ export function AskInputsForm({
                             </div>
 
                             <div className="mt-4 space-y-4">
-                                {inputs
-                                    .filter((input) => !input.hidden)
-                                    .map((input) => (
-                                        <AskField
-                                            key={input.name}
-                                            id={`ask-${key}-${input.name}`}
-                                            input={input}
-                                            value={values[key]?.[input.name]}
-                                            disabled={disabled}
-                                            missing={
-                                                checked && (missing[key] ?? []).includes(input.name)
-                                            }
-                                            onChange={(v) => setValue(key, input.name, v)}
-                                            onToggle={(option, checked) =>
-                                                toggleMany(key, input.name, option, checked)
-                                            }
-                                        />
-                                    ))}
+                                {inputs.map((input) => (
+                                    <AskField
+                                        key={input.name}
+                                        id={`ask-${key}-${input.name}`}
+                                        input={input}
+                                        value={values[key]?.[input.name]}
+                                        disabled={disabled}
+                                        missing={
+                                            checked && (missing[key] ?? []).includes(input.name)
+                                        }
+                                        onChange={(v) => setValue(key, input.name, v)}
+                                        onToggle={(option, checked) =>
+                                            toggleMany(key, input.name, option, checked)
+                                        }
+                                    />
+                                ))}
                             </div>
                         </section>
                     );

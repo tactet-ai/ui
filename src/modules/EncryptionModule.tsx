@@ -10,7 +10,7 @@ import type {
 import { toast } from "sonner";
 import { useUnsavedWork } from "@/shared/sessionExpiry";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { useFieldHelp } from "@/shared/fieldHelp";
 import { Input } from "@/components/ui/input";
@@ -24,12 +24,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Save, Plus, Trash2, ChevronDown, ChevronRight, KeyRound, Webhook } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ChevronRight, KeyRound, Webhook } from "lucide-react";
 import * as UI from "@/shared/uistate";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { uiText } from "@/shared/uiText";
 import { fmtLocalShort } from "@/shared/commonFuncs";
 import { ENCRYPTION_KEY_NAME, matchesRule } from "@/shared/schemaRules";
+import { ActionBar } from "@/shared/ActionBar";
+import { ConfigFields } from "@/shared/ConfigFields";
+import { useCanChangeConfig } from "@/shared/configAccess";
+import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
+import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 
 type EncryptionKeyRow = EncryptionKey & {
     id: string;
@@ -75,11 +80,8 @@ const formatCreatedAt = (value: number) => {
     return Number.isNaN(dt.getTime()) ? "—" : fmtLocalShort(dt);
 };
 
-export function EncryptionSection({
-    onDirtyChange,
-}: {
-    onDirtyChange?: (dirty: boolean) => void;
-} = {}) {
+export default function EncryptionModule() {
+    const canChange = useCanChangeConfig();
     const fh = useFieldHelp("EncryptionModel", "EncryptionKey");
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [loading, setLoading] = useState(true);
@@ -95,7 +97,6 @@ export function EncryptionSection({
         JSON.stringify(keyRows) !==
             JSON.stringify(keysToRows((res?.configValue as EncryptionModel | undefined)?.keys));
     useUnsavedWork(() => dirty);
-    useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
     useEffect(() => {
         let isMounted = true;
@@ -155,8 +156,8 @@ export function EncryptionSection({
     const currentKey = keyRows.length > 0 ? keyRows[keyRows.length - 1] : null;
     const previousKeys = keyRows.slice(0, -1).reverse();
 
-    const update = async () => {
-        if (version === undefined) return;
+    const update = async (): Promise<boolean> => {
+        if (version === undefined) return false;
         setSaving(true);
 
         try {
@@ -167,7 +168,7 @@ export function EncryptionSection({
 
                 if (trimmedRows.length === 0) {
                     toast.error(uiText("validate.encryptionKeyRequired"));
-                    return;
+                    return false;
                 }
 
                 const duplicateNames = new Set<string>();
@@ -177,11 +178,11 @@ export function EncryptionSection({
                     const trimmedName = row.keyName.trim();
                     if (!trimmedName) {
                         toast.error(uiText("validate.encryptionKeyName"));
-                        return;
+                        return false;
                     }
                     if (keyNameError(trimmedName)) {
                         toast.error(`${trimmedName}: ${keyNameError(trimmedName)}`);
-                        return;
+                        return false;
                     }
                     if (seenNames.has(trimmedName)) {
                         duplicateNames.add(trimmedName);
@@ -193,7 +194,7 @@ export function EncryptionSection({
                     toast.error(
                         `Duplicate encryption key names are not allowed: ${Array.from(duplicateNames).join(", ")}`,
                     );
-                    return;
+                    return false;
                 }
 
                 value.keys = rowsToKeys(trimmedRows);
@@ -205,247 +206,273 @@ export function EncryptionSection({
             });
             if (!resp.success) {
                 toast.error(resp.error?.message ?? "Failed to update encryption configuration");
-                return;
+                return false;
             }
 
             setVersion(resp.configVersion);
             setConfigPart(value);
             setKeyRows(keysToRows(value.keys));
+            setRes((prev) =>
+                prev ? { ...prev, configValue: value, configVersion: resp.configVersion } : prev,
+            );
 
             toast.success(uiText("config.encryptionUpdated"));
+            return true;
         } catch {
             toast.error("Unable to update encryption configuration");
+            return false;
         } finally {
             setSaving(false);
         }
     };
 
+    const { dialog: unsavedDialog } = useUnsavedChanges({
+        isDirty: () => dirty,
+        onSave: loading ? undefined : update,
+        what: "page",
+    });
+
     return (
-        <section className="space-y-4">
-            <div className="space-y-1">
-                <h3 className="text-sm font-semibold">Encryption</h3>
+        <Card className="w-full">
+            <CardHeader>
+                <ModuleCardTitle title="Encryption" />
                 <UpdatedBy obj={res} />
-            </div>
-
-            <div className="max-w-3xl space-y-6">
-                <div className="grid gap-2">
-                    <FieldLabel help={fh("encryptionSource")} htmlFor="encryptionSource">
-                        Encryption source
-                    </FieldLabel>
-                    <Select
-                        value={configPart.encryptionSource ?? "cloud"}
-                        onValueChange={(v) => onChangeEncryptionSource(v as EncryptionSource)}
-                        disabled={loading}
-                    >
-                        <SelectTrigger id="encryptionSource" className="w-full">
-                            <SelectValue placeholder="Select encryption source" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="cloud">Cloud service</SelectItem>
-                            <SelectItem value="client">Client</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
-                {configPart.encryptionSource === "client" && (
-                    <>
-                        <Separator />
-
-                        <div>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => UI.openModule("HooksConfig")}
+            </CardHeader>
+            <ConfigFields readOnly={!canChange}>
+                <CardContent>
+                    <div className="max-w-3xl space-y-6">
+                        <div className="grid gap-2">
+                            <FieldLabel help={fh("encryptionSource")} htmlFor="encryptionSource">
+                                Encryption source
+                            </FieldLabel>
+                            <Select
+                                value={configPart.encryptionSource ?? "cloud"}
+                                onValueChange={(v) =>
+                                    onChangeEncryptionSource(v as EncryptionSource)
+                                }
+                                disabled={loading}
                             >
-                                <Webhook className="h-4 w-4" />
-                                {uiText("encryption.openKeyHook")}
-                            </Button>
+                                <SelectTrigger id="encryptionSource" className="w-full">
+                                    <SelectValue placeholder="Select encryption source" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="cloud">Cloud service</SelectItem>
+                                    <SelectItem value="client">Client</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
 
-                        <Separator />
+                        {configPart.encryptionSource === "client" && (
+                            <>
+                                <Separator />
 
-                        <div className="space-y-4">
-                            <div className="flex items-start justify-between gap-4">
                                 <div>
-                                    <HoverTip tip="The most recent key is treated as the current key. Older key IDs are retained for reference, as they would be required to decrypt data that was encrypted using them.">
-                                        <div className="w-fit text-sm font-medium">
-                                            Encryption keys
-                                        </div>
-                                    </HoverTip>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => UI.openModule("HooksConfig")}
+                                    >
+                                        <Webhook className="h-4 w-4" />
+                                        {uiText("encryption.openKeyHook")}
+                                    </Button>
                                 </div>
 
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={addKeyRow}
-                                    disabled={loading}
-                                >
-                                    <Plus className="h-4 w-4" />
-                                    Add key
-                                </Button>
-                            </div>
+                                <Separator />
 
-                            {currentKey ? (
-                                <Card className="border-border/70 bg-card/50 shadow-sm">
-                                    <CardContent className="space-y-4 pt-5">
-                                        <div className="flex items-center justify-between gap-3">
-                                            <div className="flex items-center gap-2">
-                                                <KeyRound className="h-4 w-4 text-muted-foreground" />
-                                                <div className="text-sm font-medium">
-                                                    Current key
+                                <div className="space-y-4">
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div>
+                                            <HoverTip tip="The most recent key is treated as the current key. Older key IDs are retained for reference, as they would be required to decrypt data that was encrypted using them.">
+                                                <div className="w-fit text-sm font-medium">
+                                                    Encryption keys
                                                 </div>
-                                            </div>
-                                            <Badge variant="secondary">Current</Badge>
+                                            </HoverTip>
                                         </div>
 
-                                        <div className="grid gap-2">
-                                            <FieldLabel
-                                                help={fh("keyName")}
-                                                htmlFor={`key-${currentKey.id}`}
-                                            >
-                                                Key name
-                                            </FieldLabel>
-                                            <Input
-                                                id={`key-${currentKey.id}`}
-                                                value={currentKey.keyName}
-                                                onChange={(e) =>
-                                                    updateKeyRow(currentKey.id, {
-                                                        keyName: e.target.value,
-                                                    })
-                                                }
-                                                placeholder="client-key-v1"
-                                                maxLength={ENCRYPTION_KEY_NAME.maxLength}
-                                                aria-invalid={!!keyNameError(currentKey.keyName)}
-                                                aria-describedby={`key-${currentKey.id}-error`}
-                                                disabled={loading}
-                                                autoComplete="off"
-                                            />
-                                            <KeyNameError
-                                                id={`key-${currentKey.id}-error`}
-                                                name={currentKey.keyName}
-                                            />
-                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={addKeyRow}
+                                            disabled={loading}
+                                        >
+                                            <Plus className="h-4 w-4" />
+                                            Add key
+                                        </Button>
+                                    </div>
 
-                                        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                                            <span>
-                                                Created: {formatCreatedAt(currentKey.createdAt)}
-                                            </span>
+                                    {currentKey ? (
+                                        <Card className="border-border/70 bg-card/50 shadow-sm">
+                                            <CardContent className="space-y-4 pt-5">
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <div className="flex items-center gap-2">
+                                                        <KeyRound className="h-4 w-4 text-muted-foreground" />
+                                                        <div className="text-sm font-medium">
+                                                            Current key
+                                                        </div>
+                                                    </div>
+                                                    <Badge variant="secondary">Current</Badge>
+                                                </div>
+
+                                                <div className="grid gap-2">
+                                                    <FieldLabel
+                                                        help={fh("keyName")}
+                                                        htmlFor={`key-${currentKey.id}`}
+                                                    >
+                                                        Key name
+                                                    </FieldLabel>
+                                                    <Input
+                                                        id={`key-${currentKey.id}`}
+                                                        value={currentKey.keyName}
+                                                        onChange={(e) =>
+                                                            updateKeyRow(currentKey.id, {
+                                                                keyName: e.target.value,
+                                                            })
+                                                        }
+                                                        placeholder="client-key-v1"
+                                                        maxLength={ENCRYPTION_KEY_NAME.maxLength}
+                                                        aria-invalid={
+                                                            !!keyNameError(currentKey.keyName)
+                                                        }
+                                                        aria-describedby={`key-${currentKey.id}-error`}
+                                                        disabled={loading}
+                                                        autoComplete="off"
+                                                    />
+                                                    <KeyNameError
+                                                        id={`key-${currentKey.id}-error`}
+                                                        name={currentKey.keyName}
+                                                    />
+                                                </div>
+
+                                                <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                                                    <span>
+                                                        Created:{" "}
+                                                        {formatCreatedAt(currentKey.createdAt)}
+                                                    </span>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() => removeKeyRow(currentKey.id)}
+                                                        disabled={loading}
+                                                        aria-label="Remove current key"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    ) : (
+                                        <div className="rounded-xl border border-dashed border-muted-foreground/30 px-4 py-6 text-sm text-muted-foreground">
+                                            {uiText("empty.encryptionKeys")}
+                                        </div>
+                                    )}
+
+                                    {previousKeys.length > 0 && (
+                                        <div className="space-y-3">
                                             <Button
                                                 type="button"
                                                 variant="ghost"
-                                                size="icon"
-                                                onClick={() => removeKeyRow(currentKey.id)}
+                                                className="px-0 hover:bg-transparent"
+                                                onClick={() => setShowPreviousKeys((prev) => !prev)}
                                                 disabled={loading}
-                                                aria-label="Remove current key"
                                             >
-                                                <Trash2 className="h-4 w-4" />
+                                                {showPreviousKeys ? (
+                                                    <ChevronDown className="mr-1 h-4 w-4" />
+                                                ) : (
+                                                    <ChevronRight className="mr-1 h-4 w-4" />
+                                                )}
+                                                {showPreviousKeys
+                                                    ? "Hide previous keys"
+                                                    : `Show previous keys (${previousKeys.length})`}
                                             </Button>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            ) : (
-                                <div className="rounded-xl border border-dashed border-muted-foreground/30 px-4 py-6 text-sm text-muted-foreground">
-                                    {uiText("empty.encryptionKeys")}
-                                </div>
-                            )}
 
-                            {previousKeys.length > 0 && (
-                                <div className="space-y-3">
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        className="px-0 hover:bg-transparent"
-                                        onClick={() => setShowPreviousKeys((prev) => !prev)}
-                                        disabled={loading}
-                                    >
-                                        {showPreviousKeys ? (
-                                            <ChevronDown className="mr-1 h-4 w-4" />
-                                        ) : (
-                                            <ChevronRight className="mr-1 h-4 w-4" />
-                                        )}
-                                        {showPreviousKeys
-                                            ? "Hide previous keys"
-                                            : `Show previous keys (${previousKeys.length})`}
-                                    </Button>
+                                            {showPreviousKeys && (
+                                                <div className="space-y-3">
+                                                    {previousKeys.map((row, idx) => (
+                                                        <Card
+                                                            key={row.id}
+                                                            className="border-border/60 bg-background/60 shadow-sm"
+                                                        >
+                                                            <CardContent className="space-y-4 pt-5">
+                                                                <div className="flex items-center justify-between gap-3">
+                                                                    <div className="text-sm font-medium">
+                                                                        Previous key{" "}
+                                                                        {previousKeys.length - idx}
+                                                                    </div>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        onClick={() =>
+                                                                            removeKeyRow(row.id)
+                                                                        }
+                                                                        disabled={loading}
+                                                                        aria-label={`Remove previous key ${previousKeys.length - idx}`}
+                                                                    >
+                                                                        <Trash2 className="h-4 w-4" />
+                                                                    </Button>
+                                                                </div>
 
-                                    {showPreviousKeys && (
-                                        <div className="space-y-3">
-                                            {previousKeys.map((row, idx) => (
-                                                <Card
-                                                    key={row.id}
-                                                    className="border-border/60 bg-background/60 shadow-sm"
-                                                >
-                                                    <CardContent className="space-y-4 pt-5">
-                                                        <div className="flex items-center justify-between gap-3">
-                                                            <div className="text-sm font-medium">
-                                                                Previous key{" "}
-                                                                {previousKeys.length - idx}
-                                                            </div>
-                                                            <Button
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                onClick={() => removeKeyRow(row.id)}
-                                                                disabled={loading}
-                                                                aria-label={`Remove previous key ${previousKeys.length - idx}`}
-                                                            >
-                                                                <Trash2 className="h-4 w-4" />
-                                                            </Button>
-                                                        </div>
+                                                                <div className="grid gap-2">
+                                                                    <FieldLabel
+                                                                        help={fh("keyName")}
+                                                                        htmlFor={`key-${row.id}`}
+                                                                    >
+                                                                        Key name
+                                                                    </FieldLabel>
+                                                                    <Input
+                                                                        id={`key-${row.id}`}
+                                                                        value={row.keyName}
+                                                                        onChange={(e) =>
+                                                                            updateKeyRow(row.id, {
+                                                                                keyName:
+                                                                                    e.target.value,
+                                                                            })
+                                                                        }
+                                                                        placeholder="client-key-v0"
+                                                                        maxLength={
+                                                                            ENCRYPTION_KEY_NAME.maxLength
+                                                                        }
+                                                                        aria-invalid={
+                                                                            !!keyNameError(
+                                                                                row.keyName,
+                                                                            )
+                                                                        }
+                                                                        aria-describedby={`key-${row.id}-error`}
+                                                                        disabled={loading}
+                                                                        autoComplete="off"
+                                                                    />
+                                                                    <KeyNameError
+                                                                        id={`key-${row.id}-error`}
+                                                                        name={row.keyName}
+                                                                    />
+                                                                </div>
 
-                                                        <div className="grid gap-2">
-                                                            <FieldLabel
-                                                                help={fh("keyName")}
-                                                                htmlFor={`key-${row.id}`}
-                                                            >
-                                                                Key name
-                                                            </FieldLabel>
-                                                            <Input
-                                                                id={`key-${row.id}`}
-                                                                value={row.keyName}
-                                                                onChange={(e) =>
-                                                                    updateKeyRow(row.id, {
-                                                                        keyName: e.target.value,
-                                                                    })
-                                                                }
-                                                                placeholder="client-key-v0"
-                                                                maxLength={
-                                                                    ENCRYPTION_KEY_NAME.maxLength
-                                                                }
-                                                                aria-invalid={
-                                                                    !!keyNameError(row.keyName)
-                                                                }
-                                                                aria-describedby={`key-${row.id}-error`}
-                                                                disabled={loading}
-                                                                autoComplete="off"
-                                                            />
-                                                            <KeyNameError
-                                                                id={`key-${row.id}-error`}
-                                                                name={row.keyName}
-                                                            />
-                                                        </div>
-
-                                                        <div className="text-xs text-muted-foreground">
-                                                            Created:{" "}
-                                                            {formatCreatedAt(row.createdAt)}
-                                                        </div>
-                                                    </CardContent>
-                                                </Card>
-                                            ))}
+                                                                <div className="text-xs text-muted-foreground">
+                                                                    Created:{" "}
+                                                                    {formatCreatedAt(row.createdAt)}
+                                                                </div>
+                                                            </CardContent>
+                                                        </Card>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     )}
                                 </div>
-                            )}
-                        </div>
-                    </>
-                )}
-            </div>
-            <div className="flex justify-end">
-                <Button onClick={update} disabled={loading || saving} variant="outline">
-                    <Save className="h-4 w-4" />
-                    {saving ? "Updating…" : "Update"}
-                </Button>
-            </div>
-        </section>
+                            </>
+                        )}
+                    </div>
+                </CardContent>
+            </ConfigFields>
+            <ActionBar
+                readOnly={!canChange}
+                onUpdate={() => void update()}
+                dirty={dirty}
+                busy={saving}
+                disabled={loading}
+            />
+            {unsavedDialog}
+        </Card>
     );
 }

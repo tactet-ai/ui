@@ -12,7 +12,8 @@ export type ModuleKey =
     | "UserView"
     | "Groups"
     | "License"
-    | "SecretsEncryption"
+    | "SecretsConfig"
+    | "EncryptionConfig"
     | "ValidationConfig"
     | "AllowlistConfig"
     | "SysVarConfig"
@@ -58,7 +59,8 @@ export const MODULE_IMPORTS: Record<ModuleKey, () => Promise<{ default: React.Co
     UserView: () => import("@/modules/UserViewModule"),
     Groups: () => import("@/modules/GroupsModule"),
     License: () => import("@/modules/LicenseModule"),
-    SecretsEncryption: () => import("@/modules/SecretsEncryptionModule"),
+    SecretsConfig: () => import("@/modules/SecretsConfigModule"),
+    EncryptionConfig: () => import("@/modules/EncryptionModule"),
     ValidationConfig: () => import("@/modules/ValidationConfigModule"),
     AllowlistConfig: () => import("@/modules/AllowlistConfigModule"),
     SysVarConfig: () => import("@/modules/SysVarConfigModule"),

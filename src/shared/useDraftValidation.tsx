@@ -171,6 +171,17 @@ export function useDraftValidation({
                             addTraceElement("data", JSON.stringify(m.value, null, 2));
                         } else if (m.type === "draft") {
                             const resp = m.value;
+                            if (resp?.resultCode === "conversationChanged") {
+                                setIsValidating(false);
+                                askBeforeRunRef.current = null;
+                                setPendingAsk(null);
+                                setAskWithoutForm(false);
+                                setRuntimeError(
+                                    resp.error?.message || "The validation run failed.",
+                                );
+                                markNotValidated();
+                                return;
+                            }
                             if (!resp?.success) {
                                 setIsValidating(false);
                                 if (resp?.resultCode === "unknownConversation" && !answers) {

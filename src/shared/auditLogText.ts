@@ -149,11 +149,14 @@ export function describeAuditEntry(n: AuditLogModel): AuditEntryText {
 
     const details: string[] = [];
     const part = (scalar(data.part) ?? type ?? "").toLowerCase();
-    const fields = list(data.fields)
-        .filter((f) => !part.endsWith(f.toLowerCase()))
-        .map((f) => (type === "agentPublished" ? publishedFieldLabel(f) : f));
     const added = list(data.added);
     const removed = list(data.removed);
+    const isSecrets = type === "secrets";
+    const namesListed = isSecrets && (added.length > 0 || removed.length > 0);
+    const fields = list(data.fields)
+        .filter((f) => !part.endsWith(f.toLowerCase()))
+        .filter((f) => !(namesListed && f === "names"))
+        .map((f) => (type === "agentPublished" ? publishedFieldLabel(f) : f));
     const reason = scalar(data.reason);
 
     if (type === "agentServer") {
@@ -165,8 +168,9 @@ export function describeAuditEntry(n: AuditLogModel): AuditEntryText {
         if (configName) details.push(`Configuration ${quoted(configName)}`);
     }
     if (fields.length) details.push(`Changed: ${join(fields)}`);
-    if (added.length) details.push(`Added: ${join(added)}`);
-    if (removed.length) details.push(`Removed: ${join(removed)}`);
+    const listed = isSecrets ? " secrets" : "";
+    if (added.length) details.push(`Added${listed}: ${join(added)}`);
+    if (removed.length) details.push(`Removed${listed}: ${join(removed)}`);
     if (reason) details.push(`Reason: ${REASONS[reason] ?? labelForType(reason).toLowerCase()}`);
 
     const detail = details.length ? details.join(" · ") : null;

@@ -38,10 +38,8 @@ export const PAGE_HELP: Record<string, string> = {
         "The allowlist controls which functions and objects are allowed in Python expressions evaluated inside agent definitions and in the exec command. They must exist in the Python environment the Tactet server runs in: the server checks each one at startup and whenever the allowlist changes, and reports failures under Agent servers.",
 
     search: "Configure the behaviour of search.",
-    "secrets-encryption":
-        "How values that must not appear in an agent definition are obtained and protected. Secrets covers where the server reads them from; Encryption covers the keys used to protect them. The two are saved separately.",
     secrets:
-        "Secrets are sensitive values such as API keys, tokens and database credentials that should not appear in an agent definition. Use this page to tell the Tactet server how to load them from its environment; refer to one from an agent as {secret(“MY_API_KEY”)}. To read them from your own vault, choose the vault source and name the vault hook on the Hooks page.",
+        "Secrets are sensitive values such as API keys, tokens and database credentials that should not appear in an agent definition. Use this page to tell the Tactet server how to load them from its environment, and declare each one by name: agents and profiles read a secret as sys.secret.NAME, and a name that is not declared cannot be read. To read them from your own vault, choose the vault source and name the vault hook on the Hooks page.",
     hooks: "Python functions and classes this account's agent servers call at set points: when the server starts and stops, around each agent run, when an agent is published or deleted, to read secrets from a vault, to supply encryption keys, and around each LLM and API call. They are named by import path and must be installed on every agent server. They are loaded at startup, so a change takes effect after a restart; a path that cannot be loaded stops the server running agents until it is fixed.",
     "api-connection-pools":
         "How many HTTP connections agents open to APIs, how many idle ones are kept for reuse, and how long calls may take. Agents that start running after an update use the new settings; those already running do not.",

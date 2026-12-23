@@ -24,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Trash2 } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
 import { ConfigFields } from "@/shared/ConfigFields";
-import { useCanChangeConfig } from "@/shared/configAccess";
+import { useCanChangeProfiles } from "@/shared/configAccess";
 import { ProfileGroups } from "@/shared/ProfileGroups";
 import { ALL_GROUPS } from "@/shared/groups";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
@@ -300,7 +300,7 @@ function PoolEditor(props: {
 }
 
 export default function DbConfigDetailModule() {
-    const canChange = useCanChangeConfig();
+    const canChange = useCanChangeProfiles();
     function addProfile() {
         const uiId = makeUiId("db");
         setProfiles((previous) => [

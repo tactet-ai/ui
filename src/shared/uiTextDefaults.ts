@@ -240,8 +240,7 @@ export const UI_TEXT_DEFAULTS = {
         "The agent is out of the search index. Searches will not match it until it is indexed again.",
     "agent.descriptionRejected": "Edit it above and index again.",
     "agent.nameLocked": "A published agent's name cannot be changed.",
-    "agent.tagLocked":
-        "The tag of a published agent can be changed from the Published agents list.",
+    "agent.tagLocked": "The tag of a published agent can be changed on the agent's page.",
     "draft.publishedDone": "Your agent is published and live.",
     "draft.indexChoiceNotIndexed":
         "It is not in the search index yet, so searches will not find it. To add it, write a short description of what it does. You can do this now, or later on the agent's page.",
@@ -339,7 +338,7 @@ export const UI_TEXT_DEFAULTS = {
         "The secrets this account has configured. Where they are read from is set on the Secrets & encryption page.",
     "sysVariables.exists": "Answers whether a variable exists, as sys.exists(scope, name).",
     "help.userRole":
-        "Determines what this user can do. A plain user can only search. Developers and above can build agents. Development leads and above can also change profiles and system settings.",
+        "Determines what this user can do. A plain user can only search. Developers and above can build agents and change profiles. Development leads and above can also change system settings.",
     "help.profileDocUse":
         "What this profile is for and when an agent should use it. Used when an agent draft is generated from a description.",
     "help.llmPricing":

@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import * as API from "@/orval/tactet";
 import type {
+    AgentTitleModel,
     ContentPartApi,
     ConversationElementModel,
     ExecAgentResponseModel,
@@ -19,6 +20,7 @@ import { decideSearch } from "@/shared/agentSearch";
 import { getUiConfig } from "@/shared/uiConfig";
 import { searchRequest } from "@/shared/searchOptions";
 import { NoAgentMatch } from "@/shared/NoAgentMatch";
+import { ConfirmAgentRun } from "@/shared/ConfirmAgentRun";
 import { SafeContent } from "@/shared/SafeContent";
 import * as UI from "@/shared/uistate";
 import {
@@ -233,6 +235,7 @@ export default function SearchConversationModule() {
     };
 
     const [followupNoMatch, setFollowupNoMatch] = useState(false);
+    const [toConfirm, setToConfirm] = useState<AgentTitleModel | null>(null);
     const [matching, setMatching] = useState(false);
 
     const canSubmit = !loadingAgentExec && !matching;
@@ -285,6 +288,16 @@ export default function SearchConversationModule() {
             }
         })();
     }, [initialConvid]);
+
+    const reloadConversation = async (id: string | null) => {
+        if (!id) return;
+        try {
+            const resp = await API.getConversation({ convid: id });
+            if (resp.success) setConversation(resp.conversation ?? []);
+        } catch {
+            toast.error("Failed to load conversation");
+        }
+    };
 
     const handleStreamMessage = (m: StreamJsonMessage<ExecAgentResponseModel>) => {
         if (m.type === "progress") {
@@ -353,6 +366,19 @@ export default function SearchConversationModule() {
             askBeforeRunRef.current = null;
             setPendingAsk(resp.success ? null : askBefore);
 
+            if (resp.resultCode === "conversationChanged") {
+                setLoadingAgentExec(false);
+                setPendingAsk(null);
+                toast.error(
+                    resp.error?.message ??
+                        "The conversation changed while the agent was running. Try again.",
+                );
+                setSearchBox1(liveRef.current?.request ?? "");
+                setLive(null);
+                void reloadConversation(resp.convid ?? convid);
+                return;
+            }
+
             if (!resp.success) {
                 setLoadingAgentExec(false);
                 if (resp.resultCode === "unknownConversation" && !answeringRef.current) {
@@ -410,6 +436,7 @@ export default function SearchConversationModule() {
         const options = getUiConfig().search;
 
         setFollowupNoMatch(false);
+        setToConfirm(null);
         setMatching(true);
         try {
             const resp = await API.search(searchRequest(q, options));
@@ -417,8 +444,9 @@ export default function SearchConversationModule() {
                 toast.error(resp.error?.message || "Could not search for a matching agent.");
                 return;
             }
-            const outcome = decideSearch(resp.agent);
+            const outcome = decideSearch(resp.agent, options.confirmRun);
             if (outcome.kind === "run") void handleSubmitAgentExec(outcome.agentName);
+            else if (outcome.kind === "confirm") setToConfirm(outcome.agent);
             else setFollowupNoMatch(true);
         } catch (e) {
             toast.error(errorText(e, "Could not search for a matching agent."));
@@ -648,6 +676,7 @@ export default function SearchConversationModule() {
                                 onChange={(e) => {
                                     setSearchBox1(e.target.value);
                                     setFollowupNoMatch(false);
+                                    setToConfirm(null);
                                 }}
                                 onKeyDown={onTextareaEnter(() => void submitFollowup())}
                                 disabled={!canSubmit}
@@ -693,6 +722,17 @@ export default function SearchConversationModule() {
                         </AlertDialog>
 
                         {followupNoMatch ? <NoAgentMatch /> : null}
+                        {toConfirm ? (
+                            <ConfirmAgentRun
+                                agent={toConfirm}
+                                onRun={() => {
+                                    const agent = toConfirm;
+                                    setToConfirm(null);
+                                    void handleSubmitAgentExec(agent.agentName);
+                                }}
+                                onCancel={() => setToConfirm(null)}
+                            />
+                        ) : null}
                     </div>
                 </CardContent>
             </Card>

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.19.0
+ * OpenAPI spec version: 0.20.1
  */
 import type {
   AccountModel,
@@ -553,7 +553,7 @@ export const getCreateDraftFromAgentUrl = () => {
 }
 
 /**
- * Creates a draft to make changes to an existing agent, and returns its draftid (the agent name). Succeeds whether the draft was created or already existed. A developer is refused when the agent reads a secret directly; that needs the development lead role or above.
+ * Creates a draft to make changes to an existing agent, and returns its draftid (the agent name). Succeeds whether the draft was created or already existed.
  * @summary Create a draft for an existing agent
  */
 export const createDraftFromAgent = async (agentNameModel: AgentNameModel, options?: RequestInit): Promise<CreateDraftFromAgentResponseModel> => {
@@ -1669,7 +1669,7 @@ export const getUpdateRoleUrl = () => {
 }
 
 /**
- * Modifies the role of up to 25 users. Users can run searches and execute agents. Developers can also draft and publish agents. Development leads (devlead) can also save and delete profiles and change the system settings, except the sign-in settings. Administrators can also change the sign-in settings, manage users, service accounts and groups, rotate keys and freeze the account. Owners can also manage the account and billing. Each role is a superset of the one below it. Only an owner can assign the owner role or change the role of an owner, and nobody can change their own role.
+ * Modifies the role of up to 25 users. Users can run searches and execute agents. Developers can also draft and publish agents, and save and delete profiles. Development leads (devlead) can also change the system settings, except the sign-in settings. Administrators can also change the sign-in settings, manage users, service accounts and groups, rotate keys and freeze the account. Owners can also manage the account and billing. Each role is a superset of the one below it. Only an owner can assign the owner role or change the role of an owner, and nobody can change their own role.
  * @summary Modify a user's role
  */
 export const updateRole = async (updateRoleModel: UpdateRoleModel, options?: RequestInit): Promise<BaseResponseModel> => {
@@ -2196,7 +2196,7 @@ export const getUpsertAgentConfigPartUrl = () => {
 }
 
 /**
- * Adds a profile or updates an existing one. Needs the development lead role or above. Refused while the account is frozen.
+ * Adds a profile or updates an existing one. Needs the developer role or above. Refused while the account is frozen.
  * @summary Add or update a profile
  */
 export const upsertAgentConfigPart = async (upsertAgentConfigPartModel: UpsertAgentConfigPartModel, options?: RequestInit): Promise<UpsertAgentConfigPartResponseModel> => {
@@ -2227,7 +2227,7 @@ export const getDeleteAgentConfigPartUrl = () => {
 }
 
 /**
- * Deletes a profile. Refused while any agent uses it, and while the account is frozen. Needs the development lead role or above.
+ * Deletes a profile. Refused while any agent uses it, and while the account is frozen. Needs the developer role or above.
  * @summary Delete a profile
  */
 export const deleteAgentConfigPart = async (deleteAgentConfigPartModel: DeleteAgentConfigPartModel, options?: RequestInit): Promise<BaseResponseModel> => {

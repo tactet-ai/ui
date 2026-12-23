@@ -13,6 +13,10 @@ const ENTRIES: Entry[] = [
         key: "search.tag",
         text: "Only agents carrying this tag are searched. Leave empty to search every tag.",
     },
+    {
+        key: "search.confirmRun",
+        text: "true asks the user to confirm the agent a search found before it runs. Leave it out or set false to run it straight away.",
+    },
 ];
 
 export function UiConfigHelp() {

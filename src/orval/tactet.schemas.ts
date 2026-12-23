@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.19.0
+ * OpenAPI spec version: 0.20.1
  */
 /**
  * Structured details about the error, when there are any.
@@ -166,7 +166,7 @@ export interface LlmModel {
   /**
      * The name this profile is referred to by, in agents and in other configuration.
      * @maxLength 50
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   name: string;
   /**
@@ -203,7 +203,7 @@ export interface LlmModel {
   /**
      * The connection pool used for calls to the LLM server.
      * @maxLength 50
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   connectionPoolName?: string;
   /** The most agent functions and MCP tools an llm command may offer in a single call. Vendor tools are not counted. An agent that goes over it fails. */
@@ -243,7 +243,7 @@ export interface ApiServerModel {
   /**
      * The name this profile is referred to by, in agents and in other configuration.
      * @maxLength 50
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   name: string;
   /**
@@ -268,7 +268,7 @@ export interface ApiServerModel {
   /**
      * The connection pool used for calls to this server.
      * @maxLength 50
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   connectionPoolName?: string;
 }
@@ -346,7 +346,7 @@ export interface DbConnectionModel {
   /**
      * The name this profile is referred to by, in agents and in other configuration.
      * @maxLength 50
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   name: string;
   /**
@@ -734,9 +734,8 @@ export interface AgentItemModel {
 
 export interface AgentNameModel {
   /**
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
 }
@@ -969,8 +968,15 @@ export interface SecretTransformModel {
 export interface AgentSecretsModel {
   /** Identifies which configuration part this is. */
   type?: 'secrets';
-  /** Where secrets are read from. A secret an agent or a profile reads is fetched before it is used. */
+  /** Where secrets are read from. Every declared secret is loaded when the agent server starts, when these settings change and when the cache expires. */
   secretSource?: SecretSource;
+  /**
+     * The secrets agents and profiles may read, by the NAME written in sys.secret.NAME or sys.secret['NAME'], before the name transform. A name not on this list cannot be read.
+     * @items.minLength 1
+     */
+  names?: string[];
+  /** Whether every agent server of this account must have every declared secret. When on, an agent server that lacks one reports it as an error. Turn it off when different agent servers deliberately hold different secrets, for example one per department during development. */
+  requireOnEveryServer?: boolean;
   /** Applied to a secret's name before the environment variable is read or the file is opened. */
   transform?: SecretTransformModel | null;
   /** How long to cache a secret after retrieval. 0 disables caching; a negative value caches until the application stops. The cache is also cleared when the secrets configuration changes. */
@@ -1214,8 +1220,6 @@ export interface AskInputModel {
   options?: string[];
   /** The value the input starts with. */
   default?: string | null;
-  /** Sent back by the UI without being shown to the user. */
-  hidden?: boolean;
   /** Whether the agent needs a value for this input. The agent asks again until every required input has one. An input that is not required may be left empty, and then holds None. */
   required?: boolean;
 }
@@ -1261,12 +1265,12 @@ export const AuditEntryType = {
 } as const;
 
 /**
- * What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist, which reports the entries added and removed. Render the text to show the user from the entry type and these values.
+ * What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist and the secrets settings, which also report the entries or secret names added and removed. Render the text to show the user from the entry type and these values.
  */
 export type AuditLogModelData = {[key: string]: JsonValue};
 
 export interface AuditLogModel {
-  /** What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist, which reports the entries added and removed. Render the text to show the user from the entry type and these values. */
+  /** What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist and the secrets settings, which also report the entries or secret names added and removed. Render the text to show the user from the entry type and these values. */
   data: AuditLogModelData;
   /** What the entry is about. An entry of a type that is no longer written is returned with its old type name. */
   entryType?: AuditEntryType | string | null;
@@ -1560,6 +1564,21 @@ export interface ConfigPartRequestModel {
   part: SystemConfigPart;
 }
 
+export interface SecretProfileRefModel {
+  part: string;
+  name: string;
+}
+
+export interface SecretUsageModel {
+  agents?: string[];
+  profiles?: SecretProfileRefModel[];
+}
+
+/**
+ * Only for the secrets settings: for each declared secret, the agents and the profiles that read it.
+ */
+export type ConfigPartResponseModelSecretUsage = {[key: string]: SecretUsageModel} | null;
+
 export type EncryptionSource = typeof EncryptionSource[keyof typeof EncryptionSource];
 
 
@@ -1659,6 +1678,8 @@ export interface ConfigPartResponseModel {
   configVersion: number;
   lastUpdatedByName: string;
   lastUpdatedByEmail: string;
+  /** Only for the secrets settings: for each declared secret, the agents and the profiles that read it. */
+  secretUsage?: ConfigPartResponseModelSecretUsage;
 }
 
 export interface ConnectIdModel {
@@ -2010,9 +2031,8 @@ export type ExecuteAgentModelInputs = {[key: string]: JsonValue};
 
 export interface ExecuteAgentModel {
   /**
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
   convid?: string | null;
@@ -2041,9 +2061,8 @@ export interface GetAgentCostDetailReportModel {
   /** End of the window, in epoch milliseconds. */
   end: number;
   /**
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
 }
@@ -2054,9 +2073,8 @@ export interface GetAgentDetailReportModel {
   /** End of the window, in epoch milliseconds. */
   end: number;
   /**
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
 }
@@ -2067,9 +2085,8 @@ export interface GetAgentErrorDetailReportModel {
   /** End of the window, in epoch milliseconds. */
   end: number;
   /**
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
 }
@@ -2237,9 +2254,8 @@ export interface GetLicenseResponseModel {
 export interface GetPastAgentModel {
   /**
      * The agent the past version belongs to.
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
   pastVersion: number;
@@ -2248,9 +2264,8 @@ export interface GetPastAgentModel {
 export interface GetPastAgentVersionsModel {
   /**
      * The agent whose past versions are wanted.
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
 }
@@ -2643,9 +2658,8 @@ export interface ProfilesResponseModel {
 
 export interface PublishDescriptorModel {
   /**
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
   descriptor: DescriptorModel;
@@ -2672,7 +2686,6 @@ export type ValidationResultType = typeof ValidationResultType[keyof typeof Vali
 
 export const ValidationResultType = {
   error: 'error',
-  secret: 'secret',
   allowlistItem: 'allowlistItem',
   constItem: 'constItem',
 } as const;
@@ -3031,11 +3044,6 @@ export interface StreamDraftEnvelope {
   value: ValidateDraftResponseModel;
 }
 
-export const StreamEndEnvelopeValue = {
-  type: 'end',
-} as const;
-export type StreamEndEnvelope = typeof StreamEndEnvelopeValue;
-
 export const StreamNoopEnvelopeValue = {
   type: 'noop',
 } as const;
@@ -3130,9 +3138,8 @@ export interface UpdateAccountModel {
 export interface UpdateAgentBudgetModel {
   /**
      * Agent whose run limits are being changed.
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
   /**
@@ -3150,9 +3157,8 @@ export interface UpdateAgentBudgetModel {
 export interface UpdateAgentGroupsModel {
   /**
      * Agent whose groups are being changed.
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
   /**
@@ -3197,9 +3203,8 @@ export interface UpdateSystemConfigPartModel {
 export interface UpdateTagModel {
   /**
      * Agent whose tag is being changed.
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
   /**
@@ -3214,9 +3219,8 @@ export interface UpdateTagModel {
 export interface UpdateTitleModel {
   /**
      * Agent whose title is being changed.
-     * @minLength 2
      * @maxLength 32
-     * @pattern ^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9]$
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
   /**

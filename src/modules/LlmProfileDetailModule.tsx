@@ -31,7 +31,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Trash2, Info } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
 import { ConfigFields } from "@/shared/ConfigFields";
-import { useCanChangeConfig } from "@/shared/configAccess";
+import { useCanChangeProfiles } from "@/shared/configAccess";
 import { ProfileGroups } from "@/shared/ProfileGroups";
 import { ALL_GROUPS } from "@/shared/groups";
 
@@ -188,7 +188,7 @@ function makeNewProfile(): EditableProfile {
 }
 
 export default function LlmProfileDetailModule() {
-    const canChange = useCanChangeConfig();
+    const canChange = useCanChangeProfiles();
     const payload = UI.useModulePayload<{ name?: string; isNew?: boolean }>();
     const fh = useFieldHelp("LlmModel", "ApiConnectionPoolModel", "TimeoutModel");
     const ft = useFieldTitle("LlmModel");

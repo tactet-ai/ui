@@ -10,7 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Trash2 } from "lucide-react";
 import { ActionBar } from "@/shared/ActionBar";
 import { ConfigFields } from "@/shared/ConfigFields";
-import { useCanChangeConfig } from "@/shared/configAccess";
+import { useCanChangeProfiles } from "@/shared/configAccess";
 import { ProfileGroups } from "@/shared/ProfileGroups";
 import { ALL_GROUPS } from "@/shared/groups";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
@@ -131,7 +131,7 @@ function getMcpNameValidationError(name: string): string | null {
 }
 
 export default function MCPConfigDetailModule() {
-    const canChange = useCanChangeConfig();
+    const canChange = useCanChangeProfiles();
     function addServer() {
         const uiId = makeUiId("mcp");
         setServers((previous) => [

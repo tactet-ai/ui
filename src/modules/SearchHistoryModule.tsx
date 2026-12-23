@@ -9,6 +9,8 @@ import * as UI from "@/shared/uistate";
 import { preloadModule } from "@/shared/moduleRegistry";
 import { NoAgentMatch } from "@/shared/NoAgentMatch";
 import { decideSearch } from "@/shared/agentSearch";
+import { ConfirmAgentRun } from "@/shared/ConfirmAgentRun";
+import type { AgentTitleModel } from "@/orval/tactet.schemas";
 import { getUiConfig } from "@/shared/uiConfig";
 import { searchRequest } from "@/shared/searchOptions";
 import { errorText } from "@/shared/apiError";
@@ -22,6 +24,7 @@ export default function SearchHistoryModule() {
     const [query, setQuery] = useState("");
     const [noMatch, setNoMatch] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [toConfirm, setToConfirm] = useState<AgentTitleModel | null>(null);
 
     const run = (agentName: string) => {
         UI.openSubModule("SearchConversation", { request: query.trim(), agentName });
@@ -30,6 +33,7 @@ export default function SearchHistoryModule() {
     const onChange = (text: string) => {
         setQuery(text);
         setNoMatch(false);
+        setToConfirm(null);
     };
 
     const search = async () => {
@@ -43,6 +47,7 @@ export default function SearchHistoryModule() {
 
         setBusy(true);
         setNoMatch(false);
+        setToConfirm(null);
         try {
             const options = getUiConfig().search;
             const resp = await API.search(searchRequest(q, options));
@@ -51,8 +56,9 @@ export default function SearchHistoryModule() {
                 return;
             }
 
-            const outcome = decideSearch(resp.agent);
+            const outcome = decideSearch(resp.agent, options.confirmRun);
             if (outcome.kind === "run") run(outcome.agentName);
+            else if (outcome.kind === "confirm") setToConfirm(outcome.agent);
             else setNoMatch(true);
         } catch (e) {
             toast.error(errorText(e, "Could not search for a matching agent."));
@@ -106,6 +112,13 @@ export default function SearchHistoryModule() {
 
                     <div className="mx-auto w-full max-w-3xl">
                         {noMatch ? <NoAgentMatch /> : null}
+                        {toConfirm ? (
+                            <ConfirmAgentRun
+                                agent={toConfirm}
+                                onRun={() => run(toConfirm.agentName)}
+                                onCancel={() => setToConfirm(null)}
+                            />
+                        ) : null}
                     </div>
                 </CardContent>
             </Card>

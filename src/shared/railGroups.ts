@@ -45,7 +45,8 @@ export const DEV_GROUPS: RailGroup[] = [
         items: [
             { label: "Agent servers", key: "AgentServerConfig" },
             { label: "Connection pools", key: "ApiConnectionPools" },
-            { label: "Secrets & encryption", key: "SecretsEncryption" },
+            { label: "Secrets", key: "SecretsConfig" },
+            { label: "Encryption", key: "EncryptionConfig" },
             { label: "Hooks", key: "HooksConfig" },
         ],
     },

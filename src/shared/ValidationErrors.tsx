@@ -4,7 +4,6 @@ import { HoverTip } from "@/shared/HoverTip";
 import { promptErrorTarget } from "@/shared/agentPrompts";
 
 const KIND_LABEL: Record<string, string> = {
-    secret: "Secret",
     allowlistItem: "Allowlist item",
     constItem: "Const item",
 };
