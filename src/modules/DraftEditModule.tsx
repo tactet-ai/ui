@@ -1023,7 +1023,6 @@ export default function DraftEditModule() {
 
             <PublishedDialog
                 open={postPublishPrompt.open}
-                agentName={pageState.draftName || pageState.draftid}
                 isIndexed={postPublishPrompt.isIndexed}
                 onIndex={() => {
                     setPostPublishPrompt({ open: false, isIndexed: false });

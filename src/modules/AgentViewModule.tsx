@@ -18,6 +18,8 @@ import {
 import {
     BarChart3,
     CheckCircle2,
+    Eye,
+    Loader2,
     Pencil,
     Play,
     RefreshCcw,
@@ -46,6 +48,7 @@ import { PublishedConst } from "@/shared/ConstFields";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { Composer } from "@/shared/Composer";
+import { MarkdownText } from "@/shared/SafeContent";
 import { HoverTip } from "@/shared/HoverTip";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
@@ -187,8 +190,17 @@ export default function AgentViewModule() {
     );
     const indexJob = useIndexingJob(agentName);
     const indexing = indexJob !== null;
-    const [validatingDesc, setValidatingDesc] = useState(false);
+    const [descPreview, setDescPreview] = useState(false);
     const [descError, setDescError] = useState<string | null>(null);
+    const [descRefusal, setDescRefusal] = useState<string | null>(null);
+    const onPageRef = useRef(true);
+    useEffect(() => {
+        onPageRef.current = true;
+        return () => {
+            onPageRef.current = false;
+        };
+    }, []);
+
     const lastLoadedDescRef = useRef<string | null>(null);
     const [confirmDeindex, setConfirmDeindex] = useState(false);
     const lockedElsewhere = (agent?.isLocked ?? false) && !indexing;
@@ -313,7 +325,6 @@ export default function AgentViewModule() {
                     : resp,
             );
             adoptDescriptor(resp);
-            setValidatingDesc(false);
             setDescError(null);
         } catch {}
     }, [agentName, adoptDescriptor]);
@@ -398,8 +409,8 @@ export default function AgentViewModule() {
         if (!agentName || descTrimmed.length === 0 || indexJobRunning) return;
         const version = agent?.descriptorVersion ?? 0;
         const description = desc;
-        setValidatingDesc(true);
         setDescError(null);
+        setDescRefusal(null);
 
         startIndexing({ agentName, kind: "index" }, async () => {
             try {
@@ -407,21 +418,18 @@ export default function AgentViewModule() {
                     { agentName, descriptorVersion: version, descriptor: { description } },
                     { signal: AbortSignal.timeout(INDEXING_TIMEOUT_MS) },
                 );
-                setValidatingDesc(false);
                 if (resp.validationError) {
                     setDescError(resp.validationError);
                     return { ok: false, rejected: true, message: resp.validationError };
                 }
                 if (!resp.success) {
-                    return {
-                        ok: false,
-                        message: resp.error?.message || "The agent could not be indexed.",
-                    };
+                    const message = resp.error?.message || "The agent could not be indexed.";
+                    setDescRefusal(message);
+                    return { ok: false, message, quiet: onPageRef.current };
                 }
                 await Promise.all([loadDescriptor(), refreshIndexState()]);
                 return { ok: true, message: uiText("agent.indexedOk") };
             } catch (e) {
-                setValidatingDesc(false);
                 return { ok: false, message: errorText(e, "Indexing failed") };
             }
         });
@@ -867,6 +875,32 @@ export default function AgentViewModule() {
                                 }}
                             />
                         </div>
+                        <div
+                            role="group"
+                            aria-label="Description view"
+                            className="flex items-center gap-0.5"
+                        >
+                            {(["Write", "Preview"] as const).map((mode) => {
+                                const on = (mode === "Preview") === descPreview;
+                                return (
+                                    <Button
+                                        key={mode}
+                                        type="button"
+                                        variant={on ? "secondary" : "ghost"}
+                                        size="sm"
+                                        aria-pressed={on}
+                                        onClick={() => setDescPreview(mode === "Preview")}
+                                    >
+                                        {mode === "Write" ? (
+                                            <Pencil className="h-4 w-4" />
+                                        ) : (
+                                            <Eye className="h-4 w-4" />
+                                        )}
+                                        {mode}
+                                    </Button>
+                                );
+                            })}
+                        </div>
                     </div>
 
                     <Composer
@@ -876,10 +910,31 @@ export default function AgentViewModule() {
                         onChange={(e) => {
                             setDesc(e.target.value);
                             setDescError(null);
+                            setDescRefusal(null);
                         }}
                         placeholder={uiText("agent.descriptionPrompt")}
                         className="min-h-32"
                         disabled={indexJobRunning}
+                        aria-describedby={descRefusal ? "agent-description-refusal" : undefined}
+                        options={
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                                {desc.length.toLocaleString()} /{" "}
+                                {MAX_LENGTHS.AGENT_DESCRIPTION.max.toLocaleString()} characters
+                            </span>
+                        }
+                        preview={
+                            descPreview ? (
+                                <div aria-label="Description preview" role="region">
+                                    {descTrimmed ? (
+                                        <MarkdownText text={desc} />
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground">
+                                            Nothing to preview yet.
+                                        </p>
+                                    )}
+                                </div>
+                            ) : null
+                        }
                         action={
                             <>
                                 {isIndexed && (
@@ -905,21 +960,23 @@ export default function AgentViewModule() {
                                     <Button
                                         type="button"
                                         size="sm"
-                                        onClick={() => void onIndex()}
+                                        onClick={onIndex}
                                         disabled={
                                             indexJobRunning ||
                                             descTrimmed.length === 0 ||
                                             indexUpToDate
                                         }
                                     >
-                                        <TableOfContents className="h-4 w-4" />
-                                        {validatingDesc
-                                            ? "Validating…"
-                                            : indexJobRunning
-                                              ? "Indexing…"
-                                              : isIndexed
-                                                ? "Update index"
-                                                : "Add to index"}
+                                        {indexJobRunning ? (
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : (
+                                            <TableOfContents className="h-4 w-4" />
+                                        )}
+                                        {indexJobRunning
+                                            ? "Indexing…"
+                                            : isIndexed
+                                              ? "Update index"
+                                              : "Add to index"}
                                     </Button>
                                 </HoverTip>
                             </>
@@ -934,18 +991,20 @@ export default function AgentViewModule() {
                         </div>
                     )}
 
-                    {validatingDesc && (
-                        <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
-                            <span className="font-medium">Validating the description…</span> This
-                            can take up to a minute. Please stay on this page until it completes —
-                            leaving now would lose your work.
-                        </div>
+                    {descRefusal && (
+                        <p
+                            id="agent-description-refusal"
+                            role="alert"
+                            className="text-sm text-destructive"
+                        >
+                            {descRefusal}
+                        </p>
                     )}
 
                     {descError && (
                         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm">
                             <div className="font-medium text-destructive">
-                                The description was rejected by validation
+                                The description cannot be indexed
                             </div>
                             <div className="mt-1 whitespace-pre-wrap">{descError}</div>
                             <div className="mt-1 text-muted-foreground">

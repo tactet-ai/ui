@@ -243,9 +243,7 @@ export const UI_TEXT_DEFAULTS = {
     "agent.tagLocked": "The tag of a published agent can be changed on the agent's page.",
     "draft.publishedDone": "Your agent is published and live.",
     "draft.indexChoiceNotIndexed":
-        "It is not in the search index yet, so searches will not find it. To add it, write a short description of what it does. You can do this now, or later on the agent's page.",
-    "draft.indexingHere":
-        "Checking and indexing the description can take a minute or more. Stay here until it is done: if the description is refused, it comes back here to be fixed.",
+        "It is not in the search index yet, so searches will not find it. To add it, describe what it does on the agent's page.",
     "draft.indexChoiceIndexed":
         "It is already in the search index, found by its current description. If this version does something different, change the description so searches keep finding it for the right requests.",
     "draft.runCancelled": "Validation cancelled. Nothing from that run was saved.",
@@ -316,7 +314,7 @@ export const UI_TEXT_DEFAULTS = {
     "validate.queryTooShort": "Request is too short. Please type a longer request.",
     "validate.expiryDate": "Please choose a valid expiration date and time.",
 
-    "search.noMatchHint": "Try asking in different words.",
+    "search.noMatch": "No agent can handle this request.",
     "search.runCancelled": "Run cancelled. Nothing from it was saved.",
 
     "account.accountIdHelp": "An automatically assigned account ID, used for billing.",

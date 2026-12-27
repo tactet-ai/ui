@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.20.1
+ * OpenAPI spec version: 0.21.0
  */
 /**
  * Structured details about the error, when there are any.
@@ -2864,7 +2864,7 @@ export interface SearchResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** The agent that fits the request, or null when no agent fits. */
+  /** The agent most likely to fit the request. Null only when search found no candidate at all, such as when no agent has the tag. */
   agent?: AgentTitleModel | null;
 }
 
