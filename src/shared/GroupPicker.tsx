@@ -17,6 +17,7 @@ export function GroupPicker({
     options,
     allLabel,
     noneLabel,
+    note,
     loading = false,
     error,
     disabled = false,
@@ -29,6 +30,7 @@ export function GroupPicker({
     options: readonly string[];
     allLabel: string;
     noneLabel: string;
+    note?: string;
     loading?: boolean;
     error?: string | null;
     disabled?: boolean;
@@ -96,6 +98,9 @@ export function GroupPicker({
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-[min(22rem,calc(100vw-2rem))] p-0">
+                {note ? (
+                    <p className="border-b px-3 py-2 text-xs text-muted-foreground">{note}</p>
+                ) : null}
                 <label className="flex cursor-pointer items-center gap-2 border-b px-3 py-2 text-sm font-medium">
                     <Checkbox
                         checked={all}

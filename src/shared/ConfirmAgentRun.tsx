@@ -1,48 +1,26 @@
-import { type KeyboardEvent, useEffect, useRef } from "react";
-import { Play } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Zap } from "lucide-react";
 import type { AgentTitleModel } from "@/orval/tactet.schemas";
 
-export function ConfirmAgentRun({
-    agent,
-    onRun,
-    onCancel,
-}: {
-    agent: AgentTitleModel;
-    onRun: () => void;
-    onCancel: () => void;
-}) {
-    const runRef = useRef<HTMLButtonElement>(null);
-
-    useEffect(() => {
-        runRef.current?.focus();
-    }, [agent.agentName]);
-
-    const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key !== "Escape") return;
-        e.preventDefault();
-        onCancel();
-    };
-
+export function ConfirmAgentRun({ agent }: { agent: AgentTitleModel }) {
     return (
-        <div
-            role="group"
-            aria-label="Confirm the agent run"
-            onKeyDown={onKeyDown}
-            className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3"
-        >
-            <p className="min-w-0 flex-1 text-sm">
-                Run <span className="font-medium">{agent.agentTitle || agent.agentName}</span>?
+        <div role="status" aria-label="Confirm the agent run" className="grid gap-1.5 py-1">
+            <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+                <span className="font-medium">Run this agent?</span>
+                <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border bg-muted/50 px-2.5 py-0.5 text-xs font-medium">
+                    <Zap className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                        {agent.agentTitle || agent.agentName}
+                    </span>
+                </span>
             </p>
-            <div className="flex gap-2">
-                <Button type="button" size="sm" variant="outline" onClick={onCancel}>
-                    Cancel
-                </Button>
-                <Button ref={runRef} type="button" size="sm" onClick={onRun}>
-                    <Play className="h-4 w-4" aria-hidden />
-                    Run
-                </Button>
-            </div>
+            <p className="text-xs text-muted-foreground">
+                <span className="pointer-coarse:hidden">
+                    Press <b className="font-semibold">Enter</b> to run it, or type something else.
+                </span>
+                <span className="hidden pointer-coarse:inline">
+                    Tap <b className="font-semibold">Send</b> to run it, or type something else.
+                </span>
+            </p>
         </div>
     );
 }

@@ -3,6 +3,7 @@ import * as API from "@/orval/tactet";
 import { ApiError, errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
 import { POOL_NAME, matchesRule } from "@/shared/schemaRules";
+import { onUserChange } from "@/shared/userState";
 
 export const DEFAULT_POOL_NAME = "default";
 
@@ -33,17 +34,19 @@ export function invalidateApiConnectionPoolNames() {
 async function fetchNames(): Promise<string[]> {
     if (cachedNames) return cachedNames;
     if (!inflight) {
-        inflight = API.getApiConnectionPoolNames({})
+        const request = API.getApiConnectionPoolNames({})
             .then((resp) => {
                 if (!resp?.success) {
                     throw new ApiError(resp?.error?.message || "Failed to load connection pools");
                 }
-                cachedNames = resp.apiConnectionPoolNames ?? [];
-                return cachedNames;
+                const names = resp.apiConnectionPoolNames ?? [];
+                if (inflight === request) cachedNames = names;
+                return names;
             })
             .finally(() => {
-                inflight = null;
+                if (inflight === request) inflight = null;
             });
+        inflight = request;
     }
     return inflight;
 }
@@ -81,3 +84,5 @@ export function useApiConnectionPoolNames() {
 
     return { names, error };
 }
+
+onUserChange(invalidateApiConnectionPoolNames);

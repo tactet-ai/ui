@@ -72,6 +72,20 @@ export function promptMap(rows: PromptRow[]): Record<string, AgentPromptModel> {
     return Object.fromEntries(rows.map((r) => [r.name.trim(), promptModel(r)]));
 }
 
+export function withAiPrompts(
+    current: PromptRow[],
+    fromAi: Record<string, AgentPromptModel> | null | undefined,
+): { prompts: PromptRow[]; added: string[] } {
+    const taken = new Set(current.map((p) => p.name.trim()));
+    const added = promptRows(fromAi).filter((p) => !taken.has(p.name));
+    return { prompts: [...current, ...added], added: added.map((p) => p.name) };
+}
+
+export function withoutAiPrompts(current: PromptRow[], added: readonly string[]): PromptRow[] {
+    const dropped = new Set(added);
+    return current.filter((p) => !dropped.has(p.name.trim()));
+}
+
 export function samePrompts(a: PromptRow[], b: PromptRow[]): boolean {
     const canonical = (rows: PromptRow[]) =>
         JSON.stringify(

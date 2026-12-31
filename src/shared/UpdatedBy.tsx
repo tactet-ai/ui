@@ -2,7 +2,7 @@ import * as COMMON from "@/shared/commonFuncs";
 import { HoverTip } from "@/shared/HoverTip";
 import { cn } from "@/lib/utils";
 
-type VersionLike = {
+export type VersionLike = {
     lastUpdatedByName?: string | null;
     lastUpdatedByEmail?: string | null;
     configVersion?: string | number | Date | null;
@@ -24,7 +24,7 @@ export function UpdatedBy<T extends VersionLike>({ obj, className, compact = fal
 
     if (!hasName && !hasEmail && !hasVersion) return null;
 
-    const label = obj?.lastUpdatedByName ?? obj?.lastUpdatedByEmail;
+    const label = obj?.lastUpdatedByName || obj?.lastUpdatedByEmail;
 
     return (
         <div className={cn("truncate text-xs text-muted-foreground", className)}>

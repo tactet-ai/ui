@@ -20,6 +20,7 @@ import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
 import { uiText } from "@/shared/uiText";
 import { OPERATOR_ROWS, type OperatorKey, ruleOf } from "@/shared/operators";
 
@@ -45,7 +46,7 @@ function ruleForMode(mode: OperatorMode, rewrite: string): OperatorMappingAction
 export default function CompileConfigModule() {
     const canChange = useCanChangeConfig();
     const fh = useFieldHelp("CompileOptions", "OperatorMappingModel", "OperatorMappingAction");
-    const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
+    const stampSaved = useStampSaved();
     const [model, setModel] = useState<ConfigPartResponseModel | null>(null);
     const [configPart, setConfigPart] = useState<CompileOptions | null>(null);
     const [isSaving, setIsSaving] = useState(false);
@@ -68,7 +69,6 @@ export default function CompileConfigModule() {
 
                 if (!cancelled) {
                     const cp = res.configValue as CompileOptions;
-                    setRes(res);
                     setModel(res);
                     const operators = cp.operators ?? {};
                     const loadedModes = Object.fromEntries(
@@ -146,11 +146,7 @@ export default function CompileConfigModule() {
 
             toast.success(uiText("config.compileUpdated"));
 
-            setModel({
-                ...model,
-                configValue: nextConfigPart,
-                configVersion: res.configVersion,
-            });
+            setModel(stampSaved({ ...model, configValue: nextConfigPart }, res.configVersion));
 
             setConfigPart(nextConfigPart);
             markSaved({ configPart: nextConfigPart, modes });
@@ -181,7 +177,7 @@ export default function CompileConfigModule() {
         <Card className="w-full">
             <CardHeader>
                 <ModuleCardTitle title="Compile rules" />
-                <UpdatedBy obj={res} />
+                <UpdatedBy obj={model} />
             </CardHeader>
 
             <ConfigFields readOnly={!canChange}>

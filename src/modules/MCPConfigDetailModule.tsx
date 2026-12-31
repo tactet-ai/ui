@@ -14,6 +14,7 @@ import { useCanChangeProfiles } from "@/shared/configAccess";
 import { ProfileGroups } from "@/shared/ProfileGroups";
 import { ALL_GROUPS } from "@/shared/groups";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { ProfileDoc } from "@/shared/ProfileDoc";
 import { openNameSet, reopenByName, makeUiId } from "@/shared/collectionUi";
 import {
@@ -157,7 +158,7 @@ export default function MCPConfigDetailModule() {
     const ft = useFieldTitle("McpServerModel");
     const dynamic = useDynamicFields("McpServerModel");
     const [loading, setLoading] = useState(true);
-    const [, setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
     const [collectionConfigVersion, setCollectionConfigVersion] = useState<number>(0);
     const [servers, setServers] = useState<EditableServer[]>([]);
     const [openServers, setOpenServers] = useState<Record<string, boolean>>({});
@@ -283,19 +284,20 @@ export default function MCPConfigDetailModule() {
 
     async function handleConfirmDelete() {
         if (!deleteTarget) return;
-        await handleDelete(deleteTarget.index);
+        const deleted = await handleDelete(deleteTarget.index);
         setDeleteTarget(null);
+        if (!deleted) return;
         releaseGuard();
         UI.goBack("MCPConfig");
     }
 
-    async function handleDelete(index: number) {
+    async function handleDelete(index: number): Promise<boolean> {
         const server = servers[index];
-        if (!server) return;
+        if (!server) return false;
 
         if (server.isNew || !server.name.trim()) {
             removeLocalServer(index);
-            return;
+            return true;
         }
 
         try {
@@ -308,23 +310,25 @@ export default function MCPConfigDetailModule() {
 
             if (!response.success) {
                 toast.error(response.error?.message || "Failed to delete MCP server");
-                return;
+                return false;
             }
 
             toast.success("MCP server deleted");
             await loadServers(openNameSet(servers, openServers));
+            return true;
         } catch (e) {
             toast.error(errorText(e, "Failed to delete MCP server"));
+            return false;
         } finally {
             updateServerField(index, "isDeleting", false);
         }
     }
 
     useEffect(() => {
-        if (loading || !payload?.isNew) return;
+        if (loading || error || !payload?.isNew) return;
         if (servers.some((x) => x.isNew)) return;
         addServer();
-    }, [loading, payload?.isNew, servers]);
+    }, [loading, error, payload?.isNew, servers]);
 
     const index = payload?.name
         ? servers.findIndex((p) => (p.name ?? "") === payload.name)
@@ -351,24 +355,21 @@ export default function MCPConfigDetailModule() {
     const lastKeyRef = useRef("");
     if (server && key !== lastKeyRef.current) {
         lastKeyRef.current = key;
-        savedSnapshotRef.current = server.isNew ? null : snapshotOf(server);
+        savedSnapshotRef.current = snapshotOf(server);
     }
-    const dirty =
-        !!server &&
-        (savedSnapshotRef.current === null || snapshotOf(server) !== savedSnapshotRef.current);
+    const dirty = !!server && snapshotOf(server) !== savedSnapshotRef.current;
 
     const { dialog: unsavedDialog, release: releaseGuard } = useUnsavedChanges({
         what: "server",
         isDirty: () => {
             const current = collRef.current[index];
             if (!current) return false;
-            if (savedSnapshotRef.current === null) return true;
             return snapshotOf(current) !== savedSnapshotRef.current;
         },
         onSave: async () => (index >= 0 ? handleUpsert(index) : false),
     });
 
-    if (loading) {
+    if (loading || (!server && payload?.isNew && !error)) {
         return (
             <Card className="w-full shadow-sm">
                 <CardHeader>
@@ -376,6 +377,12 @@ export default function MCPConfigDetailModule() {
                 </CardHeader>
                 <CardContent className="text-sm text-muted-foreground">Loading…</CardContent>
             </Card>
+        );
+    }
+
+    if (!server && error) {
+        return (
+            <LoadFailedCard title="MCP server" message={error} onRetry={() => void loadServers()} />
         );
     }
 
@@ -527,24 +534,29 @@ export default function MCPConfigDetailModule() {
                     dirty={dirty}
                     busy={!!server.isSaving}
                     disabled={!!server.isDeleting}
+                    creating={!!server.isNew}
                     start={
-                        <>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-destructive hover:text-destructive"
-                                onClick={() => setDeleteTarget({ index, name: server.name ?? "" })}
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                Delete
-                            </Button>
-                            <span className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:basis-auto">
-                                {isUsed
-                                    ? uiText("delete.mcpInUse")
-                                    : uiText("delete.cannotBeUndone")}
-                            </span>
-                        </>
+                        server.isNew ? null : (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-destructive hover:text-destructive"
+                                    onClick={() =>
+                                        setDeleteTarget({ index, name: server.name ?? "" })
+                                    }
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                    Delete
+                                </Button>
+                                <span className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:basis-auto">
+                                    {isUsed
+                                        ? uiText("delete.mcpInUse")
+                                        : uiText("delete.cannotBeUndone")}
+                                </span>
+                            </>
+                        )
                     }
                 />
             </Card>

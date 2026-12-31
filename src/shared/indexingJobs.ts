@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { onUserChange } from "@/shared/userState";
 
 export type IndexKind = "index" | "remove";
 
@@ -22,6 +23,7 @@ export type IndexingOutcome = {
 
 let running: IndexingJob[] = [];
 let finished: IndexingOutcome[] = [];
+let generation = 0;
 const listeners = new Set<() => void>();
 
 function announce(): void {
@@ -40,6 +42,7 @@ export function startIndexing(
     if (running.some((j) => j.agentName === job.agentName)) return;
 
     const startedAt = Date.now();
+    const startedIn = generation;
     running = [...running, { ...job, startedAt }];
     announce();
 
@@ -48,8 +51,13 @@ export function startIndexing(
         try {
             result = await run();
         } catch {
-            result = { ok: false, message: "Indexing failed." };
+            result = {
+                ok: false,
+                message:
+                    job.kind === "remove" ? "Removing from the index failed." : "Indexing failed.",
+            };
         }
+        if (startedIn !== generation) return;
         running = running.filter((j) => j.startedAt !== startedAt);
         if (!result.quiet)
             finished = [...finished, { ...job, ...result, tookMs: Date.now() - startedAt }];
@@ -85,7 +93,10 @@ export function dismissOutcome(): void {
 }
 
 export function resetIndexingJobs(): void {
+    generation += 1;
     running = [];
     finished = [];
     announce();
 }
+
+onUserChange(resetIndexingJobs);

@@ -17,7 +17,7 @@ import {
 import { RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
-import type { ReportRange } from "@/shared/ReportRange";
+import { renewRange, type ReportRange } from "@/shared/ReportRange";
 import { useCachedReport, useReportRange, useReportViewState } from "@/shared/reportState";
 import { ReportRangeControl } from "@/shared/ReportRangeControl";
 import { SortHeaderButton } from "@/shared/SortHeaderButton";
@@ -62,6 +62,7 @@ export default function UserUsageReportModule() {
         data: report,
         loading,
         error,
+        stale,
         refresh,
     } = useCachedReport(
         `${VIEW_KEY}|${range.start.getTime()}|${range.end.getTime()}|${page}|${sortBy}|${sortDescending}`,
@@ -143,7 +144,10 @@ export default function UserUsageReportModule() {
                 <ModuleCardTitle title="User usage report" />
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent
+                className={`space-y-4 ${stale ? "[&>*:not(:first-child)]:opacity-50" : ""}`}
+                aria-busy={loading}
+            >
                 <div className="flex items-center gap-3">
                     <ReportRangeControl value={range} onChange={onRangeChange} />
                     <HoverTip tip="Refresh — ask the server for current data">
@@ -152,7 +156,10 @@ export default function UserUsageReportModule() {
                             variant="ghost"
                             size="icon"
                             aria-label="Refresh"
-                            onClick={refresh}
+                            onClick={() => {
+                                setRange(renewRange);
+                                refresh();
+                            }}
                             disabled={loading}
                         >
                             <RefreshCcw className="h-4 w-4" />
@@ -236,7 +243,7 @@ export default function UserUsageReportModule() {
                                             {fmtCount(u.distinctAgentsUsed)}
                                         </TableCell>
                                         <TableCell className="tabular-nums">
-                                            {fmtRate(u.successRate)}
+                                            {fmtRate(u.successRate, u.executionCount)}
                                         </TableCell>
                                         <TableCell className="tabular-nums">
                                             {fmtCount(u.failureCount)}
@@ -257,7 +264,7 @@ export default function UserUsageReportModule() {
                 <Pager
                     page={(report?.page ?? page) - 1}
                     pageCount={pageCount}
-                    total={report?.totalRows ?? 0}
+                    total={report?.totalRows}
                     totalLabel="users"
                     loading={loading}
                     onFirst={() => setPage(1)}

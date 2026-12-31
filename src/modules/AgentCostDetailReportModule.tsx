@@ -21,7 +21,12 @@ import { StatTile } from "@/shared/StatTile";
 import { HoverTip } from "@/shared/HoverTip";
 import { useCachedReport, useReportViewState } from "@/shared/reportState";
 import { ReportRangeControl } from "@/shared/ReportRangeControl";
-import { type ReportRange, type RangePreset, rangeFromPayload } from "@/shared/ReportRange";
+import {
+    type ReportRange,
+    type RangePreset,
+    rangeFromPayload,
+    renewRange,
+} from "@/shared/ReportRange";
 import { TrendChart, TrendSection } from "@/shared/TrendChart";
 import { RankBar } from "@/shared/RankBar";
 import {
@@ -63,8 +68,8 @@ const costTrendData = (trend?: CostTrendBucket[]) =>
     (trend ?? []).map((b) => ({
         bucketStart: b.bucketStart,
         cost: b.llmCost ?? 0,
-        avgCost: b.averageLlmCost ?? 0,
-        p95Cost: b.p95LlmCost ?? 0,
+        avgCost: b.averageLlmCost,
+        p95Cost: b.p95LlmCost,
     }));
 
 export default function AgentCostDetailReportModule() {
@@ -90,6 +95,7 @@ export default function AgentCostDetailReportModule() {
         data: report,
         loading,
         error,
+        stale,
         refresh,
     } = useCachedReport(
         `${viewKey}|${range.start.getTime()}|${range.end.getTime()}`,
@@ -183,6 +189,7 @@ export default function AgentCostDetailReportModule() {
                                         data={versionTrend}
                                         config={perExecConfig}
                                         series={["avgCost", "p95Cost"]}
+                                        gaps
                                         hourly={hourly}
                                         valueFormatter={fmtCost}
                                     />
@@ -207,7 +214,10 @@ export default function AgentCostDetailReportModule() {
                 <BackButton fallback="AgentCostReport" label="Back to the agent cost report" />
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent
+                className={`space-y-4 ${stale ? "[&>*:not(:first-child)]:opacity-50" : ""}`}
+                aria-busy={loading}
+            >
                 <div className="flex items-center gap-3">
                     <ReportRangeControl value={range} onChange={setRange} />
                     <HoverTip tip="Refresh — ask the server for current data">
@@ -216,7 +226,10 @@ export default function AgentCostDetailReportModule() {
                             variant="ghost"
                             size="icon"
                             aria-label="Refresh"
-                            onClick={refresh}
+                            onClick={() => {
+                                setRangeState(renewRange);
+                                refresh();
+                            }}
                             disabled={loading}
                         >
                             <RefreshCcw className="h-4 w-4" />
@@ -255,6 +268,7 @@ export default function AgentCostDetailReportModule() {
                             data={trendData}
                             config={perExecConfig}
                             series={["avgCost", "p95Cost"]}
+                            gaps
                             hourly={hourly}
                             valueFormatter={fmtCost}
                         />

@@ -56,6 +56,7 @@ export const UI_TEXT_DEFAULTS = {
     "compile.rewriteNeedsName": "Name the function each rewritten operator uses.",
     "config.encryptionUpdated":
         "Encryption configuration has been updated. New agent executions will use the updated settings.",
+    "config.loadFailed": "This page could not be loaded. Nothing has been changed.",
     "config.secretsUpdated":
         "Secrets configuration has been updated. New agent executions will use the updated settings.",
     "config.hooksUpdated":
@@ -89,6 +90,7 @@ export const UI_TEXT_DEFAULTS = {
 
     "placeholder.sharedPool": "Empty: one pool shared by every run",
     "placeholder.searchQuery": "Type a request…",
+    "placeholder.findProfile": "Find a profile by name or documentation",
     "placeholder.agentRunQuery": "Type a request",
     "placeholder.filterAgentList": "Filter by name, title or tag…",
     "placeholder.draftTitle": "Enter a title.",
@@ -226,6 +228,9 @@ export const UI_TEXT_DEFAULTS = {
     "draft.mergedValidateAgain": "Merged and saved. Validate the draft before publishing it.",
     "draft.mergeEmpty": "No merged definition came back. Reload the draft to see what it holds.",
     "draft.profileNotConfigured": "No longer configured",
+    "draft.profileNeeded": "Build with AI needs one of these. Pick one, then send again.",
+    "draft.profileNoneOfKind":
+        "This account has none of these yet. Add one under Profiles, then send again.",
     "draft.tabs.waitForAi": "Wait for the AI to finish.",
     "draft.tabs.waitForValidation": "Wait for validation to finish.",
     "draft.readyToPublish": "Validated. This draft is ready to publish.",
@@ -239,6 +244,12 @@ export const UI_TEXT_DEFAULTS = {
     "agent.removedFromIndex":
         "The agent is out of the search index. Searches will not match it until it is indexed again.",
     "agent.descriptionRejected": "Edit it above and index again.",
+    "agent.titleGuideTitle": "Writing an agent’s title",
+    "agent.titleGuide":
+        "A title has two purposes:\n\n- A client or a user can decide to run an agent on a request based on the title.\n- Search uses the title, along with the description, to match requests to your agent.\n\n### Example\n\n> Lab and imaging results lookup and delivery",
+    "agent.descriptionGuideTitle": "Writing an agent’s description",
+    "agent.descriptionGuide":
+        "Search reads the title and the description of your agent, and nothing else. It returns your agent for a request only when the description covers what the request is about **and** states the action the request asks for. When no agent’s description does both, search answers that no agent handles the request. So an agent with a vague description is not found, even when it could do the work.\n\nThese rules decide whether your agent is found.\n\n### 1. Name the subject in the words your users use\n\nSay what the agent works on: the records, documents, systems or people. Use the words a person would type in a request, not internal project names.\n\n- A wider word typically covers a narrower one. “Lab results” covers a request about an A1c result.\n- A narrower word does not cover a wider one. “A1c results” does not cover a request about lab results in general.\n- A whole typically covers its parts. “Purchase orders” covers a request about a line on a purchase order. A part does not cover the whole.\n\nSo use the widest word that is still true. Then also name the specific things that people ask for most. When two agents both cover a request, the one that names the exact thing is preferred.\n\nSynonyms and acronyms are understood both ways, so you do not need to list every variant. If an acronym is special to your company, write it out once.\n\n### 2. State every action, one by one\n\nThis is the rule that is missed most often. An action that the description does not state is not matched, however close it is to an action that the description does state.\n\n- If people can ask the agent to look something up, say so: “shows”, “lists”, “finds”, “reports”. A description that says only “routes lab results to the right clinician” is not matched for “show the last lab result for this patient”. Handling a record does not imply showing it.\n- If the agent creates, updates, cancels, approves, sends or exports something, state each one. “Manages purchase orders” states none of them.\n- Do not use one verb to stand for several. Avoid “manages”, “handles”, “supports”, “owns”, “streamlines” and “oversees”. Write what the agent does instead.\n\n### 3. Say what the agent does not do, when it could be confused with another agent\n\nIf a neighbouring agent handles something that people may expect from yours, say so in a sentence of its own that starts with “It does not”.\n\n> Shows, lists, creates and cancels purchase orders for a supplier. It does not approve purchase orders, receive goods or pay invoices.\n\n### 4. One agent, one job\n\nA request asks for one thing, and search returns one agent. An agent that does one job, described fully, is found more reliably than an agent that does many unrelated jobs described in one line. If an agent really does several jobs, state each subject and each action.\n\n### Example\n\n> Shows and lists lab and imaging results for a patient, including the date and the ordering clinician. Flags critical values and sends each result to the inbox of the right clinician. Notifies the patient when a result is ready. It does not order tests or interpret results.\n\nThis description is found for “show the last A1c result for this patient”, for “list this patient’s imaging results” and for “notify the patient that the X-ray result is ready”. It is not found for “order a blood test”, and that is correct.\n\n### Check list\n\n- The subject is named in the users’ words, at the widest level that is true.\n- Every action people can ask for is stated, including looking things up.\n- No verb such as “manages” or “handles” stands in for the real actions.\n- Things the agent does not do are in their own sentence, starting with “It does not”.\n- Each job the agent does has its subject and its actions stated.",
     "agent.nameLocked": "A published agent's name cannot be changed.",
     "agent.tagLocked": "The tag of a published agent can be changed on the agent's page.",
     "draft.publishedDone": "Your agent is published and live.",
@@ -334,7 +345,8 @@ export const UI_TEXT_DEFAULTS = {
     "sysVariables.request": "The request the user made.",
     "sysVariables.secret":
         "The secrets this account has configured. Where they are read from is set on the Secrets & encryption page.",
-    "sysVariables.exists": "Answers whether a variable exists, as sys.exists(scope, name).",
+    "sysVariables.exists":
+        "Answers whether a variable or a command’s result exists, as sys.exists(scope, name), for example sys.exists('result', 'api_rates').",
     "help.userRole":
         "Determines what this user can do. A plain user can only search. Developers and above can build agents and change profiles. Development leads and above can also change system settings.",
     "help.profileDocUse":
@@ -390,6 +402,8 @@ export const UI_TEXT_DEFAULTS = {
     "aiAssist.tooShort": "Say a little more about what you want.",
     "aiAssist.emptyAnswer": "Nothing came back. Try describing what you want differently.",
     "aiAssist.replaced": "The draft was replaced with the answer.",
+    "aiAssist.addedPrompt": "Added prompt:",
+    "aiAssist.addedPrompts": "Added prompts:",
 
     "run.connectionLost": "The connection to the server was lost, so this run was stopped.",
 
@@ -409,9 +423,9 @@ export const UI_TEXT_DEFAULTS = {
         "The groups whose agents may use this profile. An agent can be open only to groups that every profile it uses is open to.",
     "groups.agentHelp":
         "Who can find and run this agent. A person can when it is open to everyone or they share a group with it. Each group must be one that every profile the agent uses is open to.",
-    "groups.draftHelp":
-        "Who will be able to find and run the agent once it is published. Leave it to validation to use the groups that all the draft's profiles share.",
-    "groups.draftAuto": "Set by validation",
+    "groups.draftHelp": "Who will be able to find and run the agent once it is published.",
+    "groups.draftNone": "Groups",
+    "groups.draftUnsetNote": "If left unset, validation fills it based on the profiles used.",
     "empty.groups": "This account has no groups yet.",
     "placeholder.newGroups": "Sales, Support",
     "config.readOnly": "Only a development lead or an administrator can change this.",

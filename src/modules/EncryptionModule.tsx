@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, ChevronDown, ChevronRight, KeyRound, Webhook } from "lucide-react";
 import * as UI from "@/shared/uistate";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
 import { uiText } from "@/shared/uiText";
 import { fmtLocalShort } from "@/shared/commonFuncs";
 import { ENCRYPTION_KEY_NAME, matchesRule } from "@/shared/schemaRules";
@@ -35,6 +36,8 @@ import { ConfigFields } from "@/shared/ConfigFields";
 import { useCanChangeConfig } from "@/shared/configAccess";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
+import { errorText } from "@/shared/apiError";
 
 type EncryptionKeyRow = EncryptionKey & {
     id: string;
@@ -82,20 +85,24 @@ const formatCreatedAt = (value: number) => {
 
 export default function EncryptionModule() {
     const canChange = useCanChangeConfig();
+    const stampSaved = useStampSaved();
     const fh = useFieldHelp("EncryptionModel", "EncryptionKey");
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [version, setVersion] = useState<number | undefined>(undefined);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
 
     const [configPart, setConfigPart] = useState<EncryptionModel>({});
     const [keyRows, setKeyRows] = useState<EncryptionKeyRow[]>([]);
     const [showPreviousKeys, setShowPreviousKeys] = useState(false);
 
     const dirty =
-        JSON.stringify(configPart) !== JSON.stringify(res?.configValue) ||
-        JSON.stringify(keyRows) !==
-            JSON.stringify(keysToRows((res?.configValue as EncryptionModel | undefined)?.keys));
+        res !== null &&
+        (JSON.stringify(configPart) !== JSON.stringify(res.configValue) ||
+            JSON.stringify(keyRows) !==
+                JSON.stringify(keysToRows((res.configValue as EncryptionModel | undefined)?.keys)));
     useUnsavedWork(() => dirty);
 
     useEffect(() => {
@@ -104,11 +111,13 @@ export default function EncryptionModule() {
         (async () => {
             try {
                 const resp = await API.getSystemConfigPart({ part: "encryption" });
+                if (!isMounted) return;
                 if (!resp.success) {
-                    toast.error(resp.error?.message ?? "Failed to load encryption configuration");
+                    setLoadError(
+                        resp.error?.message ?? "The encryption configuration could not be loaded.",
+                    );
                     return;
                 }
-                if (!isMounted) return;
 
                 const loadedConfigPart = resp.configValue as EncryptionModel;
 
@@ -116,8 +125,10 @@ export default function EncryptionModule() {
                 setConfigPart(loadedConfigPart);
                 setVersion(resp.configVersion);
                 setKeyRows(keysToRows(loadedConfigPart.keys));
-            } catch {
-                toast.error("Unable to load encryption configuration");
+            } catch (e) {
+                if (isMounted) {
+                    setLoadError(errorText(e, "The encryption configuration could not be loaded."));
+                }
             } finally {
                 if (isMounted) setLoading(false);
             }
@@ -126,7 +137,7 @@ export default function EncryptionModule() {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [loadAttempt]);
 
     const onChangeEncryptionSource = (value: EncryptionSource) => {
         setConfigPart((prev) => ({
@@ -213,7 +224,7 @@ export default function EncryptionModule() {
             setConfigPart(value);
             setKeyRows(keysToRows(value.keys));
             setRes((prev) =>
-                prev ? { ...prev, configValue: value, configVersion: resp.configVersion } : prev,
+                prev ? stampSaved({ ...prev, configValue: value }, resp.configVersion) : prev,
             );
 
             toast.success(uiText("config.encryptionUpdated"));
@@ -231,6 +242,20 @@ export default function EncryptionModule() {
         onSave: loading ? undefined : update,
         what: "page",
     });
+
+    if (res === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Encryption"
+                message={loadError}
+                retrying={loading}
+                onRetry={() => {
+                    setLoading(true);
+                    setLoadAttempt((n) => n + 1);
+                }}
+            />
+        );
+    }
 
     return (
         <Card className="w-full">

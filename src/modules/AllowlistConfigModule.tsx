@@ -11,6 +11,9 @@ import { ConfigFields } from "@/shared/ConfigFields";
 import { useCanChangeConfig } from "@/shared/configAccess";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
+import { errorText } from "@/shared/apiError";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { useFieldHelp } from "@/shared/fieldHelp";
 import { uiText } from "@/shared/uiText";
@@ -25,13 +28,15 @@ const entriesOf = (text: string) =>
 
 export default function AllowlistConfigModule() {
     const canChange = useCanChangeConfig();
-    const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
+    const stampSaved = useStampSaved();
     const [model, setModel] = useState<ConfigPartResponseModel | null>(null);
     const [configPart, setConfigPart] = useState<EvalAllowlistModel | null>(null);
     const [text, setText] = useState("");
     const fh = useFieldHelp("EvalAllowlistModel");
     const [isSaving, setIsSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
 
     const dirty =
@@ -43,19 +48,17 @@ export default function AllowlistConfigModule() {
         (async () => {
             try {
                 const resp = await API.getSystemConfigPart({ part: "allowlist" });
+                if (cancelled) return;
                 if (!resp.success) {
-                    toast.error(resp.error?.message || "Failed to load allowlist config");
+                    setLoadError(resp.error?.message || "Failed to load allowlist config");
                     return;
                 }
-                if (!cancelled) {
-                    const cp = resp.configValue as EvalAllowlistModel;
-                    setRes(resp);
-                    setModel(resp);
-                    setConfigPart(cp);
-                    setText((cp.allowlist || []).join("\n"));
-                }
-            } catch {
-                toast.error("Failed to load allowlist config");
+                const cp = resp.configValue as EvalAllowlistModel;
+                setModel(resp);
+                setConfigPart(cp);
+                setText((cp.allowlist || []).join("\n"));
+            } catch (e) {
+                if (!cancelled) setLoadError(errorText(e, "Failed to load allowlist config"));
             } finally {
                 if (!cancelled) setIsLoading(false);
             }
@@ -63,7 +66,7 @@ export default function AllowlistConfigModule() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [loadAttempt]);
 
     const marks = errorsByLine(text, lineErrors);
     const hasErrors = marks.some(Boolean);
@@ -99,7 +102,7 @@ export default function AllowlistConfigModule() {
             setLineErrors({});
             toast.success(`Allowlist updated. ${uiText("config.appliesToNewRuns")}`);
 
-            setModel({ ...model, configValue: nextConfigPart, configVersion: resp.configVersion });
+            setModel(stampSaved({ ...model, configValue: nextConfigPart }, resp.configVersion));
             setConfigPart(nextConfigPart);
             setText(nextConfigPart.allowlist?.join("\n") || "");
             return true;
@@ -117,11 +120,25 @@ export default function AllowlistConfigModule() {
         what: "page",
     });
 
+    if (model === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Allowlist"
+                message={loadError}
+                retrying={isLoading}
+                onRetry={() => {
+                    setIsLoading(true);
+                    setLoadAttempt((n) => n + 1);
+                }}
+            />
+        );
+    }
+
     return (
         <Card className="w-full">
             <CardHeader>
                 <ModuleCardTitle title="Allowlist" />
-                <UpdatedBy obj={res} />
+                <UpdatedBy obj={model} />
             </CardHeader>
 
             <ConfigFields readOnly={!canChange}>

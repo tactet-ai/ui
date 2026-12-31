@@ -142,6 +142,8 @@ const CRUMBS: Record<UI.ModuleKey, string[]> = {
 
 const RECENT_PAGE_SIZE = 25;
 
+type LoadStatus = "loading" | "ready" | "failed";
+
 function useRecentConversations(enabled: boolean) {
     const [pinned, setPinned] = useState<SearchHistoryModel[]>([]);
     const [recent, setRecent] = useState<SearchHistoryModel[]>([]);
@@ -149,11 +151,21 @@ function useRecentConversations(enabled: boolean) {
     const cursorRef = useRef<string | null>(null);
     const busyRef = useRef(false);
 
+    const [pinnedStatus, setPinnedStatus] = useState<LoadStatus>("loading");
+    const [recentStatus, setRecentStatus] = useState<LoadStatus>("loading");
+
     const loadPinned = useCallback(async () => {
         try {
             const resp = await API.getPinnedConversations({});
-            if (resp.success) setPinned(resp.pinnedConversations ?? []);
-        } catch {}
+            if (resp.success) {
+                setPinned(resp.pinnedConversations ?? []);
+                setPinnedStatus("ready");
+            } else {
+                setPinnedStatus("failed");
+            }
+        } catch {
+            setPinnedStatus("failed");
+        }
     }, []);
 
     const loadPage = useCallback(async (reset: boolean) => {
@@ -170,8 +182,12 @@ function useRecentConversations(enabled: boolean) {
                 cursorRef.current = resp.nextCursor ?? null;
                 setHasMore(cursorRef.current != null);
                 setRecent((prev) => (reset ? batch : [...prev, ...batch]));
+                setRecentStatus("ready");
+            } else if (reset) {
+                setRecentStatus("failed");
             }
         } catch {
+            if (reset) setRecentStatus("failed");
         } finally {
             busyRef.current = false;
         }
@@ -239,7 +255,14 @@ function useRecentConversations(enabled: boolean) {
         }
     }, []);
 
-    return { pinned, recent, hasMore, loadMore, togglePin, rename, remove };
+    const status: LoadStatus =
+        pinnedStatus === "failed" || recentStatus === "failed"
+            ? "failed"
+            : pinnedStatus === "ready" && recentStatus === "ready"
+              ? "ready"
+              : "loading";
+
+    return { pinned, recent, status, hasMore, loadMore, togglePin, rename, remove };
 }
 
 export default function NavigationModule() {
@@ -266,6 +289,7 @@ export default function NavigationModule() {
     const {
         pinned,
         recent,
+        status: historyStatus,
         hasMore: recentHasMore,
         loadMore: loadMoreRecent,
         togglePin,
@@ -514,12 +538,22 @@ export default function NavigationModule() {
                                     {recent.map((h) => railConversationRow(h))}
                                 </>
                             )}
-                            {pinned.length === 0 && recent.length === 0 && (
-                                <p className="mt-4 px-2.5 text-[12px] leading-relaxed text-[#7d908c]">
-                                    Nothing here yet. Your searches will be listed here once you ask
-                                    something.
+                            {historyStatus === "failed" && (
+                                <p
+                                    role="status"
+                                    className="mt-4 px-2.5 text-[12px] leading-relaxed text-[#7d908c]"
+                                >
+                                    Could not load your searches.
                                 </p>
                             )}
+                            {historyStatus === "ready" &&
+                                pinned.length === 0 &&
+                                recent.length === 0 && (
+                                    <p className="mt-4 px-2.5 text-[12px] leading-relaxed text-[#7d908c]">
+                                        Nothing here yet. Your searches will be listed here once you
+                                        ask something.
+                                    </p>
+                                )}
                         </>
                     ) : (
                         <>
@@ -569,7 +603,7 @@ export default function NavigationModule() {
                                 <div>
                                     <div className={RAIL_SECTION_HEADING}>Admin</div>
                                     <div className="px-2.5 py-1.5 text-[12px] italic text-[#7d908c]">
-                                        Administrator access
+                                        Needs administrator access
                                     </div>
                                 </div>
                             )}
@@ -595,11 +629,11 @@ export default function NavigationModule() {
                             className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-[#1d3532]"
                         >
                             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#63c1b4] text-[11px] font-bold text-[#0c1a19]">
-                                {(user?.userName ?? user?.email ?? "?").slice(0, 1).toUpperCase()}
+                                {(user?.userName || user?.email || "?").slice(0, 1).toUpperCase()}
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-[13px] font-medium text-white">
-                                    {user?.userName ?? user?.email ?? "User"}
+                                    {user?.userName || user?.email || "User"}
                                 </span>
                                 <span className="block truncate text-[11px] text-[#7d908c]">
                                     {roleLabel(role)}
@@ -617,7 +651,7 @@ export default function NavigationModule() {
                             onSelect={() => openFromRail("Profile")}
                         >
                             <span className="truncate">
-                                {user?.userName ?? user?.email ?? "User"}
+                                {user?.userName || user?.email || "User"}
                             </span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />

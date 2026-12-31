@@ -1,4 +1,4 @@
-const ASK_COMMAND = /^ask(\.\d+)?$/;
+const ASK_COMMAND = /^ask(?:_[A-Za-z0-9](?:[A-Za-z0-9_]*[A-Za-z0-9])?)?$/;
 
 export function definitionHasAskCommand(definition: unknown): boolean {
     if (typeof definition === "string") {

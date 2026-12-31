@@ -23,7 +23,7 @@ export const DraftRunPanel = forwardRef<
         runTip: string;
         readyToPublish: boolean;
         onPublish: () => void;
-        agentName: string | null;
+        agentTitle: string | null;
         onOpenErrorPath: (path: string) => void;
         onOpenTracePath: (path: string) => void;
         onOpenAllowlist: () => void;
@@ -38,7 +38,7 @@ export const DraftRunPanel = forwardRef<
         runTip,
         readyToPublish,
         onPublish,
-        agentName,
+        agentTitle,
         onOpenErrorPath,
         onOpenTracePath,
         onOpenAllowlist,
@@ -110,7 +110,7 @@ export const DraftRunPanel = forwardRef<
                         <div className="p-4">
                             <AskInputsForm
                                 askInput={run.pendingAsk}
-                                agentName={agentName}
+                                agentTitle={agentTitle}
                                 disabled={run.isValidating}
                                 onSubmit={(answers) => void run.onValidate(answers)}
                             />

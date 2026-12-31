@@ -1,6 +1,13 @@
 import type * as monacoT from "monaco-editor";
+import { expressionContextAt } from "@/shared/monacoExpressions";
+import { loadEnabledSysVariables, sysVariableHelp, sysVariableNames } from "@/shared/sysVariables";
 import {
     CARET_MARK,
+    commandBase,
+    commandBlockKeys,
+    resultCommands,
+    resultErrorKey,
+    resultErrorBlock,
     commandInsertName,
     commaRepairEdit,
     fieldSuggestionsFor,
@@ -20,7 +27,7 @@ const ITEM_SELECTED_CLASS = `${ITEM_CLASS} bg-primary/15 text-primary`;
 function fieldGroupTitle(ctx: KeyContext): string {
     if (ctx.mode === SuggestMode.Command) {
         const command = ctx.path[ctx.path.length - 2];
-        const name = typeof command === "string" ? command.split(".")[0] : "";
+        const name = commandBase(command) ?? "";
         return name ? `${name} fields` : "Fields";
     }
     if (ctx.mode === SuggestMode.FuncArg) return "Argument";
@@ -56,6 +63,9 @@ export function installCommandPicker(
     let siblingKeys = new Set<string>();
     let isCommandBlock = true;
     let ctxIndent = "";
+    let expressionPrefix: string | null = null;
+
+    void loadEnabledSysVariables();
 
     const widget: monacoT.editor.IContentWidget = {
         getId: () => "tactet.commandPicker",
@@ -154,10 +164,39 @@ export function installCommandPicker(
         editor.layoutContentWidget(widget);
     }
 
+    function showExpression(model: monacoT.editor.ITextModel, pos: monacoT.Position): boolean {
+        const expression = expressionContextAt(model.getValue(), model.getOffsetAt(pos), {
+            commandListKeys: commandBlockKeys(),
+            resultCommands: resultCommands(),
+            resultErrorKey: resultErrorKey(),
+            resultErrorBlock: resultErrorBlock(),
+            sysNames: sysVariableNames(),
+            sysHelp: sysVariableHelp,
+        });
+        if (!expression) return false;
+        expressionPrefix = expression.prefix;
+        flat = expression.items.map((item) => ({ ...item, insertText: item.name }));
+        if (flat.length === 0) {
+            close();
+            return true;
+        }
+        anchor = { lineNumber: pos.lineNumber, column: pos.column - expression.prefix.length };
+        selected = 0;
+        render([{ title: expression.namespace, items: flat }]);
+        open = true;
+        domNode.style.display = "";
+        sizeListToViewport(pos);
+        editor.layoutContentWidget(widget);
+        return true;
+    }
+
     function refresh(): void {
         const model = editor.getModel();
         const pos = editor.getPosition();
         if (!model || !pos) return close();
+
+        expressionPrefix = null;
+        if (showExpression(model, pos)) return;
 
         const ctx = keyContextAt(model, pos);
         if (!ctx || !ctx.quoted) return close();
@@ -212,6 +251,23 @@ export function installCommandPicker(
         const model = editor.getModel();
         const pos = editor.getPosition();
         if (!s || !model || !pos || !anchor) return;
+
+        if (expressionPrefix !== null) {
+            editor.executeEdits("tactet.commandPicker", [
+                {
+                    range: new monaco.Range(
+                        pos.lineNumber,
+                        pos.column - expressionPrefix.length,
+                        pos.lineNumber,
+                        pos.column,
+                    ),
+                    text: s.name,
+                },
+            ]);
+            close();
+            editor.focus();
+            return;
+        }
 
         const insertName = isCommandBlock ? commandInsertName(s.name, siblingKeys) : s.name;
         const raw =

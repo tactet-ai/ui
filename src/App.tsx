@@ -133,8 +133,15 @@ function LimitedScreen({ message }: { message: string }) {
 }
 
 function Shell() {
-    const { user, sessionStatus, limitMessage, refreshProfile, retryBootstrap, setUser } =
-        useSession();
+    const {
+        user,
+        sessionStatus,
+        limitMessage,
+        refreshProfile,
+        retryBootstrap,
+        setUser,
+        serviceLevel,
+    } = useSession();
     const suspendedAccountId = useSuspendedAccount();
 
     const [welcomeOpen, setWelcomeOpen] = useState(false);
@@ -219,6 +226,7 @@ function Shell() {
                 <WelcomeDialog
                     open={welcomeOpen}
                     role={user.role}
+                    serviceLevel={serviceLevel}
                     onClose={() => {
                         markWelcomeSeen(user.email);
                         setWelcomeOpen(false);

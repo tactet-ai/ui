@@ -1,14 +1,7 @@
 import React from "react";
 import DOMPurify from "dompurify";
-import MarkdownIt from "markdown-it";
+import { renderMarkdown } from "@/shared/safeMarkdown";
 import type { ContentPartApi } from "@/orval/tactet.schemas";
-
-const md = new MarkdownIt({
-    html: true,
-    linkify: true,
-    breaks: true,
-    typographer: true,
-});
 
 type SafeContentProps = {
     part: ContentPartApi;
@@ -34,7 +27,7 @@ export const SafeContent: React.FC<SafeContentProps> = ({ part }) => {
 };
 
 export const MarkdownText: React.FC<{ text: string }> = ({ text }) => (
-    <SanitizedHtml html={md.render(text)} />
+    <SanitizedHtml html={renderMarkdown(text)} />
 );
 
 const SanitizedHtml: React.FC<{ html: string }> = ({ html }) => (

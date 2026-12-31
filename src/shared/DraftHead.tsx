@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BackButton } from "@/shared/BackButton";
 import { HoverTip } from "@/shared/HoverTip";
+import { WritingGuideButton } from "@/shared/WritingGuide";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { RunLimits } from "@/shared/RunLimits";
 import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
@@ -124,7 +125,8 @@ export function DraftHead({
                             loading={accountGroups.loading}
                             error={accountGroups.error}
                             allLabel={uiText("groups.everyone")}
-                            noneLabel={uiText("groups.draftAuto")}
+                            noneLabel={uiText("groups.draftNone")}
+                            note={uiText("groups.draftUnsetNote")}
                             max={MAX_GROUPS_PER_AGENT}
                             className="h-7 min-h-7 w-auto max-w-56 px-2 py-0 text-xs"
                         />
@@ -141,8 +143,10 @@ export function DraftHead({
                         costHelp={fh("maxCost")}
                     />
                 </div>
-                <label className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-                    <span className="shrink-0">Title</span>
+                <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                    <label htmlFor="title" className="shrink-0">
+                        Title
+                    </label>
                     <Input
                         id="title"
                         className="min-w-0 max-w-md text-foreground"
@@ -150,7 +154,8 @@ export function DraftHead({
                         onChange={(e) => onTitleChange(e.target.value)}
                         placeholder={uiText("placeholder.draftTitle")}
                     />
-                </label>
+                    <WritingGuideButton guide="title" />
+                </div>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
                 <Button variant="outline" size="sm" onClick={onSave} disabled={saveDisabled}>

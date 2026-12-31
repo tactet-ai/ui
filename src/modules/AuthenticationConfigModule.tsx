@@ -45,6 +45,7 @@ import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { ChevronRight } from "lucide-react";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
 import { offersSingleSignOn } from "@/shared/serviceLevel";
@@ -68,6 +69,7 @@ const NEW_OIDC: OidcAuthModel = {
 };
 
 export default function AuthenticationConfigModule() {
+    const stampSaved = useStampSaved();
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
 
     const [loading, setLoading] = useState(true);
@@ -218,9 +220,7 @@ export default function AuthenticationConfigModule() {
                     : model;
                 setModel(stored);
                 setRes((prev) =>
-                    prev
-                        ? { ...prev, configValue: stored, configVersion: resp.configVersion }
-                        : prev,
+                    prev ? stampSaved({ ...prev, configValue: stored }, resp.configVersion) : prev,
                 );
                 setVersion(resp.configVersion);
             }

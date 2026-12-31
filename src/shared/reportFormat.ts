@@ -15,8 +15,8 @@ export function fmtCost(v?: number): string {
     return `$${v.toFixed(digits)}`;
 }
 
-export function fmtRate(v?: number): string {
-    if (v == null || !Number.isFinite(v)) return "—";
+export function fmtRate(v?: number, runs?: number): string {
+    if (v == null || !Number.isFinite(v) || runs === 0) return "—";
     const pct = v * 100;
     return `${pct.toFixed(pct > 0 && pct < 10 ? 1 : 0)}%`;
 }
@@ -43,4 +43,42 @@ export function fmtEpoch(epochMs?: number): string {
         hour: "2-digit",
         minute: "2-digit",
     }).format(new Date(epochMs));
+}
+
+export type TrendPoint = { bucketStart: number } & Record<string, number | undefined>;
+
+export type TrendFillRange = { start: number; end: number; bucketMs: number | undefined };
+
+const MAX_FILL_BUCKETS = 400;
+
+export function fillTrend(
+    data: TrendPoint[],
+    series: string[],
+    fill: TrendFillRange | undefined,
+    gaps = false,
+): TrendPoint[] {
+    const bucketMs = fill?.bucketMs;
+    if (!fill || !bucketMs || bucketMs <= 0 || data.length === 0) return data;
+    if ((fill.end - fill.start) / bucketMs > MAX_FILL_BUCKETS) return data;
+
+    const byStart = new Map(data.map((p) => [p.bucketStart, p]));
+    const offset = ((data[0].bucketStart % bucketMs) + bucketMs) % bucketMs;
+    const first = fill.start - ((((fill.start - offset) % bucketMs) + bucketMs) % bucketMs);
+
+    const zero = gaps ? {} : Object.fromEntries(series.map((k) => [k, 0]));
+    const out: TrendPoint[] = [];
+    for (let t = first; t <= fill.end; t += bucketMs) {
+        out.push(byStart.get(t) ?? { bucketStart: t, ...zero });
+    }
+    return out;
+}
+
+export function bucketFormatter(hourly: boolean): (ts: number) => string {
+    const fmt = new Intl.DateTimeFormat(
+        undefined,
+        hourly
+            ? { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" }
+            : { month: "short", day: "2-digit", timeZone: "UTC" },
+    );
+    return (ts: number) => fmt.format(new Date(ts));
 }

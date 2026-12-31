@@ -18,7 +18,12 @@ import { RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { HoverTip } from "@/shared/HoverTip";
 import { ReportRangeControl } from "@/shared/ReportRangeControl";
-import { type ReportRange, type RangePreset, rangeFromPayload } from "@/shared/ReportRange";
+import {
+    type ReportRange,
+    type RangePreset,
+    rangeFromPayload,
+    renewRange,
+} from "@/shared/ReportRange";
 import { useCachedReport } from "@/shared/reportState";
 import {
     fmtCost,
@@ -83,6 +88,7 @@ export default function AgentDetailReportModule() {
         data: report,
         loading,
         error,
+        stale,
         refresh,
     } = useCachedReport(
         `${viewKey}|${range.start.getTime()}|${range.end.getTime()}`,
@@ -115,8 +121,8 @@ export default function AgentDetailReportModule() {
     const trendData = (report?.trend ?? []).map((b) => ({
         bucketStart: b.bucketStart,
         executions: b.executionCount ?? 0,
-        avgDuration: b.averageDuration ?? 0,
-        p95Duration: b.p95Duration ?? 0,
+        avgDuration: b.averageDuration,
+        p95Duration: b.p95Duration,
         users: b.uniqueUsers ?? 0,
     }));
 
@@ -140,7 +146,9 @@ export default function AgentDetailReportModule() {
                         {fmtCount(v.executionCount)}
                     </TableCell>
                     <TableCell className="tabular-nums">{fmtCount(v.uniqueUsers)}</TableCell>
-                    <TableCell className="tabular-nums">{fmtRate(v.successRate)}</TableCell>
+                    <TableCell className="tabular-nums">
+                        {fmtRate(v.successRate, v.executionCount)}
+                    </TableCell>
                     <TableCell className="tabular-nums">{fmtCount(v.failureCount)}</TableCell>
                     <TableCell className="tabular-nums">{fmtDuration(v.averageDuration)}</TableCell>
                     <TableCell className="tabular-nums">{fmtDuration(v.p95Duration)}</TableCell>
@@ -163,7 +171,10 @@ export default function AgentDetailReportModule() {
                 <BackButton fallback="AgentPerformanceReport" />
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent
+                className={`space-y-4 ${stale ? "[&>*:not(:first-child)]:opacity-50" : ""}`}
+                aria-busy={loading}
+            >
                 <div className="flex items-center gap-3">
                     <ReportRangeControl value={range} onChange={setRange} />
                     <HoverTip tip="Refresh — ask the server for current data">
@@ -172,7 +183,10 @@ export default function AgentDetailReportModule() {
                             variant="ghost"
                             size="icon"
                             aria-label="Refresh"
-                            onClick={refresh}
+                            onClick={() => {
+                                setRangeState(renewRange);
+                                refresh();
+                            }}
                             disabled={loading}
                         >
                             <RefreshCcw className="h-4 w-4" />
@@ -200,6 +214,7 @@ export default function AgentDetailReportModule() {
                             data={trendData}
                             config={durationConfig}
                             series={["avgDuration", "p95Duration"]}
+                            gaps
                             hourly={report?.trendInterval === "hourly"}
                             valueFormatter={fmtDuration}
                         />

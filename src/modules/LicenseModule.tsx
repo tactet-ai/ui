@@ -24,12 +24,13 @@ import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
 import { rotationRefusal, rotationSummary } from "@/shared/encryptionRotation";
 import { fmtLocalShort } from "@/shared/commonFuncs";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 
 const freezeText = () => uiText("help.freeze");
 
-function nowForDatetimeLocal(): string {
+function datetimeLocalIn(offsetMinutes: number): string {
     const d = new Date();
-    d.setMinutes(d.getMinutes() + 15);
+    d.setMinutes(d.getMinutes() + offsetMinutes);
     const pad = (n: number) => String(n).padStart(2, "0");
     const year = d.getFullYear();
     const month = pad(d.getMonth() + 1);
@@ -42,14 +43,16 @@ function nowForDatetimeLocal(): string {
 export default function LicenseModule() {
     const [model, setModel] = useState<GetLicenseResponseModel | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const loadedRef = useRef(false);
     const [reloading, setReloading] = useState(false);
 
     const [newLicensePlain, setNewLicensePlain] = useState<string | null>(null);
 
-    const [expireAtLocal, setExpireAtLocal] = useState(() => nowForDatetimeLocal());
+    const [expireAtLocal, setExpireAtLocal] = useState(() => datetimeLocalIn(24 * 60));
     const [confirmOpen, setConfirmOpen] = useState(false);
     const rotatingRef = useRef(false);
-    const minExpireAt = useMemo(() => nowForDatetimeLocal(), []);
+    const minExpireAt = useMemo(() => datetimeLocalIn(15), []);
 
     const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
 
@@ -62,16 +65,22 @@ export default function LicenseModule() {
     const [keyRotationSummary, setKeyRotationSummary] = useState<string | null>(null);
 
     const load = useCallback(async () => {
+        const failed = (message: string) => {
+            if (loadedRef.current) toast.error(message);
+            else setLoadError(message);
+        };
         setLoading(true);
         try {
             const licenseRes = await API.getLicenseInfo({});
-
-            setModel(licenseRes);
-            if (licenseRes && licenseRes.success === false) {
-                toast.error(licenseRes.error?.message ?? "Failed to load license info");
+            if (licenseRes.success === false) {
+                failed(licenseRes.error?.message ?? "Failed to load license info");
+                return;
             }
+            loadedRef.current = true;
+            setLoadError(null);
+            setModel(licenseRes);
         } catch (err) {
-            toast.error(errorText(err, "Failed to load license info"));
+            failed(errorText(err, "Failed to load license info"));
         } finally {
             setLoading(false);
         }
@@ -288,223 +297,248 @@ export default function LicenseModule() {
 
     return (
         <div className="w-full space-y-6">
-            <Card className="shadow-sm">
-                <CardHeader>
-                    <div className="text-sm font-semibold">License key rotation</div>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    {loading ? (
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            <span>Loading license information…</span>
-                        </div>
-                    ) : (
-                        <>
-                            {newLicensePlain && (
-                                <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <div>
-                                            <div className="text-xs font-semibold uppercase tracking-wide text-amber-700">
-                                                New license key
-                                            </div>
-                                            <div className="mt-1 break-all font-mono text-sm">
-                                                {newLicensePlain}
-                                            </div>
-                                        </div>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            onClick={handleCopyNewLicense}
-                                            aria-label="Copy new license key"
-                                        >
-                                            <Copy className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                    <p className="mt-2 text-xs text-amber-800">
-                                        This will be the only time this license key will be shown.
-                                        Copy it to a safe place.
-                                    </p>
-                                </div>
-                            )}
-
-                            <div className="space-y-2">
-                                <Label className="text-sm">
-                                    {model?.license && model?.oldLicense
-                                        ? "New license key"
-                                        : "Current license key"}
-                                </Label>
-                                <div className="break-all font-mono text-sm">
-                                    {currentKey ?? "—"}
-                                </div>
-                                <div className="mt-1 text-xs text-muted-foreground">
-                                    {licenseCreatedByName ? (
-                                        <>
-                                            <span>Created by </span>
-                                            <HoverTip tip={licenseCreatedByEmail ?? undefined}>
-                                                <span className="font-medium underline-offset-2 decoration-dotted hover:underline">
-                                                    {licenseCreatedByName}
-                                                </span>
-                                            </HoverTip>
-                                            {licenseCreatedAtLocal && (
-                                                <>
-                                                    <span> on </span>
-                                                    <span>{licenseCreatedAtLocal}</span>
-                                                </>
-                                            )}
-                                        </>
-                                    ) : (
-                                        <span>Created by —</span>
-                                    )}
-                                </div>
+            {loadError !== null ? (
+                <LoadFailedCard
+                    title="License key rotation"
+                    message={loadError}
+                    onRetry={() => void load()}
+                    retrying={loading}
+                />
+            ) : (
+                <Card className="shadow-sm">
+                    <CardHeader>
+                        <div className="text-sm font-semibold">License key rotation</div>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        {loading ? (
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                <span>Loading license information…</span>
                             </div>
-
-                            {oldKey && oldExpiryMs ? (
-                                <div className="space-y-3 rounded-2xl border bg-muted/30 p-4">
-                                    <div className="space-y-2">
-                                        <Label className="text-sm">Current license key</Label>
-                                        <div className="break-all font-mono text-sm">{oldKey}</div>
-                                        <div className="mt-1 text-xs text-muted-foreground">
-                                            {oldLicenseCreatedByName ? (
-                                                <>
-                                                    <span>Created by </span>
-                                                    <HoverTip
-                                                        tip={oldLicenseCreatedByEmail ?? undefined}
-                                                    >
-                                                        <span className="font-medium underline-offset-2 decoration-dotted hover:underline">
-                                                            {oldLicenseCreatedByName}
-                                                        </span>
-                                                    </HoverTip>
-                                                    {oldLicenseCreatedAtLocal && (
-                                                        <>
-                                                            <span> on </span>
-                                                            <span>{oldLicenseCreatedAtLocal}</span>
-                                                        </>
-                                                    )}
-                                                </>
-                                            ) : (
-                                                <span>Created by —</span>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-1">
-                                        <Label className="text-sm">Expires at</Label>
-                                        <div className="text-sm text-muted-foreground">
-                                            {oldExpiryLocal || "—"}
-                                        </div>
-                                    </div>
-
-                                    <p className="text-sm leading-relaxed text-muted-foreground">
-                                        Both license keys are valid until{" "}
-                                        <span>{oldExpiryLocal || "—"}</span>. You must restart your
-                                        Tactet servers with the new license key before this time.
-                                    </p>
-
-                                    <AlertDialog
-                                        open={cancelConfirmOpen}
-                                        onOpenChange={setCancelConfirmOpen}
-                                    >
-                                        <AlertDialogTrigger asChild>
+                        ) : (
+                            <>
+                                {newLicensePlain && (
+                                    <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <div>
+                                                <div className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+                                                    New license key
+                                                </div>
+                                                <div className="mt-1 break-all font-mono text-sm">
+                                                    {newLicensePlain}
+                                                </div>
+                                            </div>
                                             <Button
                                                 type="button"
                                                 variant="outline"
-                                                className="mt-2"
+                                                size="icon"
+                                                onClick={handleCopyNewLicense}
+                                                aria-label="Copy new license key"
                                             >
-                                                Cancel license rotation
+                                                <Copy className="h-4 w-4" />
                                             </Button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                                <AlertDialogTitle>
-                                                    Cancel license rotation?
-                                                </AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    This will cancel the license key rotation. The
-                                                    new license key will be removed and the current
-                                                    license key will not expire. If you already
-                                                    started servers with the new license key, they
-                                                    will stop functioning immediately. Do you want
-                                                    to continue?
-                                                </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                                <AlertDialogCancel>No</AlertDialogCancel>
-                                                <AlertDialogAction onClick={onConfirmCancelRotate}>
-                                                    Yes, cancel rotation
-                                                </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
-                                </div>
-                            ) : (
-                                <div className="space-y-4 rounded-2xl border bg-muted/30 p-4">
-                                    <div>
-                                        <div className="mb-1 font-medium">Rotate license</div>
-                                        <p className="text-sm text-muted-foreground">
-                                            Select the date and time at which the current license
-                                            will expire. Until this time, both the current license
-                                            and the new license will be valid. You must restart all
-                                            your servers with the new license before this time.
+                                        </div>
+                                        <p className="mt-2 text-xs text-amber-800">
+                                            This will be the only time this license key will be
+                                            shown. Copy it to a safe place.
                                         </p>
                                     </div>
+                                )}
 
-                                    <Separator />
-
-                                    <div className="grid max-w-sm gap-2">
-                                        <Label htmlFor="expireAtLocal">
-                                            Expire current license key at
-                                        </Label>
-                                        <Input
-                                            id="expireAtLocal"
-                                            type="datetime-local"
-                                            value={expireAtLocal}
-                                            onChange={(e) => setExpireAtLocal(e.target.value)}
-                                            min={minExpireAt}
-                                        />
+                                <div className="space-y-2">
+                                    <Label className="text-sm">
+                                        {model?.license && model?.oldLicense
+                                            ? "New license key"
+                                            : "Current license key"}
+                                    </Label>
+                                    <div className="break-all font-mono text-sm">
+                                        {currentKey ?? "—"}
                                     </div>
-
-                                    <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-                                        <AlertDialogTrigger asChild>
-                                            <Button
-                                                className="mt-2"
-                                                disabled={!expireAtLocal || loading || reloading}
-                                                variant="outline"
-                                            >
-                                                <Key className="h-4 w-4" />
-                                                Change license key
-                                            </Button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                            <AlertDialogHeader>
-                                                <AlertDialogTitle>
-                                                    Confirm license rotation
-                                                </AlertDialogTitle>
-                                                <AlertDialogDescription>
-                                                    This will set the expiration for the current
-                                                    license to{" "}
-                                                    <strong>
-                                                        {expireAtLocal
-                                                            ? fmtLocalShort(expireAtLocal)
-                                                            : "the selected time"}
-                                                    </strong>{" "}
-                                                    (local time). Do you want to proceed?
-                                                </AlertDialogDescription>
-                                            </AlertDialogHeader>
-                                            <AlertDialogFooter>
-                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                <AlertDialogAction onClick={onConfirmRotate}>
-                                                    Confirm
-                                                </AlertDialogAction>
-                                            </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
+                                    <div className="mt-1 text-xs text-muted-foreground">
+                                        {licenseCreatedByName ? (
+                                            <>
+                                                <span>Created by </span>
+                                                <HoverTip tip={licenseCreatedByEmail ?? undefined}>
+                                                    <span className="font-medium underline-offset-2 decoration-dotted hover:underline">
+                                                        {licenseCreatedByName}
+                                                    </span>
+                                                </HoverTip>
+                                                {licenseCreatedAtLocal && (
+                                                    <>
+                                                        <span> on </span>
+                                                        <span>{licenseCreatedAtLocal}</span>
+                                                    </>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <span>Created by —</span>
+                                        )}
+                                    </div>
                                 </div>
-                            )}
-                        </>
-                    )}
-                </CardContent>
-            </Card>
+
+                                {oldKey && oldExpiryMs ? (
+                                    <div className="space-y-3 rounded-2xl border bg-muted/30 p-4">
+                                        <div className="space-y-2">
+                                            <Label className="text-sm">Current license key</Label>
+                                            <div className="break-all font-mono text-sm">
+                                                {oldKey}
+                                            </div>
+                                            <div className="mt-1 text-xs text-muted-foreground">
+                                                {oldLicenseCreatedByName ? (
+                                                    <>
+                                                        <span>Created by </span>
+                                                        <HoverTip
+                                                            tip={
+                                                                oldLicenseCreatedByEmail ??
+                                                                undefined
+                                                            }
+                                                        >
+                                                            <span className="font-medium underline-offset-2 decoration-dotted hover:underline">
+                                                                {oldLicenseCreatedByName}
+                                                            </span>
+                                                        </HoverTip>
+                                                        {oldLicenseCreatedAtLocal && (
+                                                            <>
+                                                                <span> on </span>
+                                                                <span>
+                                                                    {oldLicenseCreatedAtLocal}
+                                                                </span>
+                                                            </>
+                                                        )}
+                                                    </>
+                                                ) : (
+                                                    <span>Created by —</span>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <Label className="text-sm">Expires at</Label>
+                                            <div className="text-sm text-muted-foreground">
+                                                {oldExpiryLocal || "—"}
+                                            </div>
+                                        </div>
+
+                                        <p className="text-sm leading-relaxed text-muted-foreground">
+                                            Both license keys are valid until{" "}
+                                            <span>{oldExpiryLocal || "—"}</span>. You must restart
+                                            your Tactet servers with the new license key before this
+                                            time.
+                                        </p>
+
+                                        <AlertDialog
+                                            open={cancelConfirmOpen}
+                                            onOpenChange={setCancelConfirmOpen}
+                                        >
+                                            <AlertDialogTrigger asChild>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    className="mt-2"
+                                                >
+                                                    Cancel license rotation
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>
+                                                        Cancel license rotation?
+                                                    </AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This will cancel the license key rotation.
+                                                        The new license key will be removed and the
+                                                        current license key will not expire. If you
+                                                        already started servers with the new license
+                                                        key, they will stop functioning immediately.
+                                                        Do you want to continue?
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>No</AlertDialogCancel>
+                                                    <AlertDialogAction
+                                                        onClick={onConfirmCancelRotate}
+                                                    >
+                                                        Yes, cancel rotation
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4 rounded-2xl border bg-muted/30 p-4">
+                                        <div>
+                                            <div className="mb-1 font-medium">Rotate license</div>
+                                            <p className="text-sm text-muted-foreground">
+                                                Select the date and time at which the current
+                                                license will expire. Until this time, both the
+                                                current license and the new license will be valid.
+                                                You must restart all your servers with the new
+                                                license before this time.
+                                            </p>
+                                        </div>
+
+                                        <Separator />
+
+                                        <div className="grid max-w-sm gap-2">
+                                            <Label htmlFor="expireAtLocal">
+                                                Expire current license key at
+                                            </Label>
+                                            <Input
+                                                id="expireAtLocal"
+                                                type="datetime-local"
+                                                value={expireAtLocal}
+                                                onChange={(e) => setExpireAtLocal(e.target.value)}
+                                                min={minExpireAt}
+                                            />
+                                        </div>
+
+                                        <AlertDialog
+                                            open={confirmOpen}
+                                            onOpenChange={setConfirmOpen}
+                                        >
+                                            <AlertDialogTrigger asChild>
+                                                <Button
+                                                    className="mt-2"
+                                                    disabled={
+                                                        !expireAtLocal || loading || reloading
+                                                    }
+                                                    variant="outline"
+                                                >
+                                                    <Key className="h-4 w-4" />
+                                                    Change license key
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>
+                                                        Confirm license rotation
+                                                    </AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This will set the expiration for the current
+                                                        license to{" "}
+                                                        <strong>
+                                                            {expireAtLocal
+                                                                ? fmtLocalShort(expireAtLocal)
+                                                                : "the selected time"}
+                                                        </strong>{" "}
+                                                        (local time). Do you want to proceed?
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={onConfirmRotate}>
+                                                        Confirm
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </div>
+                                )}
+                            </>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
 
             <Card className="shadow-sm">
                 <CardHeader>

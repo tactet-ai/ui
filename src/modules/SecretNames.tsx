@@ -172,7 +172,7 @@ export function SecretNames({
                     onChange={(e) => setFilter(e.target.value)}
                     className="w-64"
                 />
-                {unusedCount > 0 ? (
+                {unusedCount > 0 || onlyUnused ? (
                     <Button
                         type="button"
                         size="sm"

@@ -77,6 +77,17 @@ function windowFor(preset: Exclude<RangePreset, "custom">): { start: Date; end: 
     }
 }
 
+export const renewRange = (range: ReportRange): ReportRange =>
+    range.preset === "custom" ? range : presetRange(range.preset);
+
+export const RANGE_STILL_CURRENT_MS = 5 * 60 * 1000;
+
+export const renewStaleRange = (range: ReportRange): ReportRange => {
+    const renewed = renewRange(range);
+    const drift = renewed.end.getTime() - new Date(range.end).getTime();
+    return drift <= RANGE_STILL_CURRENT_MS ? range : renewed;
+};
+
 export const defaultReportRange = (): ReportRange => presetRange("last3");
 
 export const clampToBounds = (d: Date): Date => {

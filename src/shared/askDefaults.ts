@@ -4,9 +4,13 @@ export function isRequired(input: AskInputModel): boolean {
     return input.required !== false;
 }
 
-export function defaultForMany(def: string | null | undefined, options: string[]): string[] {
+export function defaultForMany(
+    def: string | string[] | null | undefined,
+    options: string[],
+): string[] {
     if (!def) return [];
     const allowed = new Set(options);
+    if (Array.isArray(def)) return def.filter((s, i) => allowed.has(s) && def.indexOf(s) === i);
     const picked = def
         .split(",")
         .map((s) => s.trim())
@@ -16,9 +20,7 @@ export function defaultForMany(def: string | null | undefined, options: string[]
 }
 
 export function defaultFor(input: AskInputModel): string | string[] {
-    const options = input.options ?? [];
-    const def = input.default ?? null;
-    if (input.type === "chooseMany") return defaultForMany(def, options);
-    if (input.type === "chooseOne") return def ?? (isRequired(input) ? options[0] : "") ?? "";
+    if (input.type === "chooseMany") return defaultForMany(input.default, input.options ?? []);
+    const def = typeof input.default === "string" ? input.default : null;
     return def ?? "";
 }

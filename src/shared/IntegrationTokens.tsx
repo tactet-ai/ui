@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { localDatetime } from "@/shared/commonFuncs";
 import { errorText } from "@/shared/apiError";
-import { AlertTriangle, Check, Copy, KeyRound, Loader2, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, KeyRound, Loader2, RefreshCcw, Trash2 } from "lucide-react";
 import { uiText } from "@/shared/uiText";
 import { expiryDays } from "@/shared/tokenExpiry";
 
@@ -43,7 +43,9 @@ function TokenRow({
                 {token.createdAt ? localDatetime(token.createdAt) : "—"}
             </td>
             <td className="py-2 pr-4 text-muted-foreground">
-                {token.lastUsedAt ? localDatetime(token.lastUsedAt) : "Never used"}
+                {token.lastUsedAt && token.lastUsedAt !== token.createdAt
+                    ? localDatetime(token.lastUsedAt)
+                    : "Never used"}
             </td>
             <td className="py-2 pr-4 text-muted-foreground">
                 {token.expiresAt ? localDatetime(token.expiresAt) : "Never expires"}
@@ -82,18 +84,22 @@ export function IntegrationTokens({ maxAgeDays }: { maxAgeDays: number | null | 
     );
     const [copied, setCopied] = useState(false);
     const [revoking, setRevoking] = useState<IntegrationTokenModel | null>(null);
+    const shownRevoking = useRef(revoking);
+    if (revoking) shownRevoking.current = revoking;
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
         try {
             const resp = await API.getIntegrationTokens({});
             if (!resp.success) {
-                toast.error(resp.error?.message ?? "Failed to load your integration tokens.");
+                setLoadError(resp.error?.message ?? "Failed to load your integration tokens.");
                 return;
             }
+            setLoadError(null);
             setTokens(resp.tokens ?? []);
         } catch (e) {
-            toast.error(errorText(e, "Failed to load your integration tokens."));
+            setLoadError(errorText(e, "Failed to load your integration tokens."));
         } finally {
             setLoading(false);
         }
@@ -261,15 +267,33 @@ export function IntegrationTokens({ maxAgeDays }: { maxAgeDays: number | null | 
                 </div>
 
                 <div className="grid gap-2">
-                    <p className="text-xs text-muted-foreground">
-                        {tokens.length} of {maxTokens()} tokens used
-                    </p>
+                    {loading || loadError !== null ? null : (
+                        <p className="text-xs text-muted-foreground">
+                            {tokens.length} of {maxTokens()} tokens used
+                        </p>
+                    )}
 
                     {loading ? (
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <Loader2 className="h-4 w-4 animate-spin" />
                             <span>Loading your tokens…</span>
                         </div>
+                    ) : loadError !== null ? (
+                        <Alert variant="destructive">
+                            <AlertTitle>{loadError}</AlertTitle>
+                            <AlertDescription>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-2 gap-2"
+                                    onClick={() => void load()}
+                                >
+                                    <RefreshCcw className="h-4 w-4" />
+                                    Try again
+                                </Button>
+                            </AlertDescription>
+                        </Alert>
                     ) : tokens.length === 0 ? (
                         <p className="text-sm text-muted-foreground">{uiText("tokens.empty")}</p>
                     ) : (
@@ -303,7 +327,11 @@ export function IntegrationTokens({ maxAgeDays }: { maxAgeDays: number | null | 
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Revoke {revoking?.name ? `“${revoking.name}”` : "this token"}?
+                            Revoke{" "}
+                            {shownRevoking.current?.name
+                                ? `“${shownRevoking.current.name}”`
+                                : "this token"}
+                            ?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             That token stops working immediately. Nothing else changes — your other

@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { HoverTip } from "@/shared/HoverTip";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { ReportRangeControl } from "@/shared/ReportRangeControl";
+import { renewRange, type ReportRange } from "@/shared/ReportRange";
 import { useCachedReport, useReportRange, useReportViewState } from "@/shared/reportState";
 import { SortHeaderButton, type SortDir } from "@/shared/SortHeaderButton";
 import {
@@ -71,6 +72,7 @@ export default function AgentCostReportModule() {
         data: report,
         loading,
         error,
+        stale,
         refresh,
     } = useCachedReport(
         `${VIEW_KEY}|${range.start.getTime()}|${range.end.getTime()}`,
@@ -114,15 +116,21 @@ export default function AgentCostReportModule() {
             (report?.trend ?? []).map((b) => ({
                 bucketStart: b.bucketStart,
                 cost: b.totalLlmCost ?? 0,
-                avgCost: b.averageLlmCost ?? 0,
-                p95Cost: b.p95LlmCost ?? 0,
+                avgCost: b.averageLlmCost,
+                p95Cost: b.p95LlmCost,
             })),
         [report],
     );
 
     const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-    const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const currentPage = Math.min(Math.max(1, page), pageCount);
+    const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
     const maxCost = rows.reduce((m, r) => Math.max(m, r.totalLlmCost ?? 0), 0);
+
+    const onRangeChange = (r: ReportRange) => {
+        setPage(1);
+        setRange(r);
+    };
 
     const setSort = (key: SortKey) => {
         setPage(1);
@@ -160,16 +168,22 @@ export default function AgentCostReportModule() {
                 <ModuleCardTitle title="Agent cost report" />
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent
+                className={`space-y-4 ${stale ? "[&>*:not(:first-child)]:opacity-50" : ""}`}
+                aria-busy={loading}
+            >
                 <div className="flex items-center gap-3">
-                    <ReportRangeControl value={range} onChange={setRange} />
+                    <ReportRangeControl value={range} onChange={onRangeChange} />
                     <HoverTip tip="Refresh — ask the server for current data">
                         <Button
                             type="button"
                             variant="ghost"
                             size="icon"
                             aria-label="Refresh"
-                            onClick={refresh}
+                            onClick={() => {
+                                setRange(renewRange);
+                                refresh();
+                            }}
                             disabled={loading}
                         >
                             <RefreshCcw className="h-4 w-4" />
@@ -196,6 +210,7 @@ export default function AgentCostReportModule() {
                             data={trendData}
                             config={perExecConfig}
                             series={["avgCost", "p95Cost"]}
+                            gaps
                             hourly={report?.trendInterval === "hourly"}
                             valueFormatter={fmtCost}
                         />
@@ -263,14 +278,14 @@ export default function AgentCostReportModule() {
                 </div>
 
                 <Pager
-                    page={page - 1}
+                    page={currentPage - 1}
                     pageCount={pageCount}
                     total={rows.length}
                     totalLabel="agents"
                     loading={false}
                     onFirst={() => setPage(1)}
-                    onPrev={() => setPage((p) => Math.max(1, p - 1))}
-                    onNext={() => setPage((p) => Math.min(pageCount, p + 1))}
+                    onPrev={() => setPage(Math.max(1, currentPage - 1))}
+                    onNext={() => setPage(Math.min(pageCount, currentPage + 1))}
                     onLast={() => setPage(pageCount)}
                 />
             </CardContent>

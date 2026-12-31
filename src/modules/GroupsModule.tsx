@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as API from "@/orval/tactet";
 import type { GroupsResponseModel } from "@/orval/tactet.schemas";
 import { toast } from "sonner";
@@ -55,6 +55,8 @@ export default function GroupsModule() {
     const [renameTarget, setRenameTarget] = useState<string | null>(null);
     const [renameText, setRenameText] = useState("");
     const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+    const shownDeleteTarget = useRef(deleteTarget);
+    if (deleteTarget !== null) shownDeleteTarget.current = deleteTarget;
     const [filter, setFilter] = useState("");
     const needle = filter.trim().toLowerCase();
     const shown = useMemo(
@@ -170,7 +172,7 @@ export default function GroupsModule() {
                     </div>
                 </form>
 
-                {groups.length >= FILTER_FROM ? (
+                {groups.length >= FILTER_FROM || filter ? (
                     <div className="flex flex-wrap items-center gap-3">
                         <Input
                             value={filter}
@@ -336,7 +338,8 @@ export default function GroupsModule() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete this group?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            {deleteTarget} will be deleted. {uiText("groups.deleteNote")}
+                            {shownDeleteTarget.current} will be deleted.{" "}
+                            {uiText("groups.deleteNote")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

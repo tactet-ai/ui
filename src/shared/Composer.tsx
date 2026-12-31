@@ -6,16 +6,13 @@ export const Composer = forwardRef<
     TextareaHTMLAttributes<HTMLTextAreaElement> & {
         options?: ReactNode;
         action?: ReactNode;
-        preview?: ReactNode;
     }
->(function Composer({ options, action, preview, className, ...textarea }, ref) {
+>(function Composer({ options, action, className, ...textarea }, ref) {
     return (
         <div className="rounded-xl border bg-background shadow-xs transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
-            {preview ? <div className={cn("px-3 pt-2.5 pb-1", className)}>{preview}</div> : null}
             <textarea
                 ref={ref}
                 {...textarea}
-                hidden={Boolean(preview) || textarea.hidden}
                 className={cn(
                     "block w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60",
                     className,

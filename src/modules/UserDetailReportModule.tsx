@@ -20,7 +20,12 @@ import { toast } from "sonner";
 import { StatTile } from "@/shared/StatTile";
 import { useCachedReport } from "@/shared/reportState";
 import { ReportRangeControl } from "@/shared/ReportRangeControl";
-import { type ReportRange, type RangePreset, rangeFromPayload } from "@/shared/ReportRange";
+import {
+    type ReportRange,
+    type RangePreset,
+    rangeFromPayload,
+    renewRange,
+} from "@/shared/ReportRange";
 import {
     fmtCost,
     fmtCount,
@@ -78,6 +83,7 @@ export default function UserDetailReportModule() {
         data: report,
         loading,
         error,
+        stale,
         refresh,
     } = useCachedReport(
         `${viewKey}|${range.start.getTime()}|${range.end.getTime()}`,
@@ -138,7 +144,10 @@ export default function UserDetailReportModule() {
                 <BackButton fallback="UserUsageReport" />
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent
+                className={`space-y-4 ${stale ? "[&>*:not(:first-child)]:opacity-50" : ""}`}
+                aria-busy={loading}
+            >
                 <div className="flex items-center gap-3">
                     <ReportRangeControl value={range} onChange={setRange} />
                     <HoverTip tip="Refresh — ask the server for current data">
@@ -147,7 +156,10 @@ export default function UserDetailReportModule() {
                             variant="ghost"
                             size="icon"
                             aria-label="Refresh"
-                            onClick={refresh}
+                            onClick={() => {
+                                setRangeState(renewRange);
+                                refresh();
+                            }}
                             disabled={loading}
                         >
                             <RefreshCcw className="h-4 w-4" />
@@ -158,7 +170,10 @@ export default function UserDetailReportModule() {
 
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
                     <StatTile label="Executions" value={fmtCount(report?.executionCount)} />
-                    <StatTile label="Success rate" value={fmtRate(report?.successRate)} />
+                    <StatTile
+                        label="Success rate"
+                        value={fmtRate(report?.successRate, report?.executionCount)}
+                    />
                     <StatTile label="Agents used" value={fmtCount(report?.distinctAgentsUsed)} />
                     <StatTile label="LLM cost" value={fmtCost(report?.totalLlmCost)} />
                     <StatTile label="Avg duration" value={fmtDuration(report?.averageDuration)} />
@@ -241,7 +256,9 @@ export default function UserDetailReportModule() {
                                             colSpan={7}
                                             className="text-center py-8 text-sm opacity-70"
                                         >
-                                            {loading ? "Loading…" : uiText("report.noAgentsUsed")}
+                                            {loading
+                                                ? "Loading…"
+                                                : (error ?? uiText("report.noAgentsUsed"))}
                                         </TableCell>
                                     </TableRow>
                                 ) : (
@@ -264,7 +281,7 @@ export default function UserDetailReportModule() {
                                                 {fmtCount(a.executionCount)}
                                             </TableCell>
                                             <TableCell className="tabular-nums">
-                                                {fmtRate(a.successRate)}
+                                                {fmtRate(a.successRate, a.executionCount)}
                                             </TableCell>
                                             <TableCell className="tabular-nums">
                                                 {fmtCount(a.failureCount)}

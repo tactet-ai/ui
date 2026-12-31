@@ -6,6 +6,9 @@ import {
     type ChartConfig,
 } from "@/components/ui/chart";
 import { Line, LineChart, XAxis, YAxis } from "recharts";
+import { bucketFormatter, fillTrend, type TrendFillRange, type TrendPoint } from "./reportFormat";
+
+export type { TrendFillRange, TrendPoint };
 
 const padYDomain = ([dataMin, dataMax]: readonly [number, number]): [number, number] => {
     const span = dataMax - dataMin;
@@ -22,33 +25,6 @@ function Swatch({ cfg }: { cfg?: ChartConfig[string] }) {
             style={{ "--sw-l": light, "--sw-d": dark } as CSSProperties}
         />
     );
-}
-
-export type TrendPoint = { bucketStart: number } & Record<string, number | undefined>;
-
-export type TrendFillRange = { start: number; end: number; bucketMs: number | undefined };
-
-const MAX_FILL_BUCKETS = 400;
-
-function fillTrend(
-    data: TrendPoint[],
-    series: string[],
-    fill: TrendFillRange | undefined,
-): TrendPoint[] {
-    const bucketMs = fill?.bucketMs;
-    if (!fill || !bucketMs || bucketMs <= 0 || data.length === 0) return data;
-    if ((fill.end - fill.start) / bucketMs > MAX_FILL_BUCKETS) return data;
-
-    const byStart = new Map(data.map((p) => [p.bucketStart, p]));
-    const offset = ((data[0].bucketStart % bucketMs) + bucketMs) % bucketMs;
-    const first = fill.start - ((((fill.start - offset) % bucketMs) + bucketMs) % bucketMs);
-
-    const zero = Object.fromEntries(series.map((k) => [k, 0]));
-    const out: TrendPoint[] = [];
-    for (let t = first; t <= fill.end; t += bucketMs) {
-        out.push(byStart.get(t) ?? { bucketStart: t, ...zero });
-    }
-    return out;
 }
 
 export function TrendSection({
@@ -82,6 +58,7 @@ export function TrendChart({
     series,
     hourly,
     fillRange,
+    gaps = false,
     valueFormatter,
     className = "aspect-auto h-24 w-full",
 }: {
@@ -91,22 +68,15 @@ export function TrendChart({
     series: string[];
     hourly: boolean;
     fillRange?: TrendFillRange;
+    gaps?: boolean;
     valueFormatter?: (v: number) => string;
     className?: string;
 }) {
-    const fmtBucket = useMemo(() => {
-        const fmt = new Intl.DateTimeFormat(
-            undefined,
-            hourly
-                ? { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" }
-                : { month: "short", day: "2-digit" },
-        );
-        return (ts: number) => fmt.format(new Date(ts));
-    }, [hourly]);
+    const fmtBucket = useMemo(() => bucketFormatter(hourly), [hourly]);
 
     const filled = useMemo(
-        () => fillTrend(data, series, fillRange),
-        [data, fillRange, series.join(",")],
+        () => fillTrend(data, series, fillRange, gaps),
+        [data, fillRange, gaps, series.join(",")],
     );
 
     return (
@@ -181,9 +151,29 @@ export function TrendChart({
                             strokeWidth={2}
                             isAnimationActive={false}
                             dot={
-                                filled.length > 1
-                                    ? false
-                                    : { r: 3, strokeWidth: 0, fill: `var(--color-${key})` }
+                                filled.length <= 1
+                                    ? { r: 3, strokeWidth: 0, fill: `var(--color-${key})` }
+                                    : gaps
+                                      ? (props: { cx?: number; cy?: number; index?: number }) => {
+                                            const i = props.index ?? -1;
+                                            const at = (j: number) => filled[j]?.[key];
+                                            const alone =
+                                                at(i) != null &&
+                                                at(i - 1) == null &&
+                                                at(i + 1) == null;
+                                            return alone && props.cx != null && props.cy != null ? (
+                                                <circle
+                                                    key={`${key}-${i}`}
+                                                    cx={props.cx}
+                                                    cy={props.cy}
+                                                    r={3}
+                                                    fill={`var(--color-${key})`}
+                                                />
+                                            ) : (
+                                                <g key={`${key}-${i}`} />
+                                            );
+                                        }
+                                      : false
                             }
                             activeDot={{ r: 3 }}
                         />

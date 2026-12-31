@@ -31,9 +31,10 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import { Trash2, Loader2, RefreshCcw, SquarePen } from "lucide-react";
+import { AlertCircle, Trash2, Loader2, RefreshCcw, SquarePen } from "lucide-react";
 import { type DraftItemModel } from "@/orval/tactet.schemas";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
@@ -90,6 +91,14 @@ export default function DraftsModule() {
     }, [items, filter, sort.key, sort.sign]);
 
     const paging = useClientPaging("drafts", filtered, { pageSize: 25, hasMore, loadMore });
+
+    useEffect(() => {
+        const shown = new Set(filtered.map((d) => d.draftid));
+        setSelected((prev) => {
+            const kept = [...prev].filter((id) => shown.has(id));
+            return kept.length === prev.size ? prev : new Set(kept);
+        });
+    }, [filtered]);
 
     const onRefresh = () => {
         paging.first();
@@ -185,6 +194,15 @@ export default function DraftsModule() {
                     </Button>
                 </div>
 
+                {error && (
+                    <Alert className="border-destructive/50 bg-destructive/10">
+                        <AlertCircle className="h-4 w-4 text-destructive" />
+                        <AlertTitle className="text-destructive line-clamp-none">
+                            {error}
+                        </AlertTitle>
+                    </Alert>
+                )}
+
                 {selected.size > 0 && (
                     <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 px-3 py-2">
                         <span className="text-sm font-medium">
@@ -265,10 +283,11 @@ export default function DraftsModule() {
                                         colSpan={6}
                                         className="py-10 text-center text-muted-foreground"
                                     >
-                                        {error ??
-                                            (items.length
-                                                ? uiText("empty.filtered")
-                                                : uiText("empty.drafts"))}
+                                        {error
+                                            ? "Nothing to show."
+                                            : items.length
+                                              ? uiText("empty.filtered")
+                                              : uiText("empty.drafts")}
                                     </TableCell>
                                 </TableRow>
                             )}
@@ -306,7 +325,9 @@ export default function DraftsModule() {
                                             {item.agentTag || ""}
                                         </TableCell>
                                         <TableCell className="whitespace-nowrap text-muted-foreground">
-                                            {fmtLocalShort(item.draftUpdatedAt ?? 0)}
+                                            {item.draftUpdatedAt
+                                                ? fmtLocalShort(item.draftUpdatedAt)
+                                                : "—"}
                                         </TableCell>
                                         <TableCell className="whitespace-nowrap">
                                             {item.isNewDraft ? (

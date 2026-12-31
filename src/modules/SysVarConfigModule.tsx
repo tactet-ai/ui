@@ -21,6 +21,7 @@ import { ConfigFields } from "@/shared/ConfigFields";
 import { useCanChangeConfig } from "@/shared/configAccess";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { useFieldHelp } from "@/shared/fieldHelp";
 import { uiText } from "@/shared/uiText";
@@ -55,6 +56,7 @@ function withNames(text: string, names: SysVariables[] | null): string {
 
 export default function SysVarConfigModule() {
     const canChange = useCanChangeConfig();
+    const stampSaved = useStampSaved();
     const [loaded, setLoaded] = useState<ConfigPartResponseModel | null>(null);
     const [configPart, setConfigPart] = useState<SysVar | null>(null);
     const fh = useFieldHelp("SysVar");
@@ -122,11 +124,7 @@ export default function SysVarConfigModule() {
 
             toast.success(`System variables updated. ${uiText("config.appliesToNewRuns")}`);
 
-            setLoaded({
-                ...loaded,
-                configValue: nextConfigPart,
-                configVersion: resp.configVersion,
-            });
+            setLoaded(stampSaved({ ...loaded, configValue: nextConfigPart }, resp.configVersion));
             setConfigPart(nextConfigPart);
             return true;
         } catch {

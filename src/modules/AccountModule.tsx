@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as API from "@/orval/tactet";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { useFieldHelp } from "@/shared/fieldHelp";
 import { accountUpdatePayload, type AccountFields } from "@/shared/accountUpdate";
@@ -49,15 +50,23 @@ export default function AccountModule() {
     const [saving, setSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const loadedRef = useRef(false);
 
     const load = useCallback(async () => {
+        const failed = (message: string) => {
+            if (loadedRef.current) toast.error(message);
+            else setLoadError(message);
+        };
         setLoading(true);
         try {
             const resp = await API.getAccount();
             if (resp.success === false) {
-                toast.error(resp.error?.message ?? "Failed to load the account.");
+                failed(resp.error?.message ?? "Failed to load the account.");
                 return;
             }
+            loadedRef.current = true;
+            setLoadError(null);
             const fields: AccountFields = {
                 accountName: resp.accountName ?? "",
                 billingEmail: resp.billingEmail ?? "",
@@ -71,7 +80,7 @@ export default function AccountModule() {
             setPaidServiceAvailable(resp.paidServiceAvailable ?? false);
             setBillingStartAt(resp.billingStartAt ?? null);
         } catch (err) {
-            toast.error(errorText(err, "Failed to load the account."));
+            failed(errorText(err, "Failed to load the account."));
         } finally {
             setLoading(false);
         }
@@ -127,6 +136,17 @@ export default function AccountModule() {
         onSave: !loading ? save : undefined,
         what: "page",
     });
+
+    if (loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Account"
+                message={loadError}
+                onRetry={() => void load()}
+                retrying={loading}
+            />
+        );
+    }
 
     return (
         <Card>

@@ -1,9 +1,8 @@
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import * as API from "@/orval/tactet";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Loader2, SendHorizontal } from "lucide-react";
+import { SendButton } from "@/shared/SendButton";
 import { Composer } from "@/shared/Composer";
 import * as UI from "@/shared/uistate";
 import { preloadModule } from "@/shared/moduleRegistry";
@@ -25,9 +24,17 @@ export default function SearchHistoryModule() {
     const [noMatch, setNoMatch] = useState(false);
     const [busy, setBusy] = useState(false);
     const [toConfirm, setToConfirm] = useState<AgentTitleModel | null>(null);
+    const boxRef = useRef<HTMLTextAreaElement>(null);
+    const focusBox = useRef(false);
 
-    const run = (agentName: string) => {
-        UI.openSubModule("SearchConversation", { request: query.trim(), agentName });
+    useEffect(() => {
+        if (busy || !focusBox.current) return;
+        focusBox.current = false;
+        boxRef.current?.focus();
+    });
+
+    const run = ({ agentName, agentTitle }: AgentTitleModel) => {
+        UI.openSubModule("SearchConversation", { request: query.trim(), agentName, agentTitle });
     };
 
     const onChange = (text: string) => {
@@ -37,6 +44,7 @@ export default function SearchHistoryModule() {
     };
 
     const search = async () => {
+        if (toConfirm) return run(toConfirm);
         const q = query.trim();
         if (!q || busy) return;
 
@@ -57,9 +65,11 @@ export default function SearchHistoryModule() {
             }
 
             const outcome = decideSearch(resp.agent, options.confirmRun);
-            if (outcome.kind === "run") run(outcome.agentName);
-            else if (outcome.kind === "confirm") setToConfirm(outcome.agent);
-            else setNoMatch(true);
+            if (outcome.kind === "run") run(outcome.agent);
+            else if (outcome.kind === "confirm") {
+                setToConfirm(outcome.agent);
+                focusBox.current = true;
+            } else setNoMatch(true);
         } catch (e) {
             toast.error(errorText(e, "Could not search for a matching agent."));
         } finally {
@@ -68,6 +78,11 @@ export default function SearchHistoryModule() {
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (e.key === "Escape" && toConfirm) {
+            e.preventDefault();
+            setToConfirm(null);
+            return;
+        }
         if (e.key !== "Enter" || e.shiftKey) return;
 
         e.preventDefault();
@@ -83,6 +98,7 @@ export default function SearchHistoryModule() {
                 <CardContent className="space-y-3">
                     <div className="mx-auto w-full max-w-3xl">
                         <Composer
+                            ref={boxRef}
                             rows={2}
                             placeholder={uiText("placeholder.searchQuery")}
                             aria-label="Type a request"
@@ -93,32 +109,18 @@ export default function SearchHistoryModule() {
                             disabled={busy}
                             onFocus={() => preloadModule("SearchConversation")}
                             action={
-                                <Button
-                                    type="button"
-                                    size="sm"
+                                <SendButton
                                     onClick={() => void search()}
                                     disabled={busy || !query.trim()}
-                                >
-                                    {busy ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                                    ) : (
-                                        <SendHorizontal className="h-4 w-4" aria-hidden />
-                                    )}
-                                    Send
-                                </Button>
+                                    busy={busy}
+                                />
                             }
                         />
                     </div>
 
                     <div className="mx-auto w-full max-w-3xl">
                         {noMatch ? <NoAgentMatch /> : null}
-                        {toConfirm ? (
-                            <ConfirmAgentRun
-                                agent={toConfirm}
-                                onRun={() => run(toConfirm.agentName)}
-                                onCancel={() => setToConfirm(null)}
-                            />
-                        ) : null}
+                        {toConfirm ? <ConfirmAgentRun agent={toConfirm} /> : null}
                     </div>
                 </CardContent>
             </Card>

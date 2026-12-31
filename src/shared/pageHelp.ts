@@ -8,7 +8,7 @@ export const PAGE_HELP: Record<string, string> = {
     "agent-view":
         "Describe what this agent does in a few lines. This description is used by the search engine to match this agent against user requests.",
     "draft-edit":
-        "Edit the draft definition using JSONC format (JSON with comments). Press F1 in the editor to see all the commands available. A “ character inside an agent definition shows suggestions for that location. Drafts must pass validation before they can be published.",
+        "Edit the draft definition using JSONC format (JSON with comments). Press F1 in the editor to see all the commands available. Typing a quotation mark inside an agent definition shows suggestions for that location. Drafts must pass validation before they can be published.",
     "agent-run":
         "Run this published agent directly against a request you type, without going through search. Useful for checking how an agent answers when you already know which one should handle the request.",
 
@@ -25,8 +25,7 @@ export const PAGE_HELP: Record<string, string> = {
         "One database profile: its connection string and the pool settings used for connections to it. Agents name this profile in the 'db' command.",
     "mcp-server-detail":
         "One MCP server: where it is and how to authenticate to it. The tools it exposes become available to agents that name this server.",
-    "mcp-servers":
-        "Configure external MCP servers that agents can use. Click the info icon next to each server to see the tools that server supports.",
+    "mcp-servers": "Configure external MCP servers that agents can use.",
 
     "compile-rules":
         "Each potentially unsafe Python operator can be allowed as is, rejected, or mapped to a function you define in the allowlist. This is applied when an agent is validated or published. Changes do not affect agents already published until those are updated.",
@@ -46,14 +45,14 @@ export const PAGE_HELP: Record<string, string> = {
     encryption:
         "How sensitive values are encrypted. By default Tactet manages a key for this account; override that to use end-to-end encryption with your own keys. The last key listed is the current one; keep every key that stored data still uses. With your own keys the key itself comes from the encryptionKey hook, named on the Hooks page. New agent executions use the updated settings.",
     "agent-server-configuration":
-        "These settings determine the security and other aspects of the Tactet servers running in your organization. All of them require a server restart to take effect, except Account name and Allowed server IPs, which take effect immediately. Changing the account name also needs a page refresh.",
+        "These settings determine the security and other aspects of the Tactet servers running in your organization. Changes take effect when the agent servers are restarted.",
 
     "agent-performance-report":
         "Report of agent executions and any errors, from search and from the agents module.",
     "agent-error-report":
         "Report of agent failures and any errors, from search and from the agents module.",
     "agent-cost-report":
-        "LLM usage from agent executions, both from search and from development. The cost estimate is based on the token pricing below.",
+        "LLM usage from agent executions, both from search and from development. The cost is estimated from the token pricing set on each LLM profile.",
     "user-usage-report":
         "What each user ran over the selected period: how many executions, what they cost, and which agents they used.",
 

@@ -17,7 +17,8 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { CheckCircle2, RefreshCcw } from "lucide-react";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle, CheckCircle2, CircleDashed, RefreshCcw } from "lucide-react";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { SortHeaderButton } from "@/shared/SortHeaderButton";
 import { compareText, textMatches, useColumnSort } from "@/shared/columnSort";
@@ -135,17 +136,27 @@ export default function AgentsModule() {
                         onChange={(e) => setFilter(e.target.value)}
                         className="w-64"
                     />
-                    {unindexedCount > 0 && (
+                    {(unindexedCount > 0 || onlyUnindexed) && (
                         <Button
                             type="button"
                             size="sm"
                             variant={onlyUnindexed ? "default" : "outline"}
+                            aria-pressed={onlyUnindexed}
                             onClick={() => setOnlyUnindexed((v) => !v)}
                         >
                             {unindexedCount} not in the search index
                         </Button>
                     )}
                 </div>
+
+                {error && (
+                    <Alert className="border-destructive/50 bg-destructive/10">
+                        <AlertCircle className="h-4 w-4 text-destructive" />
+                        <AlertTitle className="text-destructive line-clamp-none">
+                            {error}
+                        </AlertTitle>
+                    </Alert>
+                )}
 
                 <div className="overflow-x-auto rounded-2xl border border-border/60">
                     <Table>
@@ -179,10 +190,11 @@ export default function AgentsModule() {
                                         colSpan={7}
                                         className="py-10 text-center text-muted-foreground"
                                     >
-                                        {error ??
-                                            (agents.length
-                                                ? uiText("empty.filtered")
-                                                : uiText("empty.agents"))}
+                                        {error
+                                            ? "Nothing to show."
+                                            : agents.length
+                                              ? uiText("empty.filtered")
+                                              : uiText("empty.agents")}
                                     </TableCell>
                                 </TableRow>
                             )}
@@ -190,7 +202,12 @@ export default function AgentsModule() {
                             {paging.rows.map((item) => (
                                 <TableRow
                                     key={item.agentName}
-                                    className="cursor-pointer hover:bg-muted/40"
+                                    data-unindexed={item.isIndexed ? undefined : ""}
+                                    className={
+                                        item.isIndexed
+                                            ? "cursor-pointer hover:bg-muted/40"
+                                            : "cursor-pointer text-muted-foreground hover:bg-muted/40"
+                                    }
                                     onClick={() => onOpen(item)}
                                 >
                                     <TableCell className="max-w-0">
@@ -232,7 +249,8 @@ export default function AgentsModule() {
                                                 Indexed
                                             </span>
                                         ) : (
-                                            <span className="text-muted-foreground">
+                                            <span className="inline-flex items-center gap-1.5 font-medium">
+                                                <CircleDashed className="h-4 w-4" aria-hidden />
                                                 Not indexed
                                             </span>
                                         )}

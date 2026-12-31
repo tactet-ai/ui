@@ -7,7 +7,7 @@ export type SearchOptions = {
 
 export const DEFAULT_SEARCH_OPTIONS: SearchOptions = {
     tag: "",
-    confirmRun: false,
+    confirmRun: true,
 };
 
 const TAG_PATTERN = /^(?:|[a-z0-9]+(?:_[a-z0-9]+)*)$/;

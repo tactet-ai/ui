@@ -38,6 +38,11 @@ import { autoSsoSuppressed, ssoOutcomeMessage, startSso } from "@/shared/ssoSign
 import { errorText } from "@/shared/apiError";
 import { Logo } from "@/shared/Logo";
 import { uiText } from "@/shared/uiText";
+import { exemptFromSessionExpiry } from "@/shared/orvalFetcher";
+
+exemptFromSessionExpiry(API.getLoginUrl());
+exemptFromSessionExpiry(API.getEmailCodeUrl());
+exemptFromSessionExpiry(API.getCreatePasswordWithEmailCodeUrl());
 
 type Props = {
     onAuthenticated?: () => void;
@@ -48,15 +53,17 @@ export default function LoginModule({ onAuthenticated, connectId }: Props) {
     const { accountName, authMethods, sessionExpired } = useSession();
     const plan = signInPlan(authMethods);
 
-    const [ssoNotice, setSsoNotice] = useState<string | null>(() => ssoOutcomeMessage());
+    const [signInError, setSignInError] = useState<string | null>(() => ssoOutcomeMessage());
+    const [tried, setTried] = useState(false);
     const [redirecting, setRedirecting] = useState(false);
 
     const beginSso = useCallback(async () => {
         setRedirecting(true);
-        setSsoNotice(null);
+        setTried(true);
+        setSignInError(null);
         const failure = await startSso({ connectId });
         if (failure) {
-            setSsoNotice(failure);
+            setSignInError(failure);
             setRedirecting(false);
         }
     }, [connectId]);
@@ -65,10 +72,10 @@ export default function LoginModule({ onAuthenticated, connectId }: Props) {
     const ssoOnly = plan.sso && !plan.password;
     useEffect(() => {
         if (autoStarted.current || !ssoOnly) return;
-        if (ssoNotice || sessionExpired || autoSsoSuppressed()) return;
+        if (signInError || sessionExpired || autoSsoSuppressed()) return;
         autoStarted.current = true;
         void beginSso();
-    }, [ssoOnly, ssoNotice, sessionExpired, beginSso]);
+    }, [ssoOnly, signInError, sessionExpired, beginSso]);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [signingIn, setSigningIn] = useState(false);
@@ -90,12 +97,14 @@ export default function LoginModule({ onAuthenticated, connectId }: Props) {
     const handleLogin = useCallback(async () => {
         if (signingIn) return;
         setSigningIn(true);
+        setTried(true);
+        setSignInError(null);
         try {
             const loginModel = { email, password };
             const loginResp: LoginResponseModel = await API.login(loginModel);
 
             if (!loginResp.success) {
-                toast.error(loginResp.error?.message || "Sign-in failed.");
+                setSignInError(loginResp.error?.message || "Sign-in failed.");
                 return;
             }
             if (loginResp.mustChangePassword) {
@@ -105,7 +114,7 @@ export default function LoginModule({ onAuthenticated, connectId }: Props) {
             }
             await finishAuth();
         } catch (e) {
-            toast.error(errorText(e, "Sign-in failed."));
+            setSignInError(errorText(e, "Sign-in failed."));
         } finally {
             setSigningIn(false);
         }
@@ -149,7 +158,11 @@ export default function LoginModule({ onAuthenticated, connectId }: Props) {
         const loginResp: LoginResponseModel = await API.login(loginModel);
 
         if (!loginResp?.success) {
-            toast.error(loginResp?.error?.message || "Automatic sign-in failed.");
+            setVerifyOpen(false);
+            setFpCode("");
+            setFpNewPassword("");
+            setEmail(fpEmail);
+            setSignInError("Your password was set. Sign in with your new password.");
             return;
         }
 
@@ -209,17 +222,17 @@ export default function LoginModule({ onAuthenticated, connectId }: Props) {
                         </p>
                     ) : (
                         <>
-                            {sessionExpired ? (
+                            {sessionExpired && !tried ? (
                                 <Alert className="mb-4 border-amber-500/50 bg-amber-500/10">
                                     <AlertCircle className="h-4 w-4" />
                                     <AlertTitle>Session expired</AlertTitle>
                                 </Alert>
                             ) : null}
-                            {ssoNotice ? (
+                            {signInError ? (
                                 <Alert variant="destructive" className="mb-4">
                                     <AlertCircle className="h-4 w-4" />
                                     <AlertTitle className="line-clamp-none font-normal">
-                                        {ssoNotice}
+                                        {signInError}
                                     </AlertTitle>
                                 </Alert>
                             ) : null}

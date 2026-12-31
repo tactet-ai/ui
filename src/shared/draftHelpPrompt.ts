@@ -1,4 +1,8 @@
-import type { ProfileInfoModel, ProfilesResponseModelProfiles } from "@/orval/tactet.schemas";
+import type {
+    ErrorResponseModel,
+    ProfileInfoModel,
+    ProfilesResponseModelProfiles,
+} from "@/orval/tactet.schemas";
 import { MAX_LENGTHS } from "@/shared/schemaRules";
 
 export const DRAFT_HELP_MIN = 8;
@@ -35,13 +39,53 @@ export function profileGroups(
         .filter((g) => g.profiles.length > 0);
 }
 
+export const PROFILE_SEARCH_FROM = 9;
+
+export const PROFILE_GROUP_PREVIEW = 5;
+
+export function profilesToShow<T extends { name: string; doc: string }>(
+    entries: readonly T[],
+    chosen: readonly string[],
+    query: string,
+    expanded: boolean,
+): { shown: T[]; hidden: number } {
+    const q = query.trim().toLowerCase();
+    const matches = q
+        ? entries.filter((e) => e.name.toLowerCase().includes(q) || e.doc.toLowerCase().includes(q))
+        : [...entries];
+    const ordered = [
+        ...matches.filter((e) => chosen.includes(e.name)),
+        ...matches.filter((e) => !chosen.includes(e.name)),
+    ];
+    if (q || expanded) return { shown: ordered, hidden: 0 };
+    const ticked = ordered.filter((e) => chosen.includes(e.name)).length;
+    const shown = ordered.slice(0, Math.max(ticked, PROFILE_GROUP_PREVIEW));
+    return { shown, hidden: ordered.length - shown.length };
+}
+
+export function chosenSummary(chosen: readonly string[]): string {
+    if (chosen.length <= 2) return chosen.join(", ");
+    return `${chosen.slice(0, 2).join(", ")} +${chosen.length - 2}`;
+}
+
+export function missingProfileKinds(error: ErrorResponseModel | null | undefined): string[] {
+    const kinds = error?.data?.["missingProfiles"];
+    return Array.isArray(kinds) ? kinds.filter((k): k is string => typeof k === "string") : [];
+}
+
+export function stillMissing(needed: readonly string[], used: UsedProfiles): string[] {
+    return needed.filter((kind) => !(used[kind]?.length ?? 0));
+}
+
 export const AI_UNDO_DEPTH = 10;
 
-export function pushAiUndo(stack: readonly string[], previous: string): string[] {
+export type AiUndoStep = { definition: string; addedPrompts: string[] };
+
+export function pushAiUndo<T>(stack: readonly T[], previous: T): T[] {
     return [...stack, previous].slice(-AI_UNDO_DEPTH);
 }
 
-export function popAiUndo(stack: readonly string[]): { previous: string | null; stack: string[] } {
+export function popAiUndo<T>(stack: readonly T[]): { previous: T | null; stack: T[] } {
     if (stack.length === 0) return { previous: null, stack: [] };
     return { previous: stack[stack.length - 1], stack: stack.slice(0, -1) };
 }

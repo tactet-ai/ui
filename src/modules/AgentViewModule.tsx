@@ -18,7 +18,6 @@ import {
 import {
     BarChart3,
     CheckCircle2,
-    Eye,
     Loader2,
     Pencil,
     Play,
@@ -48,13 +47,14 @@ import { PublishedConst } from "@/shared/ConstFields";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { Composer } from "@/shared/Composer";
-import { MarkdownText } from "@/shared/SafeContent";
+import { WritingGuideButton } from "@/shared/WritingGuide";
 import { HoverTip } from "@/shared/HoverTip";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
 import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
 import { AGENT_TAG, matchesRule } from "@/shared/schemaRules";
-import { MAX_LENGTHS } from "@/shared/schemaRules";
+import { MAX_LENGTHS, MIN_LENGTHS } from "@/shared/schemaRules";
+import { cn } from "@/lib/utils";
 import { INDEXING_TIMEOUT_MS, startIndexing, useIndexingJob } from "@/shared/indexingJobs";
 import { fmtLocalShort } from "@/shared/commonFuncs";
 import { GroupsDialog } from "@/shared/GroupsDialog";
@@ -81,6 +81,7 @@ function EditPencil({ tip, onClick }: { tip: string; onClick: () => void }) {
 
 function InlineEdit({
     value,
+    saved,
     onChange,
     onSave,
     onCancel,
@@ -90,6 +91,7 @@ function InlineEdit({
     width,
 }: {
     value: string;
+    saved: string;
     onChange: (v: string) => void;
     onSave: () => void | Promise<void>;
     onCancel: () => void;
@@ -117,7 +119,7 @@ function InlineEdit({
                 type="button"
                 size="sm"
                 className="h-7"
-                disabled={saving}
+                disabled={saving || !value.trim() || value.trim() === saved}
                 onClick={() => void onSave()}
             >
                 {saving ? "Saving…" : "Save"}
@@ -156,6 +158,7 @@ export default function AgentViewModule() {
     const [agent, setAgent] = useState<AgentResponseModel>();
     const [loadError, setLoadError] = useState<string | null>(null);
     const [displayAgent, setDisplayAgent] = useState<AgentResponseModel>();
+    const currentAgent = agent ?? displayAgent;
     const [pastVersions, setPastVersions] = useState<PastVersionModel[]>([]);
     const [loadingPastVersions, setLoadingPastVersions] = useState(false);
     const [selectedVersion, setSelectedVersion] = useState<string>(CURRENT_VERSION_VALUE);
@@ -182,15 +185,14 @@ export default function AgentViewModule() {
     useUnsavedWork(
         () =>
             desc !== (agent?.descriptor?.description ?? "") ||
-            (editingTitle && titleDraft !== (displayAgent?.agentTitle ?? "")) ||
-            (editingTag && tagDraft !== (displayAgent?.agentTag ?? "")) ||
+            (editingTitle && titleDraft !== (currentAgent?.agentTitle ?? "")) ||
+            (editingTag && tagDraft !== (currentAgent?.agentTag ?? "")) ||
             (editingLimits &&
                 (timeDraft !== String(agent?.maxTime ?? "") ||
                     costDraft !== String(agent?.maxCost ?? ""))),
     );
     const indexJob = useIndexingJob(agentName);
     const indexing = indexJob !== null;
-    const [descPreview, setDescPreview] = useState(false);
     const [descError, setDescError] = useState<string | null>(null);
     const [descRefusal, setDescRefusal] = useState<string | null>(null);
     const onPageRef = useRef(true);
@@ -280,9 +282,8 @@ export default function AgentViewModule() {
     }, [agentName, agent?.hasPastVersions]);
 
     async function handleVersionChange(value: string) {
-        setSelectedVersion(value);
-
         if (value === CURRENT_VERSION_VALUE) {
+            setSelectedVersion(value);
             setDisplayAgent(agent);
             return;
         }
@@ -302,7 +303,10 @@ export default function AgentViewModule() {
                 toast.error(resp.error?.message ?? "Failed to load the selected version");
                 return;
             }
+            setSelectedVersion(value);
             setDisplayAgent(resp);
+        } catch (e) {
+            toast.error(errorText(e, "Failed to load the selected version"));
         } finally {
             setLoadingSelectedVersion(false);
         }
@@ -400,13 +404,15 @@ export default function AgentViewModule() {
     }
 
     const descTrimmed = desc.trim();
-    const isIndexed = displayAgent?.isIndexed ?? false;
+    const descMin = MIN_LENGTHS.AGENT_DESCRIPTION.min;
+    const descTooShort = descTrimmed.length < descMin;
+    const isIndexed = currentAgent?.isIndexed ?? false;
     const indexUpToDate =
         isIndexed && descTrimmed === (agent?.descriptor?.description ?? "").trim();
     const memoryLabels = agent?.memoryLabels ?? [];
 
     const onIndex = () => {
-        if (!agentName || descTrimmed.length === 0 || indexJobRunning) return;
+        if (!agentName || descTooShort || indexJobRunning) return;
         const version = agent?.descriptorVersion ?? 0;
         const description = desc;
         setDescError(null);
@@ -628,6 +634,7 @@ export default function AgentViewModule() {
                                 {editingTitle ? (
                                     <InlineEdit
                                         value={titleDraft}
+                                        saved={currentAgent?.agentTitle ?? ""}
                                         onChange={setTitleDraft}
                                         onSave={onSaveTitle}
                                         onCancel={() => setEditingTitle(false)}
@@ -639,23 +646,25 @@ export default function AgentViewModule() {
                                 ) : (
                                     <span className="flex min-w-0 items-center gap-1">
                                         <span className="truncate">
-                                            {displayAgent.agentTitle || "—"}
+                                            {currentAgent?.agentTitle || "—"}
                                         </span>
                                         <EditPencil
                                             tip="Edit title — what users see when this agent is shown to them"
                                             onClick={() => {
-                                                setTitleDraft(displayAgent.agentTitle ?? "");
+                                                setTitleDraft(currentAgent?.agentTitle ?? "");
                                                 setEditingTitle(true);
                                             }}
                                         />
                                     </span>
                                 )}
+                                <WritingGuideButton guide="title" />
 
                                 <span className="text-muted-foreground/40">·</span>
 
                                 {editingTag ? (
                                     <InlineEdit
                                         value={tagDraft}
+                                        saved={currentAgent?.agentTag ?? ""}
                                         onChange={setTagDraft}
                                         onSave={onSaveTag}
                                         onCancel={() => setEditingTag(false)}
@@ -667,12 +676,12 @@ export default function AgentViewModule() {
                                 ) : (
                                     <span className="flex items-center gap-1">
                                         <span className="rounded-md border bg-muted/40 px-2 py-0.5">
-                                            {displayAgent.agentTag || "no tag"}
+                                            {currentAgent?.agentTag || "no tag"}
                                         </span>
                                         <EditPencil
                                             tip="Edit tag — decides which searches can find this agent"
                                             onClick={() => {
-                                                setTagDraft(displayAgent.agentTag ?? "");
+                                                setTagDraft(currentAgent?.agentTag ?? "");
                                                 setEditingTag(true);
                                             }}
                                         />
@@ -818,10 +827,10 @@ export default function AgentViewModule() {
                                 onClick={() =>
                                     UI.openSubModule("AgentRun", {
                                         agentName: displayAgent.agentName,
-                                        agentTitle: displayAgent.agentTitle,
-                                        lastUpdatedByName: displayAgent.lastUpdatedByName,
-                                        lastUpdatedByEmail: displayAgent.lastUpdatedByEmail,
-                                        agentVersion: displayAgent.agentVersion,
+                                        agentTitle: currentAgent?.agentTitle,
+                                        lastUpdatedByName: currentAgent?.lastUpdatedByName,
+                                        lastUpdatedByEmail: currentAgent?.lastUpdatedByEmail,
+                                        agentVersion: currentAgent?.agentVersion,
                                     })
                                 }
                             >
@@ -856,6 +865,7 @@ export default function AgentViewModule() {
                                         Agent description
                                     </Label>
                                 </HoverTip>
+                                <WritingGuideButton guide="description" />
                                 {isIndexed ? (
                                     <span className="inline-flex items-center gap-1 text-xs text-emerald-600">
                                         <CheckCircle2 className="h-3.5 w-3.5" />
@@ -875,32 +885,6 @@ export default function AgentViewModule() {
                                 }}
                             />
                         </div>
-                        <div
-                            role="group"
-                            aria-label="Description view"
-                            className="flex items-center gap-0.5"
-                        >
-                            {(["Write", "Preview"] as const).map((mode) => {
-                                const on = (mode === "Preview") === descPreview;
-                                return (
-                                    <Button
-                                        key={mode}
-                                        type="button"
-                                        variant={on ? "secondary" : "ghost"}
-                                        size="sm"
-                                        aria-pressed={on}
-                                        onClick={() => setDescPreview(mode === "Preview")}
-                                    >
-                                        {mode === "Write" ? (
-                                            <Pencil className="h-4 w-4" />
-                                        ) : (
-                                            <Eye className="h-4 w-4" />
-                                        )}
-                                        {mode}
-                                    </Button>
-                                );
-                            })}
-                        </div>
                     </div>
 
                     <Composer
@@ -915,25 +899,25 @@ export default function AgentViewModule() {
                         placeholder={uiText("agent.descriptionPrompt")}
                         className="min-h-32"
                         disabled={indexJobRunning}
-                        aria-describedby={descRefusal ? "agent-description-refusal" : undefined}
-                        options={
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                                {desc.length.toLocaleString()} /{" "}
-                                {MAX_LENGTHS.AGENT_DESCRIPTION.max.toLocaleString()} characters
-                            </span>
+                        aria-describedby={
+                            descRefusal
+                                ? "agent-description-count agent-description-refusal"
+                                : "agent-description-count"
                         }
-                        preview={
-                            descPreview ? (
-                                <div aria-label="Description preview" role="region">
-                                    {descTrimmed ? (
-                                        <MarkdownText text={desc} />
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">
-                                            Nothing to preview yet.
-                                        </p>
-                                    )}
-                                </div>
-                            ) : null
+                        options={
+                            <span
+                                id="agent-description-count"
+                                className={cn(
+                                    "text-xs tabular-nums",
+                                    descTooShort
+                                        ? "text-amber-700 dark:text-amber-400"
+                                        : "text-muted-foreground",
+                                )}
+                            >
+                                {descTooShort
+                                    ? `${descTrimmed.length.toLocaleString()} characters · needs at least ${descMin.toLocaleString()}`
+                                    : `${descTrimmed.length.toLocaleString()} / ${MAX_LENGTHS.AGENT_DESCRIPTION.max.toLocaleString()} characters`}
+                            </span>
                         }
                         action={
                             <>
@@ -951,9 +935,13 @@ export default function AgentViewModule() {
                                 )}
                                 <HoverTip
                                     tip={
-                                        indexUpToDate && !indexJobRunning
-                                            ? "The index already has this description. Change it to update the index."
-                                            : null
+                                        indexJobRunning
+                                            ? null
+                                            : descTooShort
+                                              ? `A description needs at least ${descMin.toLocaleString()} characters.`
+                                              : indexUpToDate
+                                                ? "The index already has this description. Change it to update the index."
+                                                : null
                                     }
                                     wrap
                                 >
@@ -961,11 +949,7 @@ export default function AgentViewModule() {
                                         type="button"
                                         size="sm"
                                         onClick={onIndex}
-                                        disabled={
-                                            indexJobRunning ||
-                                            descTrimmed.length === 0 ||
-                                            indexUpToDate
-                                        }
+                                        disabled={indexJobRunning || descTooShort || indexUpToDate}
                                     >
                                         {indexJobRunning ? (
                                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -1166,7 +1150,7 @@ export default function AgentViewModule() {
                                 size="sm"
                                 className="text-destructive hover:text-destructive"
                                 onClick={() => {
-                                    if (displayAgent.isIndexed) {
+                                    if (isIndexed) {
                                         toast.warning(uiText("agent.deindexFirst"), {
                                             duration: 8000,
                                         });

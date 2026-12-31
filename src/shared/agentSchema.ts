@@ -10,6 +10,9 @@ export type AgentSchema = {
     jsonSchema: Record<string, JsonValue>;
     commandGroups: CommandGroup[];
     starterFields: Record<string, string[]>;
+    resultCommands?: string[];
+    resultErrorKey?: string;
+    resultErrorBlock?: string;
 };
 
 function warnOnMissingTables(schema: AgentSchema, version: string): void {

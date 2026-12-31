@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as API from "@/orval/tactet";
 import type {
     ApiConnectionPoolModel,
@@ -32,6 +32,9 @@ import { useSavedBaseline } from "@/shared/savedBaseline";
 
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
+import { errorText } from "@/shared/apiError";
 import {
     ApiConnectionPoolCertificates,
     ApiConnectionPoolFields,
@@ -81,7 +84,9 @@ function uniqueName(existing: PoolForm[]): string {
 
 export default function ApiConnectionPoolsModule() {
     const canChange = useCanChangeConfig();
+    const stampSaved = useStampSaved();
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [pools, setPools] = useState<PoolForm[]>([]);
     const { dirty, markSaved } = useSavedBaseline(pools);
     const [version, setVersion] = useState<number | undefined>(undefined);
@@ -95,7 +100,9 @@ export default function ApiConnectionPoolsModule() {
             setLoading(true);
             const resp = await API.getSystemConfigPart({ part: "apiConnectionPools" });
             if (!resp.success) {
-                toast.error(resp.error?.message || "Failed to load API connection pools");
+                const message = resp.error?.message || "Failed to load API connection pools";
+                toast.error(message);
+                setLoadError(message);
                 return;
             }
             const value = resp.configValue as ApiConnectionPoolsModel;
@@ -104,13 +111,16 @@ export default function ApiConnectionPoolsModule() {
                 a === DEFAULT_POOL_NAME ? -1 : b === DEFAULT_POOL_NAME ? 1 : a.localeCompare(b),
             );
             setRes(resp);
+            setLoadError(null);
             setVersion(resp.configVersion);
             const forms = entries.map(([name, pool]) => toForm(name, pool));
             setPools(forms);
             markSaved(forms);
             setOpen({});
-        } catch {
-            toast.error("Failed to load API connection pools");
+        } catch (e) {
+            const message = errorText(e, "Failed to load API connection pools");
+            toast.error(message);
+            setLoadError(message);
         } finally {
             setLoading(false);
         }
@@ -177,6 +187,9 @@ export default function ApiConnectionPoolsModule() {
                 return false;
             }
             setVersion(resp.configVersion);
+            setRes((prev) =>
+                prev ? stampSaved({ ...prev, configValue: value }, resp.configVersion) : prev,
+            );
             markSaved(pools);
             invalidateApiConnectionPoolNames();
 
@@ -192,12 +205,25 @@ export default function ApiConnectionPoolsModule() {
 
     const disabled = loading || saving || version === undefined;
     const deleteTarget = pools.find((p) => p.id === deleteTargetId) ?? null;
+    const shownDeleteTarget = useRef(deleteTarget);
+    if (deleteTarget) shownDeleteTarget.current = deleteTarget;
 
     const { dialog: unsavedDialog } = useUnsavedChanges({
         isDirty: () => dirty,
         onSave: !(loading || version === undefined) ? onUpdate : undefined,
         what: "page",
     });
+
+    if (res === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="API connection pools"
+                message={loadError}
+                onRetry={() => void load()}
+                retrying={loading}
+            />
+        );
+    }
 
     return (
         <Card className="w-full shadow-sm">
@@ -342,7 +368,9 @@ export default function ApiConnectionPoolsModule() {
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Remove “{deleteTarget?.name}”?</AlertDialogTitle>
+                        <AlertDialogTitle>
+                            Remove “{shownDeleteTarget.current?.name}”?
+                        </AlertDialogTitle>
                         <AlertDialogDescription>
                             The pool is removed when you press Update. If any LLM profile or API
                             profile still uses it, the server refuses the change and names what is

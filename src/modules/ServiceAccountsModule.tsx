@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as API from "@/orval/tactet";
 import type { CreateServiceAccountModel, ServiceAccountItemModel } from "@/orval/tactet.schemas";
 import { UserRole } from "@/orval/tactet.schemas";
@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { HoverTip } from "@/shared/HoverTip";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
 import { SERVICE_ACCOUNT_NAME, matchesRule } from "@/shared/schemaRules";
 import { errorText } from "@/shared/apiError";
@@ -72,21 +73,33 @@ export default function ServiceAccountsModule() {
     const [copied, setCopied] = useState(false);
     const [pending, setPending] = useState<Pending | null>(null);
     const [busyEmail, setBusyEmail] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const loadedRef = useRef(false);
+    const shownPending = useRef(pending);
+    if (pending) shownPending.current = pending;
+    const shownGroupsTarget = useRef(groupsTarget);
+    if (groupsTarget) shownGroupsTarget.current = groupsTarget;
 
     const fh = useFieldHelp("CreateServiceAccountModel", "ServiceAccountItemModel");
     const ft = useFieldTitle("CreateServiceAccountModel", "ServiceAccountItemModel");
 
     const load = useCallback(async () => {
+        const failed = (message: string) => {
+            if (loadedRef.current) toast.error(message);
+            else setLoadError(message);
+        };
         setLoading(true);
         try {
             const resp = await API.getServiceAccounts({});
             if (!resp.success) {
-                toast.error(resp.error?.message ?? "Failed to load the service accounts.");
+                failed(resp.error?.message ?? "Failed to load the service accounts.");
                 return;
             }
+            loadedRef.current = true;
+            setLoadError(null);
             setAccounts(resp.serviceAccounts ?? []);
         } catch (e) {
-            toast.error(errorText(e, "Failed to load the service accounts."));
+            failed(errorText(e, "Failed to load the service accounts."));
         } finally {
             setLoading(false);
         }
@@ -241,6 +254,20 @@ export default function ServiceAccountsModule() {
         setPending(null);
         void (kind === "rotate" ? rotate(account) : remove(account));
     };
+
+    if (loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Service accounts"
+                message={loadError}
+                onRetry={() => void load()}
+                retrying={loading}
+            />
+        );
+    }
+
+    const dialogPending = shownPending.current;
+    const dialogGroupsTarget = shownGroupsTarget.current;
 
     return (
         <Card>
@@ -489,9 +516,9 @@ export default function ServiceAccountsModule() {
             <GroupsDialog
                 open={groupsTarget !== null}
                 onClose={() => setGroupsTarget(null)}
-                title={`Groups for ${groupsTarget?.userName ?? ""}`}
+                title={`Groups for ${dialogGroupsTarget?.userName ?? ""}`}
                 description={uiText("groups.memberHelp")}
-                initial={groupsTarget?.groups ?? []}
+                initial={dialogGroupsTarget?.groups ?? []}
                 account={accountGroups}
                 allLabel={uiText("groups.everyGroup")}
                 noneLabel={uiText("groups.noGroups")}
@@ -505,22 +532,24 @@ export default function ServiceAccountsModule() {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            {pending?.kind === "rotate"
-                                ? `Rotate the key for ${pending.account.userName}?`
-                                : `Delete ${pending?.account.userName}?`}
+                            {dialogPending?.kind === "rotate"
+                                ? `Rotate the key for ${dialogPending.account.userName}?`
+                                : `Delete ${dialogPending?.account.userName}?`}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            {pending?.kind === "rotate"
+                            {dialogPending?.kind === "rotate"
                                 ? uiText("serviceAccounts.rotateBody")
                                 : uiText("serviceAccounts.deleteBody")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>
-                            {pending?.kind === "rotate" ? "Keep the current key" : "Keep it"}
+                            {dialogPending?.kind === "rotate" ? "Keep the current key" : "Keep it"}
                         </AlertDialogCancel>
                         <AlertDialogAction variant="destructive" onClick={confirm}>
-                            {pending?.kind === "rotate" ? "Rotate key" : "Delete service account"}
+                            {dialogPending?.kind === "rotate"
+                                ? "Rotate key"
+                                : "Delete service account"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

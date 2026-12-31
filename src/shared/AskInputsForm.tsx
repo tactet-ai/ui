@@ -30,12 +30,12 @@ export type { AskAnswers, AskBlockAnswers, AskBlocks } from "@/shared/askBlocks"
 
 export function AskInputsForm({
     askInput,
-    agentName,
+    agentTitle,
     disabled = false,
     onSubmit,
 }: {
     askInput: AskBlocks;
-    agentName?: string | null;
+    agentTitle?: string | null;
     disabled?: boolean;
     onSubmit: (answers: AskBlockAnswers) => void;
 }) {
@@ -73,10 +73,17 @@ export function AskInputsForm({
     const several = blocks.length > 1;
 
     return (
-        <div className="rounded-xl border border-primary/40 bg-primary/5 px-3 py-3 shadow-sm">
-            {agentName ? (
+        <form
+            noValidate
+            onSubmit={(e) => {
+                e.preventDefault();
+                if (!disabled) submit();
+            }}
+            className="rounded-xl border border-primary/40 bg-primary/5 px-3 py-3 shadow-sm"
+        >
+            {agentTitle ? (
                 <div className="text-xs text-muted-foreground">
-                    Waiting on you: <span className="font-mono">{agentName}</span>
+                    Waiting on you: <span className="font-medium">{agentTitle}</span>
                 </div>
             ) : null}
 
@@ -123,12 +130,12 @@ export function AskInputsForm({
             </fieldset>
 
             <div className="mt-4 flex justify-end">
-                <Button type="button" disabled={disabled} onClick={submit}>
+                <Button type="submit" disabled={disabled}>
                     <CircleCheck className="h-4 w-4" />
                     Submit
                 </Button>
             </div>
-        </div>
+        </form>
     );
 }
 
@@ -152,7 +159,7 @@ function AskField({
     const label = input.label || input.name;
     const description = input.description ?? "";
     const options = input.options ?? [];
-    const describeAbove = input.type === "chooseOne" || input.type === "chooseMany";
+    const descriptionId = description ? `${id}-description` : undefined;
 
     return (
         <div className="space-y-2">
@@ -163,8 +170,10 @@ function AskField({
                         <span className="font-normal text-muted-foreground">(optional)</span>
                     )}
                 </Label>
-                {describeAbove && description ? (
-                    <div className="text-xs text-muted-foreground">{description}</div>
+                {description ? (
+                    <div id={descriptionId} className="text-xs text-muted-foreground">
+                        {description}
+                    </div>
                 ) : null}
             </div>
 
@@ -174,7 +183,12 @@ function AskField({
                     onValueChange={onChange}
                     disabled={disabled}
                 >
-                    <SelectTrigger id={id} className="w-full" aria-invalid={missing || undefined}>
+                    <SelectTrigger
+                        id={id}
+                        className="w-full"
+                        aria-invalid={missing || undefined}
+                        aria-describedby={descriptionId}
+                    >
                         <SelectValue placeholder="Select…" />
                     </SelectTrigger>
                     <SelectContent>
@@ -203,8 +217,8 @@ function AskField({
                     name={`agent-input-${input.name}`}
                     autoComplete="off"
                     aria-invalid={missing || undefined}
+                    aria-describedby={descriptionId}
                     value={(value as string) ?? ""}
-                    placeholder={description || undefined}
                     onChange={(e) => onChange(e.target.value)}
                 />
             ) : (
@@ -214,8 +228,8 @@ function AskField({
                     name={`agent-input-${input.name}`}
                     autoComplete={input.type === "password" ? "new-password" : "off"}
                     aria-invalid={missing || undefined}
+                    aria-describedby={descriptionId}
                     value={(value as string) ?? ""}
-                    placeholder={description || undefined}
                     onChange={(e) => onChange(e.target.value)}
                 />
             )}

@@ -13,6 +13,7 @@ import { usageLimitResetAt } from "@/shared/usageLimit";
 import { errorText } from "@/shared/apiError";
 import { finishPendingSso, suppressAutoSso } from "@/shared/ssoSignIn";
 import { applyUiConfig } from "@/shared/uiConfig";
+import { clearUserState, noteSignedIn } from "@/shared/userState";
 import type { AccountNameResponseModel, ThemeType, UserProfileModel } from "@/orval/tactet.schemas";
 
 export type SessionStatus =
@@ -129,6 +130,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
             if (resp?.success && resp.user) {
                 const nextUser: UserProfileModel = resp.user;
+                noteSignedIn(nextUser.email);
                 setUser(nextUser);
                 setSessionExpired(false);
                 setSessionStatus("authenticated");
@@ -171,6 +173,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         } catch (e) {
             return errorText(e, "Sign-out failed.");
         }
+        clearUserState();
         setUser(null);
         setSessionExpired(false);
         setLimitMessage("");

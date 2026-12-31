@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import * as UI from "@/shared/uistate";
 import { useSession } from "@/shared/useSession";
 import { canSeeDevActions } from "@/shared/railGroups";
+import { onUserChange } from "@/shared/userState";
 
 const SEARCH_MODULES = new Set<UI.ModuleKey>(["SearchHistory", "SearchConversation"]);
 
@@ -44,3 +45,5 @@ export function resetSearchWorkspace(): void {
     leftWorkspace = true;
     listeners.forEach((fn) => fn());
 }
+
+onUserChange(resetSearchWorkspace);

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.21.0
+ * OpenAPI spec version: 0.21.3
  */
 /**
  * Structured details about the error, when there are any.
@@ -170,7 +170,7 @@ export interface LlmModel {
      */
   name: string;
   /**
-     * Free-text notes about this profile. They are returned with the list of profiles and given to Draft with AI, so write what the profile is for.
+     * Free-text notes about this profile. They are returned with the list of profiles and given to Build with AI, so write what the profile is for.
      * @maxLength 500
      */
   doc?: string;
@@ -247,7 +247,7 @@ export interface ApiServerModel {
      */
   name: string;
   /**
-     * Free-text notes about this profile. They are returned with the list of profiles and given to Draft with AI, so write what the profile is for.
+     * Free-text notes about this profile. They are returned with the list of profiles and given to Build with AI, so write what the profile is for.
      * @maxLength 500
      */
   doc?: string;
@@ -290,7 +290,7 @@ export interface McpServerModel {
      */
   name: string;
   /**
-     * Free-text notes about this server. They are returned with the list of profiles and given to Draft with AI, so write what the server is for.
+     * Free-text notes about this server. They are returned with the list of profiles and given to Build with AI, so write what the server is for.
      * @maxLength 500
      */
   doc?: string;
@@ -350,7 +350,7 @@ export interface DbConnectionModel {
      */
   name: string;
   /**
-     * Free-text notes about this profile. They are returned with the list of profiles and given to Draft with AI, so write what the profile is for.
+     * Free-text notes about this profile. They are returned with the list of profiles and given to Build with AI, so write what the profile is for.
      * @maxLength 500
      */
   doc?: string;
@@ -783,6 +783,7 @@ export type ContentPartApi = TextPartApi | ImagePartApi;
 
 export interface AgentOutput {
   agentName?: string;
+  agentTitle?: string;
   parts?: ContentPartApi[];
 }
 
@@ -866,7 +867,7 @@ export interface AgentPromptModel {
   user?: PromptText | null;
   /** Who shares the prompt's history and how long it is kept. conversation and agent are kept equally long and differ in who shares the history. local lasts one run. */
   scope?: PromptScope;
-  /** What the prompt is for. Shown to Draft with AI in place of the prompt's text. */
+  /** What the prompt is for. Shown to Build with AI in place of the prompt's text. */
   doc?: string | null;
 }
 
@@ -876,10 +877,7 @@ export interface AgentPromptModel {
 export type AgentResponseModelAgentPrompts = {[key: string]: AgentPromptModel};
 
 export interface DescriptorModel {
-  /**
-     * What this agent does. This determines how well an agent matches a request made by the user. An agent cannot be published with an empty description.
-     * @maxLength 5000
-     */
+  /** What this agent does. This determines how well an agent matches a request made by the user. An agent cannot be published with an empty description. */
   description?: string;
 }
 
@@ -1181,13 +1179,10 @@ export interface ApproveConnectModel {
   approve?: boolean;
 }
 
-/**
- * The kind of input control to show.
- */
-export type AskInputModelType = typeof AskInputModelType[keyof typeof AskInputModelType];
+export type AskInputType = typeof AskInputType[keyof typeof AskInputType];
 
 
-export const AskInputModelType = {
+export const AskInputType = {
   str: 'str',
   password: 'password',
   text: 'text',
@@ -1198,17 +1193,22 @@ export const AskInputModelType = {
 export interface AskInputModel {
   /**
      * The name of the input. The user's answer is returned under this name.
-     * @maxLength 100
-     * @pattern ^(?:\s*(?:[^{\s][\s\S]*)?|[\s\S]*[^\s}]\s*)$
+     * @maxLength 50
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   name: string;
   /** The kind of input control to show. */
-  type?: AskInputModelType;
-  /** The label shown next to the input. */
-  label?: string | null;
+  type?: AskInputType;
+  /**
+     * The label shown next to the input.
+     * @minLength 1
+     * @maxLength 30
+     * @pattern ^(?:\s*(?:[^{\s][\s\S]*)?|[\s\S]*[^\s}]\s*)$
+     */
+  label: string;
   /**
      * Help text shown to the user under the input.
-     * @maxLength 100
+     * @maxLength 80
      * @pattern ^(?:\s*(?:[^{\s][\s\S]*)?|[\s\S]*[^\s}]\s*)$
      */
   description?: string;
@@ -1218,8 +1218,8 @@ export interface AskInputModel {
      * @items.pattern ^(?:\s*(?:[^{\s][\s\S]*)?|[\s\S]*[^\s}]\s*)$
      */
   options?: string[];
-  /** The value the input starts with. */
-  default?: string | null;
+  /** The value the input starts with in the form. For chooseMany it may be a list of options. */
+  default?: string | string[] | null;
   /** Whether the agent needs a value for this input. The agent asks again until every required input has one. An input that is not required may be left empty, and then holds None. */
   required?: boolean;
 }
@@ -1247,6 +1247,18 @@ export const AuditEntryType = {
   promptsUpdated: 'promptsUpdated',
   unknownPasswordReset: 'unknownPasswordReset',
   agentServer: 'agentServer',
+  usersAdded: 'usersAdded',
+  usersDeleted: 'usersDeleted',
+  userRolesUpdated: 'userRolesUpdated',
+  userGroupsUpdated: 'userGroupsUpdated',
+  serviceAccountCreated: 'serviceAccountCreated',
+  serviceAccountRoleUpdated: 'serviceAccountRoleUpdated',
+  serviceAccountKeyRotated: 'serviceAccountKeyRotated',
+  serviceAccountDeleted: 'serviceAccountDeleted',
+  groupsCreated: 'groupsCreated',
+  groupRenamed: 'groupRenamed',
+  groupDeleted: 'groupDeleted',
+  profileGroupsUpdated: 'profileGroupsUpdated',
   servers: 'servers',
   encryption: 'encryption',
   secrets: 'secrets',
@@ -1265,12 +1277,12 @@ export const AuditEntryType = {
 } as const;
 
 /**
- * What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist and the secrets settings, which also report the entries or secret names added and removed. Render the text to show the user from the entry type and these values.
+ * What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, count, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist and the secrets settings, which also report the entries or secret names added and removed. Render the text to show the user from the entry type and these values.
  */
 export type AuditLogModelData = {[key: string]: JsonValue};
 
 export interface AuditLogModel {
-  /** What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist and the secrets settings, which also report the entries or secret names added and removed. Render the text to show the user from the entry type and these values. */
+  /** What happened, as structured values rather than a sentence. Keys come from a fixed vocabulary: agent, agentVersion, part, name, action, old, new, fields, added, removed, count, reason, email, event, node, configName, version, message. A configuration change reports field names only, except the allowlist and the secrets settings, which also report the entries or secret names added and removed. Render the text to show the user from the entry type and these values. */
   data: AuditLogModelData;
   /** What the entry is about. An entry of a type that is no longer written is returned with its old type name. */
   entryType?: AuditEntryType | string | null;
@@ -1704,6 +1716,11 @@ export interface ConnectRequestResponseModel {
   expiresIn?: number;
 }
 
+/**
+ * Set on a turn that is still waiting for answers: the questions the agent asked, in the same form execAgent returns them. Send the answers in the next execAgent call on this conversation. It is null on a turn the person moved on from or answered.
+ */
+export type ConversationElementModelAskInput = {[key: string]: { [key: string]: unknown } | AskInputsModel} | null;
+
 export interface ConversationElementModel {
   /** The request the user made. A turn that answered the agent's questions repeats the request that led to them. */
   request: string;
@@ -1713,6 +1730,8 @@ export interface ConversationElementModel {
   resultCode: string;
   /** The time the agent responded in epoch milliseconds. */
   respondedAt: number;
+  /** Set on a turn that is still waiting for answers: the questions the agent asked, in the same form execAgent returns them. Send the answers in the next execAgent call on this conversation. It is null on a turn the person moved on from or answered. */
+  askInput?: ConversationElementModelAskInput;
 }
 
 export interface ConversationRequestModel {
@@ -1929,6 +1948,11 @@ export interface DraftHelpModel {
   userPrompt: string;
 }
 
+/**
+ * The prompts the outline's llm commands name that the draft does not have yet, by name. It never holds a name the draft already has, and is empty when every llm command names an existing prompt. Nothing is saved: to keep them, send them with the outline, merged with the draft's current prompts, since agentPrompts in a save replaces the whole set.
+ */
+export type DraftHelpResponseModelAgentPrompts = {[key: string]: AgentPromptModel};
+
 export interface DraftHelpResponseModel {
   /** Included in every response. Specifies whether the request was successful. */
   success?: boolean;
@@ -1936,6 +1960,8 @@ export interface DraftHelpResponseModel {
   error?: ErrorResponseModel | null;
   /** An agent outline for the developer to finish. Nothing is saved: keep it by sending it to saveDraftNew or saveDraftAgent. */
   agentDefinition?: string;
+  /** The prompts the outline's llm commands name that the draft does not have yet, by name. It never holds a name the draft already has, and is empty when every llm command names an existing prompt. Nothing is saved: to keep them, send them with the outline, merged with the draft's current prompts, since agentPrompts in a save replaces the whole set. */
+  agentPrompts?: DraftHelpResponseModelAgentPrompts;
 }
 
 /**
@@ -2006,7 +2032,7 @@ export interface EmailCodeModel {
 export interface EmptyRequestModel { [key: string]: unknown }
 
 /**
- * Set when the agent paused to ask the user for input, as blocks keyed by the parallel branch that asked, or by 'ask_' for an agent that asked outside a parallel command. A block has a message and a list of inputs; a branch that itself ran a parallel command has blocks nested under its key. Send the answers as the inputs of the next call on this conversation, under the same keys, as one dictionary of input name to answer per block.
+ * Set when the agent paused to ask the user for input, as blocks keyed by the function whose run is waiting: the parallel branch that asked, or 'main' for an agent that asked outside a parallel command. A block has a message and a list of inputs; a branch that itself ran a parallel command has blocks nested under its key. Send the answers as the inputs of the next call on this conversation, under the same keys, as one dictionary of input name to answer per block.
  */
 export type ExecAgentResponseModelAskInput = {[key: string]: { [key: string]: unknown } | AskInputsModel} | null;
 
@@ -2019,11 +2045,13 @@ export interface ExecAgentResponseModel {
   convid?: string | null;
   /** The name of the agent that was executed. */
   agentName?: string | null;
+  /** The title of the agent that was executed, to show to the user. */
+  agentTitle?: string | null;
   /** The agent's output. Set only when the agent was called without streaming. */
   output?: AgentOutput | null;
   /** How the agent run ended. */
   resultCode?: string;
-  /** Set when the agent paused to ask the user for input, as blocks keyed by the parallel branch that asked, or by 'ask_' for an agent that asked outside a parallel command. A block has a message and a list of inputs; a branch that itself ran a parallel command has blocks nested under its key. Send the answers as the inputs of the next call on this conversation, under the same keys, as one dictionary of input name to answer per block. */
+  /** Set when the agent paused to ask the user for input, as blocks keyed by the function whose run is waiting: the parallel branch that asked, or 'main' for an agent that asked outside a parallel command. A block has a message and a list of inputs; a branch that itself ran a parallel command has blocks nested under its key. Send the answers as the inputs of the next call on this conversation, under the same keys, as one dictionary of input name to answer per block. */
   askInput?: ExecAgentResponseModelAskInput;
 }
 
@@ -2656,13 +2684,22 @@ export interface ProfilesResponseModel {
   profiles?: ProfilesResponseModelProfiles;
 }
 
+export interface UpdateDescriptorModel {
+  /**
+     * What this agent does. This determines how well an agent matches a request made by the user. An agent cannot be published with an empty description.
+     * @minLength 100
+     * @maxLength 5000
+     */
+  description?: string;
+}
+
 export interface PublishDescriptorModel {
   /**
      * @maxLength 32
      * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
      */
   agentName: string;
-  descriptor: DescriptorModel;
+  descriptor: UpdateDescriptorModel;
   descriptorVersion?: number;
 }
 
@@ -2864,7 +2901,7 @@ export interface SearchResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** The agent most likely to fit the request. Null only when search found no candidate at all, such as when no agent has the tag. */
+  /** The agent that fits the request, or null when no agent fits. */
   agent?: AgentTitleModel | null;
 }
 
@@ -3010,7 +3047,7 @@ export interface StreamDataEnvelope {
 }
 
 /**
- * Set when the agent paused to ask the user for input, as blocks keyed by the parallel branch that asked, or by 'ask_' for an agent that asked outside a parallel command. A block has a message and a list of inputs; a branch that itself ran a parallel command has blocks nested under its key. Send the answers as the inputs of the next call on this conversation, under the same keys, as one dictionary of input name to answer per block.
+ * Set when the agent paused to ask the user for input, as blocks keyed by the function whose run is waiting: the parallel branch that asked, or 'main' for an agent that asked outside a parallel command. A block has a message and a list of inputs; a branch that itself ran a parallel command has blocks nested under its key. Send the answers as the inputs of the next call on this conversation, under the same keys, as one dictionary of input name to answer per block.
  */
 export type ValidateDraftResponseModelAskInput = {[key: string]: { [key: string]: unknown } | AskInputsModel} | null;
 
@@ -3023,11 +3060,13 @@ export interface ValidateDraftResponseModel {
   convid?: string | null;
   /** The name of the agent that was executed. */
   agentName?: string | null;
+  /** The title of the agent that was executed, to show to the user. */
+  agentTitle?: string | null;
   /** The agent's output. Set only when the agent was called without streaming. */
   output?: AgentOutput | null;
   /** How the agent run ended. */
   resultCode?: string;
-  /** Set when the agent paused to ask the user for input, as blocks keyed by the parallel branch that asked, or by 'ask_' for an agent that asked outside a parallel command. A block has a message and a list of inputs; a branch that itself ran a parallel command has blocks nested under its key. Send the answers as the inputs of the next call on this conversation, under the same keys, as one dictionary of input name to answer per block. */
+  /** Set when the agent paused to ask the user for input, as blocks keyed by the function whose run is waiting: the parallel branch that asked, or 'main' for an agent that asked outside a parallel command. A block has a message and a list of inputs; a branch that itself ran a parallel command has blocks nested under its key. Send the answers as the inputs of the next call on this conversation, under the same keys, as one dictionary of input name to answer per block. */
   askInput?: ValidateDraftResponseModelAskInput;
   /** The draft that was validated. */
   draftid: string;

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.21.0
+ * OpenAPI spec version: 0.21.3
  */
 import type {
   AccountModel,
@@ -677,7 +677,7 @@ export const getDraftHelpUrl = () => {
 }
 
 /**
- * Writes an agent outline from a description of what it should do. The outline is returned, not saved, and a developer completes it: anything specific to your own systems, such as SQL or an API path, is left for you to fill in.
+ * Writes an agent outline from a description of what it should do, with any new prompts its llm commands need. Both are returned, not saved, and a developer completes it: anything specific to your own systems, such as SQL or an API path, is left for you to fill in.
  * @summary Write an agent outline
  */
 export const draftHelp = async (draftHelpModel: DraftHelpModel, options?: RequestInit): Promise<DraftHelpResponseModel> => {
@@ -1111,7 +1111,7 @@ export const getPublishDescriptorUrl = () => {
 }
 
 /**
- * Publish an agent descriptor and index it for search. A description shorter than the minimum length is refused with descriptionTooShort, whose message states the minimum. The call returns when indexing is done, usually in about 15 seconds. A second call for the same agent while one is running is refused.
+ * Publish an agent descriptor and index it for search. The description must be 100 to 5000 characters after spaces at either end are removed; this is checked only here, never when a description is read. The call returns when indexing is done, usually in about 15 seconds. A second call for the same agent while one is running is refused.
  * @summary Publish an agent descriptor
  */
 export const publishDescriptor = async (publishDescriptorModel: PublishDescriptorModel, options?: RequestInit): Promise<PublishDescriptorResponseModel> => {
@@ -1359,7 +1359,7 @@ export const getSearchUrl = () => {
 }
 
 /**
- * Finds the agent that best matches the request.
+ * Finds the agent that fits the request, if one does.
  * @summary Search for agents
  */
 export const search = async (searchModel: SearchModel, options?: RequestInit): Promise<SearchResponseModel> => {

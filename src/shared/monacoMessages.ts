@@ -29,10 +29,6 @@ const PATTERN_RULES: Record<string, PatternRule> = {
         subject: "value",
         rule: "must be plain text, not an expression in braces",
     },
-    "^[A-Za-z][A-Za-z0-9_]*[A-Za-z0-9](?:\\.[A-Za-z0-9](?:[A-Za-z0-9_]*[A-Za-z0-9])?)?$": {
-        subject: "name",
-        rule: "must be a command, optionally followed by a suffix so the same command can be used twice in one block, such as api.2",
-    },
     "^(?:(agent|conv)\\.)?([A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?)((?:\\[(?:-?\\d{1,10}|'[\\x20-\\x26\\x28-\\x7E]{0,100}')\\])*)$":
         {
             subject: "name",

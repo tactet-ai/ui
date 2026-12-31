@@ -159,7 +159,7 @@ export default function UsersModule() {
         setFacet(v);
         setSelected(new Set());
         first();
-        void reload();
+        void reload({ clear: true });
     };
 
     const openDetail = useCallback((u: Pick<UserItemModel, "email">) => {
@@ -593,6 +593,19 @@ export default function UsersModule() {
                                 </Alert>
                             </div>
                         ) : null}
+                        {list.error ? (
+                            <div className="border-b p-4">
+                                <Alert
+                                    variant="destructive"
+                                    className="border-destructive/50 bg-destructive/10"
+                                >
+                                    <AlertCircle />
+                                    <AlertTitle className="font-semibold line-clamp-none">
+                                        {list.error}
+                                    </AlertTitle>
+                                </Alert>
+                            </div>
+                        ) : null}
                         {selected.size > 0 ? (
                             <div className="flex flex-wrap items-center gap-2 border-b bg-muted/30 p-3">
                                 <div className="text-sm">
@@ -703,7 +716,9 @@ export default function UsersModule() {
                                             >
                                                 {list.loading
                                                     ? "Loading…"
-                                                    : (list.error ?? uiText("empty.users"))}
+                                                    : list.error
+                                                      ? "Nothing to show."
+                                                      : uiText("empty.users")}
                                             </td>
                                         </tr>
                                     ) : (
@@ -733,7 +748,7 @@ export default function UsersModule() {
                                                 </td>
                                                 <td className="px-3 py-2">{u?.email ?? "—"}</td>
                                                 <td className="px-3 py-2">
-                                                    {u?.userName ?? u?.email ?? "(unknown)"}
+                                                    {u?.userName || u?.email || "(unknown)"}
                                                 </td>
                                                 <td className="px-3 py-2">
                                                     {getRoleLabel(u?.role ?? "")}

@@ -111,7 +111,7 @@ export const MAX_LENGTHS: Record<string, { max: number; source: [string, string]
     ACCOUNT_NAME: { max: 32, source: ["UpdateAccountModel", "accountName"] },
     PROFILE_NAME: { max: 50, source: ["LlmModel", "name"] },
     AGENT_TITLE: { max: 80, source: ["UpdateTitleModel", "agentTitle"] },
-    AGENT_DESCRIPTION: { max: 5000, source: ["DescriptorModel", "description"] },
+    AGENT_DESCRIPTION: { max: 5000, source: ["UpdateDescriptorModel", "description"] },
     CONVERSATION_TITLE: { max: 200, source: ["SetConversationTitleModel", "title"] },
     PROFILE_DOC: { max: 500, source: ["LlmModel", "doc"] },
     AGENT_CONST: { max: 50000, source: ["SaveDraftAgentModel", "const"] },
@@ -125,4 +125,8 @@ export const MAX_LENGTHS: Record<string, { max: number; source: [string, string]
     OIDC_EMAIL_CLAIM: { max: 100, source: ["OidcAuthModel", "emailClaim"] },
     OIDC_NAME_CLAIM: { max: 100, source: ["OidcAuthModel", "nameClaim"] },
     OIDC_GROUPS_CLAIM: { max: 100, source: ["OidcAuthModel", "groupsClaim"] },
+};
+
+export const MIN_LENGTHS: Record<string, { min: number; source: [string, string] }> = {
+    AGENT_DESCRIPTION: { min: 100, source: ["UpdateDescriptorModel", "description"] },
 };

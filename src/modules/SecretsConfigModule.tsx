@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HoverTip } from "@/shared/HoverTip";
 import * as API from "@/orval/tactet";
 import type {
@@ -27,6 +27,7 @@ import { Separator } from "@/components/ui/separator";
 import { Webhook } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
 import { uiText } from "@/shared/uiText";
 import { SecretNames } from "@/modules/SecretNames";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -35,6 +36,8 @@ import { ConfigFields } from "@/shared/ConfigFields";
 import { useCanChangeConfig } from "@/shared/configAccess";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
+import { errorText } from "@/shared/apiError";
 
 const DEFAULT_TRANSFORM: SecretTransformModel = {
     match: "[^a-zA-Z0-9]",
@@ -43,32 +46,41 @@ const DEFAULT_TRANSFORM: SecretTransformModel = {
 };
 export default function SecretsConfigModule() {
     const canChange = useCanChangeConfig();
+    const stampSaved = useStampSaved();
     const fh = useFieldHelp("AgentSecretsModel", "SecretTransformModel");
     const ft = useFieldTitle("AgentSecretsModel");
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const loadedRef = useRef(false);
 
     const [version, setVersion] = useState<number | undefined>(undefined);
     const [configPart, setConfigPart] = useState<AgentSecretsModel>({});
 
-    const dirty = JSON.stringify(configPart) !== JSON.stringify(res?.configValue);
+    const dirty = res !== null && JSON.stringify(configPart) !== JSON.stringify(res.configValue);
     useUnsavedWork(() => dirty);
 
     const load = useCallback(async (isCurrent: () => boolean = () => true) => {
+        const failed = (message: string) => {
+            if (loadedRef.current) toast.error(message);
+            else setLoadError(message);
+        };
         try {
             const resp = await API.getSystemConfigPart({ part: "secrets" });
+            if (!isCurrent()) return;
             if (!resp.success) {
-                toast.error(resp.error?.message ?? "Failed to load secrets configuration");
+                failed(resp.error?.message ?? "The secrets configuration could not be loaded.");
                 return;
             }
-            if (!isCurrent()) return;
 
+            loadedRef.current = true;
+            setLoadError(null);
             setRes(resp);
             setConfigPart(resp.configValue as AgentSecretsModel);
             setVersion(resp.configVersion);
-        } catch {
-            toast.error("Unable to load secrets configuration");
+        } catch (e) {
+            if (isCurrent()) failed(errorText(e, "The secrets configuration could not be loaded."));
         } finally {
             if (isCurrent()) setLoading(false);
         }
@@ -112,7 +124,9 @@ export default function SecretsConfigModule() {
 
             setVersion(resp.configVersion);
             setConfigPart(value);
-            setRes((prev) => (prev ? { ...prev, configValue: value } : prev));
+            setRes((prev) =>
+                prev ? stampSaved({ ...prev, configValue: value }, resp.configVersion) : prev,
+            );
 
             toast.success(uiText("config.secretsUpdated"));
             void load();
@@ -130,6 +144,20 @@ export default function SecretsConfigModule() {
         onSave: loading ? undefined : update,
         what: "page",
     });
+
+    if (res === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Secrets"
+                message={loadError}
+                retrying={loading}
+                onRetry={() => {
+                    setLoading(true);
+                    void load();
+                }}
+            />
+        );
+    }
 
     return (
         <Card className="w-full">

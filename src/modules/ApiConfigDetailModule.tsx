@@ -22,6 +22,7 @@ import { useCanChangeProfiles } from "@/shared/configAccess";
 import { ProfileGroups } from "@/shared/ProfileGroups";
 import { ALL_GROUPS } from "@/shared/groups";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { ProfileDoc } from "@/shared/ProfileDoc";
 import { openNameSet, reopenByName, makeUiId } from "@/shared/collectionUi";
 import { DYNAMIC_FIELD_INPUT_CLASS } from "@/shared/dynamicField";
@@ -147,7 +148,7 @@ export default function ApiConfigDetailModule() {
     const ft = useFieldTitle("ApiServerModel", "ValueModel");
     const dynamic = useDynamicFields("ApiServerModel");
     const [loading, setLoading] = useState(true);
-    const [, setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
     const [collectionConfigVersion, setCollectionConfigVersion] = useState<number>(0);
     const [apis, setApis] = useState<EditableApi[]>([]);
     const [openApis, setOpenApis] = useState<Record<string, boolean>>({});
@@ -273,19 +274,20 @@ export default function ApiConfigDetailModule() {
 
     async function handleConfirmDelete() {
         if (!deleteTarget) return;
-        await handleDelete(deleteTarget.index);
+        const deleted = await handleDelete(deleteTarget.index);
         setDeleteTarget(null);
+        if (!deleted) return;
         releaseGuard();
         UI.goBack("ApiConfig");
     }
 
-    async function handleDelete(index: number) {
+    async function handleDelete(index: number): Promise<boolean> {
         const api = apis[index];
-        if (!api) return;
+        if (!api) return false;
 
         if (api.isNew || !api.name.trim()) {
             removeLocalApi(index);
-            return;
+            return true;
         }
 
         try {
@@ -298,23 +300,25 @@ export default function ApiConfigDetailModule() {
 
             if (!response.success) {
                 toast.error(response.error?.message || "Failed to delete API connection");
-                return;
+                return false;
             }
 
             toast.success("API connection deleted");
             await loadApis(openNameSet(apis, openApis));
+            return true;
         } catch (e) {
             toast.error(errorText(e, "Failed to delete API connection"));
+            return false;
         } finally {
             updateApiField(index, "isDeleting", false);
         }
     }
 
     useEffect(() => {
-        if (loading || !payload?.isNew) return;
+        if (loading || error || !payload?.isNew) return;
         if (apis.some((x) => x.isNew)) return;
         addApi();
-    }, [loading, payload?.isNew, apis]);
+    }, [loading, error, payload?.isNew, apis]);
 
     const index = payload?.name
         ? apis.findIndex((p) => (p.name ?? "") === payload.name)
@@ -341,24 +345,21 @@ export default function ApiConfigDetailModule() {
     const lastKeyRef = useRef("");
     if (api && key !== lastKeyRef.current) {
         lastKeyRef.current = key;
-        savedSnapshotRef.current = api.isNew ? null : snapshotOf(api);
+        savedSnapshotRef.current = snapshotOf(api);
     }
-    const dirty =
-        !!api &&
-        (savedSnapshotRef.current === null || snapshotOf(api) !== savedSnapshotRef.current);
+    const dirty = !!api && snapshotOf(api) !== savedSnapshotRef.current;
 
     const { dialog: unsavedDialog, release: releaseGuard } = useUnsavedChanges({
         what: "API profile",
         isDirty: () => {
             const current = collRef.current[index];
             if (!current) return false;
-            if (savedSnapshotRef.current === null) return true;
             return snapshotOf(current) !== savedSnapshotRef.current;
         },
         onSave: async () => (index >= 0 ? handleUpsert(index) : false),
     });
 
-    if (loading) {
+    if (loading || (!api && payload?.isNew && !error)) {
         return (
             <Card className="w-full shadow-sm">
                 <CardHeader>
@@ -366,6 +367,12 @@ export default function ApiConfigDetailModule() {
                 </CardHeader>
                 <CardContent className="text-sm text-muted-foreground">Loading…</CardContent>
             </Card>
+        );
+    }
+
+    if (!api && error) {
+        return (
+            <LoadFailedCard title="API profile" message={error} onRetry={() => void loadApis()} />
         );
     }
 
@@ -610,24 +617,27 @@ export default function ApiConfigDetailModule() {
                     dirty={dirty}
                     busy={!!api.isSaving}
                     disabled={!!api.isDeleting}
+                    creating={!!api.isNew}
                     start={
-                        <>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-destructive hover:text-destructive"
-                                onClick={() => setDeleteTarget({ index, name: api.name ?? "" })}
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                Delete
-                            </Button>
-                            <span className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:basis-auto">
-                                {isUsed
-                                    ? uiText("delete.apiInUse")
-                                    : uiText("delete.cannotBeUndone")}
-                            </span>
-                        </>
+                        api.isNew ? null : (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-destructive hover:text-destructive"
+                                    onClick={() => setDeleteTarget({ index, name: api.name ?? "" })}
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                    Delete
+                                </Button>
+                                <span className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:basis-auto">
+                                    {isUsed
+                                        ? uiText("delete.apiInUse")
+                                        : uiText("delete.cannotBeUndone")}
+                                </span>
+                            </>
+                        )
                     }
                 />
             </Card>

@@ -15,13 +15,15 @@ function prefersReducedMotion(): boolean {
 export function WelcomeDialog({
     open,
     role,
+    serviceLevel,
     onClose,
 }: {
     open: boolean;
     role: UserRole | null | undefined;
+    serviceLevel?: string | null;
     onClose: () => void;
 }) {
-    const beats = useMemo(() => tourBeats(role), [role]);
+    const beats = useMemo(() => tourBeats(role, serviceLevel), [role, serviceLevel]);
     const [index, setIndex] = useState(0);
     const [playing, setPlaying] = useState(true);
     const reduced = useMemo(() => prefersReducedMotion(), []);
@@ -57,6 +59,7 @@ export function WelcomeDialog({
 
                 <WelcomeSchematic
                     role={role}
+                    serviceLevel={serviceLevel}
                     expand={beat.expand}
                     target={beat.target}
                     reduced={reduced}

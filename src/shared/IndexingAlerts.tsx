@@ -108,7 +108,7 @@ export function IndexingAlerts() {
                             {outcome ? clock(outcome.tookMs) : ""}
                         </span>
                         <AlertDialogAction asChild>
-                            <Button variant="outline">OK</Button>
+                            <Button>OK</Button>
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

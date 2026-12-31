@@ -33,6 +33,7 @@ import { resetPagedList } from "@/shared/pagedList";
 import { fmtLocalShort } from "@/shared/commonFuncs";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
+import { useSession } from "@/shared/useSession";
 import { ROLE_LABELS, ROLE_ORDER } from "@/shared/roleLabels";
 import { GroupPicker } from "@/shared/GroupPicker";
 import { MAX_GROUPS_PER_USER, sameGroups, useAccountGroups } from "@/shared/groups";
@@ -40,8 +41,6 @@ import { MAX_GROUPS_PER_USER, sameGroups, useAccountGroups } from "@/shared/grou
 export type UserPayloadType = {
     email: string;
 };
-
-const ASSIGNABLE_ROLES: UserRole[] = ROLE_ORDER;
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
     return (
@@ -64,6 +63,16 @@ export default function UserViewModule() {
     const [savingGroups, setSavingGroups] = useState(false);
     const accountGroups = useAccountGroups();
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const { user: me } = useSession();
+    const iAmOwner = me?.role === "owner";
+    const isSelf = !!user && !!me?.email && me.email.toLowerCase() === user.email?.toLowerCase();
+    const protectedOwner = user?.role === "owner" && !iAmOwner;
+    const lockedReason = isSelf
+        ? "You cannot change your own role or delete yourself."
+        : protectedOwner
+          ? "Only the account owner can change or delete an owner."
+          : null;
+    const roleOptions: UserRole[] = iAmOwner ? ROLE_ORDER : ROLE_ORDER.filter((r) => r !== "owner");
 
     const load = useCallback(async () => {
         if (!email) {
@@ -228,27 +237,33 @@ export default function UserViewModule() {
                                 <Select
                                     value={role}
                                     onValueChange={(v) => setRole(v as UserRole)}
-                                    disabled={savingRole}
+                                    disabled={savingRole || lockedReason !== null}
                                 >
                                     <SelectTrigger className="w-56">
                                         <SelectValue>{ROLE_LABELS[role]}</SelectValue>
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {ASSIGNABLE_ROLES.map((r) => (
+                                        {roleOptions.map((r) => (
                                             <SelectItem key={r} value={r}>
                                                 {ROLE_LABELS[r]}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    disabled={!roleDirty || savingRole}
-                                    onClick={() => void onSaveRole()}
-                                >
-                                    {savingRole ? "Saving…" : "Save role"}
-                                </Button>
+                                {lockedReason === null ? (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        disabled={!roleDirty || savingRole}
+                                        onClick={() => void onSaveRole()}
+                                    >
+                                        {savingRole ? "Saving…" : "Save role"}
+                                    </Button>
+                                ) : (
+                                    <span className="text-xs text-muted-foreground">
+                                        {lockedReason}
+                                    </span>
+                                )}
                             </div>
                         </div>
 
@@ -284,21 +299,23 @@ export default function UserViewModule() {
 
                     <Separator />
 
-                    <div className="flex items-center justify-between gap-3 px-6 py-4">
-                        <span className="text-xs text-muted-foreground">
-                            {uiText("delete.userCannotBeUndone")}
-                        </span>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => setConfirmDelete(true)}
-                        >
-                            <Trash2 className="h-4 w-4" />
-                            Delete
-                        </Button>
-                    </div>
+                    {lockedReason === null ? (
+                        <div className="flex items-center justify-between gap-3 px-6 py-4">
+                            <span className="text-xs text-muted-foreground">
+                                {uiText("delete.userCannotBeUndone")}
+                            </span>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setConfirmDelete(true)}
+                            >
+                                <Trash2 className="h-4 w-4" />
+                                Delete
+                            </Button>
+                        </div>
+                    ) : null}
                 </>
             ) : null}
 

@@ -7,7 +7,7 @@ export type AskAnswers = Record<string, string | string[]>;
 
 export type AskBlockAnswers = { [key: string]: AskAnswers | AskBlockAnswers };
 
-export const SINGLE_ASK_KEY = "ask_";
+export const SINGLE_ASK_KEY = "main";
 
 export function isAskBlock(value: unknown): value is AskInputsModel {
     return (

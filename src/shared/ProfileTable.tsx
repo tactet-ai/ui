@@ -121,7 +121,7 @@ export function ProfileTable<T>({
                 </Table>
 
                 <div className="text-xs text-muted-foreground">
-                    {error ? "" : `${items.length} of ${maxRows} maximum`}
+                    {error || loading ? "" : `${items.length} of ${maxRows} maximum`}
                     {atLimit && onAdd ? " — delete one before adding another." : ""}
                 </div>
             </CardContent>

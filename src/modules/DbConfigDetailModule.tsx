@@ -28,6 +28,7 @@ import { useCanChangeProfiles } from "@/shared/configAccess";
 import { ProfileGroups } from "@/shared/ProfileGroups";
 import { ALL_GROUPS } from "@/shared/groups";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { ProfileDoc } from "@/shared/ProfileDoc";
 import { openNameSet, reopenByName, makeUiId } from "@/shared/collectionUi";
 import { DYNAMIC_FIELD_INPUT_CLASS } from "@/shared/dynamicField";
@@ -325,7 +326,7 @@ export default function DbConfigDetailModule() {
     const fh = useFieldHelp("DbConnectionModel", "DbConnectionPool");
     const dynamic = useDynamicFields("DbConnectionModel");
     const [loading, setLoading] = useState(true);
-    const [, setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
     const [collectionConfigVersion, setCollectionConfigVersion] = useState<number>(0);
     const [profiles, setProfiles] = useState<EditableDbProfile[]>([]);
     const [openProfiles, setOpenProfiles] = useState<Record<string, boolean>>({});
@@ -481,19 +482,20 @@ export default function DbConfigDetailModule() {
 
     async function handleConfirmDelete() {
         if (!deleteTarget) return;
-        await handleDelete(deleteTarget.index);
+        const deleted = await handleDelete(deleteTarget.index);
         setDeleteTarget(null);
+        if (!deleted) return;
         releaseGuard();
         UI.goBack("DbConfig");
     }
 
-    async function handleDelete(index: number) {
+    async function handleDelete(index: number): Promise<boolean> {
         const profile = profiles[index];
-        if (!profile) return;
+        if (!profile) return false;
 
         if (profile.isNew || !profile.name.trim()) {
             removeLocalProfile(index);
-            return;
+            return true;
         }
 
         try {
@@ -506,23 +508,25 @@ export default function DbConfigDetailModule() {
 
             if (!response.success) {
                 toast.error(response.error?.message || "Failed to delete database profile");
-                return;
+                return false;
             }
 
             toast.success("Database profile deleted");
             await loadProfiles(openNameSet(profiles, openProfiles));
+            return true;
         } catch (e) {
             toast.error(errorText(e, "Failed to delete database profile"));
+            return false;
         } finally {
             updateProfileField(index, "isDeleting", false);
         }
     }
 
     useEffect(() => {
-        if (loading || !payload?.isNew) return;
+        if (loading || error || !payload?.isNew) return;
         if (profiles.some((x) => x.isNew)) return;
         addProfile();
-    }, [loading, payload?.isNew, profiles]);
+    }, [loading, error, payload?.isNew, profiles]);
 
     const index = payload?.name
         ? profiles.findIndex((p) => (p.name ?? "") === payload.name)
@@ -549,24 +553,21 @@ export default function DbConfigDetailModule() {
     const lastKeyRef = useRef("");
     if (profile && key !== lastKeyRef.current) {
         lastKeyRef.current = key;
-        savedSnapshotRef.current = profile.isNew ? null : snapshotOf(profile);
+        savedSnapshotRef.current = snapshotOf(profile);
     }
-    const dirty =
-        !!profile &&
-        (savedSnapshotRef.current === null || snapshotOf(profile) !== savedSnapshotRef.current);
+    const dirty = !!profile && snapshotOf(profile) !== savedSnapshotRef.current;
 
     const { dialog: unsavedDialog, release: releaseGuard } = useUnsavedChanges({
         what: "profile",
         isDirty: () => {
             const current = collRef.current[index];
             if (!current) return false;
-            if (savedSnapshotRef.current === null) return true;
             return snapshotOf(current) !== savedSnapshotRef.current;
         },
         onSave: async () => (index >= 0 ? handleUpsert(index) : false),
     });
 
-    if (loading) {
+    if (loading || (!profile && payload?.isNew && !error)) {
         return (
             <Card className="w-full shadow-sm">
                 <CardHeader>
@@ -574,6 +575,16 @@ export default function DbConfigDetailModule() {
                 </CardHeader>
                 <CardContent className="text-sm text-muted-foreground">Loading…</CardContent>
             </Card>
+        );
+    }
+
+    if (!profile && error) {
+        return (
+            <LoadFailedCard
+                title="Database profile"
+                message={error}
+                onRetry={() => void loadProfiles()}
+            />
         );
     }
 
@@ -741,24 +752,29 @@ export default function DbConfigDetailModule() {
                     dirty={dirty}
                     busy={!!profile.isSaving}
                     disabled={!!profile.isDeleting}
+                    creating={!!profile.isNew}
                     start={
-                        <>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-destructive hover:text-destructive"
-                                onClick={() => setDeleteTarget({ index, name: profile.name ?? "" })}
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                Delete
-                            </Button>
-                            <span className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:basis-auto">
-                                {isUsed
-                                    ? uiText("delete.dbInUse")
-                                    : uiText("delete.cannotBeUndone")}
-                            </span>
-                        </>
+                        profile.isNew ? null : (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-destructive hover:text-destructive"
+                                    onClick={() =>
+                                        setDeleteTarget({ index, name: profile.name ?? "" })
+                                    }
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                    Delete
+                                </Button>
+                                <span className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:basis-auto">
+                                    {isUsed
+                                        ? uiText("delete.dbInUse")
+                                        : uiText("delete.cannotBeUndone")}
+                                </span>
+                            </>
+                        )
                     }
                 />
             </Card>

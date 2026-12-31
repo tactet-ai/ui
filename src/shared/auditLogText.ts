@@ -1,4 +1,5 @@
 import type { AuditLogModel } from "@/orval/tactet.schemas";
+import { roleLabel } from "@/shared/roleLabels";
 
 const ACRONYMS: Record<string, string> = {
     api: "API",
@@ -32,13 +33,27 @@ const PART_NOUNS: Record<string, { one: string; whole: string; wholeIsPlural?: b
     compile: { one: "Compile rules", whole: "Compile rules", wholeIsPlural: true },
     operators: { one: "Compile rules", whole: "Compile rules", wholeIsPlural: true },
     search: { one: "Search settings", whole: "Search settings", wholeIsPlural: true },
-    builtinAuth: { one: "Authentication", whole: "Authentication" },
+    auth: { one: "Authentication", whole: "Authentication" },
     encryption: { one: "Encryption", whole: "Encryption" },
     validation: { one: "Agent runtime", whole: "Agent runtime" },
     allowlist: { one: "Allowlist", whole: "Allowlist" },
     sysvar: { one: "System variables", whole: "System variables", wholeIsPlural: true },
     hooks: { one: "Hooks", whole: "Hooks", wholeIsPlural: true },
 };
+
+export const ADMIN_ONLY_TYPES: ReadonlySet<string> = new Set([
+    "usersAdded",
+    "usersDeleted",
+    "userRolesUpdated",
+    "userGroupsUpdated",
+    "serviceAccountCreated",
+    "serviceAccountRoleUpdated",
+    "serviceAccountKeyRotated",
+    "serviceAccountDeleted",
+    "groupsCreated",
+    "groupRenamed",
+    "groupDeleted",
+]);
 
 const REASONS: Record<string, string> = {
     contention: "another change was saved at the same time",
@@ -88,6 +103,17 @@ function groupsPhrase(value: unknown): string | null {
     if (groups.length === 0) return null;
     if (groups.includes("*")) return "everyone";
     return join(groups);
+}
+
+function users(count: unknown): string {
+    const n = Number(scalar(count) ?? NaN);
+    if (!Number.isFinite(n)) return "users";
+    return `${n} ${n === 1 ? "user" : "users"}`;
+}
+
+function rolePhrase(value: unknown): string {
+    const role = scalar(value);
+    return role ? roleLabel(role) : "a new role";
 }
 
 function agentPhrase(data: Data): string {
@@ -169,7 +195,7 @@ export function describeAuditEntry(n: AuditLogModel): AuditEntryText {
     }
     if (fields.length) details.push(`Changed: ${join(fields)}`);
     const listed = isSecrets ? " secrets" : "";
-    if (added.length) details.push(`Added${listed}: ${join(added)}`);
+    if (added.length && type !== "groupsCreated") details.push(`Added${listed}: ${join(added)}`);
     if (removed.length) details.push(`Removed${listed}: ${join(removed)}`);
     if (reason) details.push(`Reason: ${REASONS[reason] ?? labelForType(reason).toLowerCase()}`);
 
@@ -260,6 +286,45 @@ export function describeAuditEntry(n: AuditLogModel): AuditEntryText {
                 }
                 if (to) return `${agentPhrase(data)} ${what} set to ${quoted(to)}`;
                 return `${agentPhrase(data)} ${what} changed`;
+            }
+            case "usersAdded":
+                return `${users(data.count)} added`.replace(/^users/, "Users");
+            case "usersDeleted":
+                return `${users(data.count)} deleted`.replace(/^users/, "Users");
+            case "userRolesUpdated":
+                return `Role changed to ${rolePhrase(data.new)} for ${users(data.count)}`;
+            case "userGroupsUpdated": {
+                const to = groupsPhrase(data.new);
+                return to
+                    ? `Groups set to ${to} for ${users(data.count)}`
+                    : `Groups cleared for ${users(data.count)}`;
+            }
+            case "serviceAccountCreated":
+                return `Service account created with role ${rolePhrase(data.new)}`;
+            case "serviceAccountRoleUpdated":
+                return `Service account role changed to ${rolePhrase(data.new)}`;
+            case "serviceAccountKeyRotated":
+                return "Service account key rotated";
+            case "serviceAccountDeleted":
+                return "Service account deleted";
+            case "groupsCreated":
+                return added.length ? `Groups created: ${join(added)}` : "Groups created";
+            case "groupRenamed": {
+                const from = scalar(data.old);
+                const to = scalar(data.new);
+                return from && to
+                    ? `Group ${quoted(from)} renamed to ${quoted(to)}`
+                    : "A group was renamed";
+            }
+            case "groupDeleted": {
+                const name = scalar(data.name);
+                return name ? `Group ${quoted(name)} deleted` : "A group was deleted";
+            }
+            case "profileGroupsUpdated": {
+                const { subject } = partPhrase(data, "profile");
+                const from = groupsPhrase(data.old) ?? "no groups";
+                const to = groupsPhrase(data.new) ?? "no groups";
+                return `Groups of ${subject} changed from ${from} to ${to}`;
             }
             default:
                 break;

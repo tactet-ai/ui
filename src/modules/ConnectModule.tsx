@@ -21,7 +21,15 @@ function Frame({ children }: { children: React.ReactNode }) {
     );
 }
 
-function Ending({ title, detail }: { title: string; detail: string }) {
+function Ending({
+    title,
+    detail,
+    action,
+}: {
+    title: string;
+    detail: string;
+    action?: React.ReactNode;
+}) {
     return (
         <Frame>
             <CardHeader className="items-center gap-3 text-center">
@@ -30,6 +38,7 @@ function Ending({ title, detail }: { title: string; detail: string }) {
             </CardHeader>
             <CardContent className="pb-8 text-center text-sm text-muted-foreground">
                 {detail}
+                {action ? <div className="mt-4">{action}</div> : null}
             </CardContent>
         </Frame>
     );
@@ -52,10 +61,12 @@ export default function ConnectModule({
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [loadFailed, setLoadFailed] = useState<string | null>(null);
     const [done, setDone] = useState<"approved" | "rejected" | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
+        setLoadFailed(null);
         try {
             const resp = await API.getConnectRequest({ connectId });
             if (!resp.success) {
@@ -68,7 +79,7 @@ export default function ConnectModule({
                 expiresIn: resp.expiresIn ?? 0,
             });
         } catch (e) {
-            setError(errorText(e, "This connection request could not be read."));
+            setLoadFailed(errorText(e, "This connection request could not be read."));
         } finally {
             setLoading(false);
         }
@@ -111,6 +122,20 @@ export default function ConnectModule({
                     <span className="text-sm">Loading the request…</span>
                 </CardContent>
             </Frame>
+        );
+    }
+
+    if (!request && loadFailed) {
+        return (
+            <Ending
+                title="This connection request could not be loaded"
+                detail={loadFailed}
+                action={
+                    <Button type="button" variant="outline" onClick={() => void load()}>
+                        Try again
+                    </Button>
+                }
+            />
         );
     }
 

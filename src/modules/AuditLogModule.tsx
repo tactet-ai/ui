@@ -5,8 +5,11 @@ import { AuditEntryType, type GetAuditLogModel, type AuditLogModel } from "@/orv
 import { usePagedList, useClientPaging, usePersistentState } from "@/shared/pagedList";
 import { Pager } from "@/shared/Pager";
 import { localDatetime } from "@/shared/commonFuncs";
-import { describeAuditEntry, labelForType } from "@/shared/auditLogText";
+import { ADMIN_ONLY_TYPES, describeAuditEntry, labelForType } from "@/shared/auditLogText";
+import { useSession } from "@/shared/useSession";
+import { canSeeAdminActions } from "@/shared/railGroups";
 import { ReportRangeControl } from "@/shared/ReportRangeControl";
+import { renewRange } from "@/shared/ReportRange";
 import { useReportRange } from "@/shared/reportState";
 
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -32,6 +35,10 @@ type FilterMode = "all" | "user" | "type";
 const TYPE_OPTIONS = Object.values(AuditEntryType);
 
 export default function AuditLogModule() {
+    const { user } = useSession();
+    const typeOptions = canSeeAdminActions(user?.role)
+        ? TYPE_OPTIONS
+        : TYPE_OPTIONS.filter((t) => !ADMIN_ONLY_TYPES.has(t));
     const [range, setRange] = useReportRange("auditLog");
 
     const [mode, setMode] = usePersistentState<FilterMode>("auditLog.filterMode", "all");
@@ -80,28 +87,31 @@ export default function AuditLogModule() {
     const rows = error ? [] : paging.rows;
 
     const { first } = paging;
-    const refetch = useCallback(() => {
-        first();
-        void reload();
-    }, [first, reload]);
+    const refetch = useCallback(
+        (clear = false) => {
+            first();
+            void reload({ clear });
+        },
+        [first, reload],
+    );
 
     const onModeChange = (next: FilterMode) => {
         params.current = { ...params.current, mode: next };
         setMode(next);
-        refetch();
+        refetch(true);
     };
 
     const onApplyUser = () => {
         const email = userDraft.trim();
         params.current = { ...params.current, userFilter: email };
         setUserFilter(email);
-        refetch();
+        refetch(true);
     };
 
     const onTypeChange = (next: string) => {
         params.current = { ...params.current, typeFilter: next };
         setTypeFilter(next);
-        refetch();
+        refetch(true);
     };
 
     return (
@@ -114,7 +124,12 @@ export default function AuditLogModule() {
                             type="button"
                             variant="outline"
                             size="icon"
-                            onClick={refetch}
+                            onClick={() => {
+                                const next = renewRange(params.current.range);
+                                params.current = { ...params.current, range: next };
+                                setRange(next);
+                                refetch();
+                            }}
                             disabled={loading}
                             aria-label="Refresh"
                         >
@@ -133,7 +148,7 @@ export default function AuditLogModule() {
                             onChange={(next) => {
                                 params.current = { ...params.current, range: next };
                                 setRange(next);
-                                refetch();
+                                refetch(true);
                             }}
                         />
                     </div>
@@ -194,7 +209,7 @@ export default function AuditLogModule() {
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {TYPE_OPTIONS.map((t) => (
+                                    {typeOptions.map((t) => (
                                         <SelectItem key={t} value={t}>
                                             {labelForType(t)}
                                         </SelectItem>

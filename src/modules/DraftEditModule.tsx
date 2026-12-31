@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CircleCheck, Loader2, Plus, Undo2 } from "lucide-react";
 import * as API from "@/orval/tactet";
-import type { DraftResponseModel, SaveDraftNewModel } from "@/orval/tactet.schemas";
+import type {
+    AgentPromptModel,
+    DraftResponseModel,
+    SaveDraftNewModel,
+} from "@/orval/tactet.schemas";
 import { Button } from "@/components/ui/button";
 import { resetPagedList } from "@/shared/pagedList";
 import * as UI from "@/shared/uistate";
@@ -34,6 +38,7 @@ import {
     popAiUndo,
     pushAiUndo,
     sameUsedProfiles,
+    type AiUndoStep,
     type UsedProfiles,
 } from "@/shared/draftHelpPrompt";
 import {
@@ -42,6 +47,8 @@ import {
     promptRows,
     promptRowsError,
     samePrompts,
+    withAiPrompts,
+    withoutAiPrompts,
     type PromptRow,
 } from "@/shared/agentPrompts";
 import { DraftPrompts, type DraftPromptsHandle } from "@/shared/DraftPrompts";
@@ -66,16 +73,22 @@ const SAVED_NOTICE_MS = 3000;
 export default function DraftEditModule() {
     const editorHandle = useRef<MonacoJsoncHandle>(null);
     const [savedAt, setSavedAt] = useState<number | null>(null);
+    const saveGenRef = useRef(0);
+    const noteSaved = () => {
+        saveGenRef.current += 1;
+        setSavedAt(Date.now());
+    };
     const [agentTab, setAgentTab] = useState<AgentPart>("definition");
     const [editorToolsEl, setEditorToolsEl] = useState<HTMLElement | null>(null);
     const toolsInTabRow = useMediaQuery("(min-width: 640px)");
     const runRef = useRef<HTMLDivElement>(null);
     const [aiBusy, setAiBusy] = useState(false);
-    const [aiUndo, setAiUndo] = useState<string[]>([]);
+    const [aiUndo, setAiUndo] = useState<AiUndoStep[]>([]);
     const [confirmAiUndo, setConfirmAiUndo] = useState(false);
     const [confirmAskPublish, setConfirmAskPublish] = useState(false);
     const [metaChanged, setMetaChanged] = useState<string[] | null>(null);
     const [usedProfiles, setUsedProfiles] = useState<UsedProfiles>({});
+    const [neededProfiles, setNeededProfiles] = useState<string[]>([]);
     const [prompts, setPrompts] = useState<PromptRow[]>([]);
     const promptsHandle = useRef<DraftPromptsHandle>(null);
     const [agentConst, setAgentConst] = useState("");
@@ -95,7 +108,6 @@ export default function DraftEditModule() {
 
     const [name, setName] = useState<string>("");
     const [title, setTitle] = useState<string>("");
-    const titleTouchedRef = useRef(false);
     const [tag, setTag] = useState<string>("general");
     const [groups, setGroups] = useState<string[]>([]);
     const [maxTime, setMaxTime] = useState<string>("");
@@ -203,7 +215,6 @@ export default function DraftEditModule() {
                 const loadedName = resp.draftName ?? (resp.isNewDraft ? "" : resp.draftid);
                 setName(loadedName);
                 setTitle(resp.agentTitle ?? "");
-                titleTouchedRef.current = Boolean(resp.agentTitle);
                 setTag(resp.agentTag ?? "");
                 setGroups(resp.groups ?? []);
                 setMaxTime(limitText(resp.maxTime));
@@ -311,12 +322,16 @@ export default function DraftEditModule() {
     }, []);
 
     const saveDefinition = useCallback(
-        async (text: string): Promise<boolean> => {
+        async (text: string, withPrompts?: PromptRow[]): Promise<boolean> => {
             if (!pageState) return false;
             try {
-                const body: Pick<SaveDraftNewModel, "draftid" | "agentDefinition"> = {
+                const body: Pick<
+                    SaveDraftNewModel,
+                    "draftid" | "agentDefinition" | "agentPrompts"
+                > = {
                     draftid: pageState.draftid,
                     agentDefinition: text,
+                    ...(withPrompts ? { agentPrompts: promptMap(withPrompts) } : {}),
                 };
                 const resp = pageState.isNewDraft
                     ? await API.saveDraftNew(body)
@@ -325,9 +340,13 @@ export default function DraftEditModule() {
                     toast.warning(resp?.error?.message || "Failed to save draft");
                     return false;
                 }
-                originalRef.current = { ...originalRef.current, definitionText: text };
+                originalRef.current = {
+                    ...originalRef.current,
+                    definitionText: text,
+                    ...(withPrompts ? { prompts: withPrompts } : {}),
+                };
                 resetPagedList("drafts");
-                setSavedAt(Date.now());
+                noteSaved();
                 setPageState((prev) =>
                     prev
                         ? {
@@ -352,7 +371,7 @@ export default function DraftEditModule() {
         originalRef.current = { ...originalRef.current, definitionText: merged };
         setAiUndo([]);
         resetPagedList("drafts");
-        setSavedAt(Date.now());
+        noteSaved();
         setPageState((prev) =>
             prev
                 ? {
@@ -368,21 +387,35 @@ export default function DraftEditModule() {
     }, []);
 
     const onAiReplace = useCallback(
-        (next: string) => {
-            setAiUndo((stack) => pushAiUndo(stack, definitionText));
+        (next: string, newPrompts: Record<string, AgentPromptModel>) => {
+            const { prompts: merged, added } = withAiPrompts(prompts, newPrompts);
+            setAiUndo((stack) =>
+                pushAiUndo(stack, { definition: definitionText, addedPrompts: added }),
+            );
             setDefinitionText(next);
-            void saveDefinition(next);
+            if (added.length === 0) {
+                void saveDefinition(next);
+                return;
+            }
+            setPrompts(merged);
+            void saveDefinition(next, merged);
         },
-        [definitionText, saveDefinition],
+        [definitionText, prompts, saveDefinition],
     );
 
     const undoAiEdit = useCallback(async () => {
         const { previous, stack } = popAiUndo(aiUndo);
         if (previous === null) return;
         setAiUndo(stack);
-        setDefinitionText(previous);
-        await saveDefinition(previous);
-    }, [aiUndo, saveDefinition]);
+        setDefinitionText(previous.definition);
+        if (previous.addedPrompts.length === 0) {
+            await saveDefinition(previous.definition);
+            return;
+        }
+        const kept = withoutAiPrompts(prompts, previous.addedPrompts);
+        setPrompts(kept);
+        await saveDefinition(previous.definition, kept);
+    }, [aiUndo, prompts, saveDefinition]);
 
     const saveChanges = useCallback(async () => {
         if (!pageState) return;
@@ -480,12 +513,14 @@ export default function DraftEditModule() {
             if (dirtyConst) setConstError("");
 
             if (limits) {
-                setMaxTime(String(limits.maxTime));
-                setMaxCost(String(limits.maxCost));
+                const sentTime = maxTime;
+                const sentCost = maxCost;
+                setMaxTime((now) => (now === sentTime ? String(limits.maxTime) : now));
+                setMaxCost((now) => (now === sentCost ? String(limits.maxCost) : now));
             }
 
             resetPagedList("drafts");
-            setSavedAt(Date.now());
+            noteSaved();
 
             setPageState((prev) =>
                 prev
@@ -579,7 +614,13 @@ export default function DraftEditModule() {
         UI.openModule(pendingNav.next, pendingNav.payload);
     }, [pendingNav, saveChanges]);
 
-    const run = useDraftValidation({ pageState, setPageState, validationRequest, saveChanges });
+    const run = useDraftValidation({
+        pageState,
+        setPageState,
+        validationRequest,
+        saveChanges,
+        saveGenRef,
+    });
     const { onValidate } = run;
 
     const validatedDraftid = pageState?.draftExecutionValidated ? pageState.draftid : null;
@@ -644,7 +685,7 @@ export default function DraftEditModule() {
                 }
 
                 resetPagedList("drafts");
-                setSavedAt(Date.now());
+                noteSaved();
                 resetPagedList("agents");
 
                 setPostPublishPrompt({ open: true, isIndexed: resp.isIndexed === true });
@@ -724,9 +765,9 @@ export default function DraftEditModule() {
     }, [savedAt]);
 
     const disableValidate = run.isValidating || aiBusy;
-    const draftValidated = Boolean(
-        pageState?.draftCompilationValidated && pageState?.draftExecutionValidated,
-    );
+    const draftValidated =
+        disableSave &&
+        Boolean(pageState?.draftCompilationValidated && pageState?.draftExecutionValidated);
 
     const disablePublish =
         !draftValidated ||
@@ -768,7 +809,8 @@ export default function DraftEditModule() {
     });
     const validateTip = aiBusy ? uiText("draft.tabs.waitForAi") : "Ctrl+Enter / ⌘⏎";
 
-    const readyNoticeShown = !disablePublish && disableSave && !run.isValidating && !aiBusy;
+    const readyNoticeShown =
+        !disablePublish && disableSave && !run.isValidating && !aiBusy && !run.failed;
 
     const keysInConst = constKeys(agentConst);
     const promptsProblem = promptRowsError(prompts);
@@ -781,19 +823,13 @@ export default function DraftEditModule() {
                     isNewDraft={Boolean(pageState.isNewDraft)}
                     agentName={draftAgentName}
                     name={name}
-                    onNameChange={(next) => {
-                        setName(next);
-                        if (!titleTouchedRef.current) setTitle(next);
-                    }}
+                    onNameChange={setName}
                     tag={tag}
                     onTagChange={setTag}
                     groups={groups}
                     onGroupsChange={setGroups}
                     title={title}
-                    onTitleChange={(next) => {
-                        titleTouchedRef.current = true;
-                        setTitle(next);
-                    }}
+                    onTitleChange={setTitle}
                     maxTime={maxTime}
                     maxCost={maxCost}
                     onMaxTimeChange={setMaxTime}
@@ -959,6 +995,7 @@ export default function DraftEditModule() {
                             draftid={pageState.draftid}
                             onBeforeSend={saveBeforeAi}
                             onBusyChange={setAiBusy}
+                            onNeedsProfiles={setNeededProfiles}
                             onReplace={onAiReplace}
                             blockedReason={
                                 run.isValidating ? uiText("draft.tabs.waitForValidation") : null
@@ -968,6 +1005,7 @@ export default function DraftEditModule() {
                                     value={usedProfiles}
                                     onChange={setUsedProfiles}
                                     disabled={aiBusy}
+                                    needed={neededProfiles}
                                 />
                             }
                         />
@@ -983,7 +1021,7 @@ export default function DraftEditModule() {
                         runTip={validateTip}
                         readyToPublish={readyNoticeShown}
                         onPublish={() => void onPublish()}
-                        agentName={pageState.draftName ?? null}
+                        agentTitle={title.trim() || pageState.draftName || null}
                         onOpenErrorPath={revealErrorPath}
                         onOpenTracePath={revealTracePath}
                         onOpenAllowlist={() => UI.openModule("AllowlistConfig")}

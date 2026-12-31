@@ -20,7 +20,12 @@ import { StatTile } from "@/shared/StatTile";
 import { HoverTip } from "@/shared/HoverTip";
 import { useCachedReport, useReportViewState } from "@/shared/reportState";
 import { ReportRangeControl } from "@/shared/ReportRangeControl";
-import { type ReportRange, type RangePreset, rangeFromPayload } from "@/shared/ReportRange";
+import {
+    type ReportRange,
+    type RangePreset,
+    rangeFromPayload,
+    renewRange,
+} from "@/shared/ReportRange";
 import { RankBar } from "@/shared/RankBar";
 import { fmtCount, fmtEpoch } from "@/shared/reportFormat";
 import { ApiError } from "@/shared/apiError";
@@ -66,7 +71,7 @@ function ErrorGroups({
                             {fmtCount(g.errorCount)} error{(g.errorCount ?? 0) === 1 ? "" : "s"}
                         </span>
                         <span className="text-muted-foreground">
-                            {fmtCount(g.uniqueUsers)} users
+                            {fmtCount(g.uniqueUsers)} user{g.uniqueUsers === 1 ? "" : "s"}
                         </span>
                         <span className="text-muted-foreground">
                             {fmtEpoch(g.firstOccurredAt)} – {fmtEpoch(g.lastOccurredAt)}
@@ -102,7 +107,8 @@ function ErrorGroups({
                                     <HoverTip tip={uiText("report.queriesPrivate")}>
                                         <div className="mt-1 w-fit cursor-help text-muted-foreground">
                                             ×{fmtCount(m.occurrenceCount)} •{" "}
-                                            {fmtCount(m.uniqueUsers)} users • first{" "}
+                                            {fmtCount(m.uniqueUsers)} user
+                                            {m.uniqueUsers === 1 ? "" : "s"} • first{" "}
                                             {fmtEpoch(m.firstOccurredAt)} • last{" "}
                                             {fmtEpoch(m.lastOccurredAt)}
                                         </div>
@@ -147,6 +153,7 @@ export default function AgentErrorDetailReportModule() {
         data: report,
         loading,
         error,
+        stale,
         refresh,
     } = useCachedReport(
         `${viewKey}|${range.start.getTime()}|${range.end.getTime()}`,
@@ -226,7 +233,10 @@ export default function AgentErrorDetailReportModule() {
                 <BackButton fallback="AgentErrorReport" label="Back to the agent error report" />
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent
+                className={`space-y-4 ${stale ? "[&>*:not(:first-child)]:opacity-50" : ""}`}
+                aria-busy={loading}
+            >
                 <div className="flex items-center gap-3">
                     <ReportRangeControl value={range} onChange={setRange} />
                     <HoverTip tip="Refresh — ask the server for current data">
@@ -235,7 +245,10 @@ export default function AgentErrorDetailReportModule() {
                             variant="ghost"
                             size="icon"
                             aria-label="Refresh"
-                            onClick={refresh}
+                            onClick={() => {
+                                setRangeState(renewRange);
+                                refresh();
+                            }}
                             disabled={loading}
                         >
                             <RefreshCcw className="h-4 w-4" />
@@ -246,7 +259,10 @@ export default function AgentErrorDetailReportModule() {
 
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     <StatTile label="Errors" value={fmtCount(report?.errorCount)} />
-                    <StatTile label="Versions affected" value={fmtCount(versions.length)} />
+                    <StatTile
+                        label="Versions affected"
+                        value={report ? fmtCount(versions.length) : "—"}
+                    />
                 </div>
 
                 <div className="border rounded-xl">

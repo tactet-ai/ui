@@ -51,6 +51,7 @@ import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
 import { uiText } from "@/shared/uiText";
 
 const DEFAULT_SERVER = "default";
@@ -513,6 +514,7 @@ function ServerEditor(props: {
 
 export default function AgentServerConfigModule() {
     const canChange = useCanChangeConfig();
+    const stampSaved = useStampSaved();
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -690,6 +692,9 @@ export default function AgentServerConfigModule() {
 
             toast.success(uiText("config.serversUpdated"));
             setVersion(resp.configVersion);
+            setRes((prev) =>
+                prev ? stampSaved({ ...prev, configValue: value }, resp.configVersion) : prev,
+            );
             markSaved(servers);
             return true;
         } catch (_e) {

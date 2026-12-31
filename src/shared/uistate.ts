@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { MODULE_IMPORTS, preloadModule, type ModuleKey } from "@/shared/moduleRegistry";
+import { onUserChange } from "@/shared/userState";
 
 export type { ModuleKey } from "@/shared/moduleRegistry";
 
@@ -41,6 +42,13 @@ function prefersReducedMotion(): boolean {
 export type ReturnTo = { module: ModuleKey; payload?: ModulePayload };
 
 const RETURN_KEY = "__returnTo";
+
+onUserChange(() => {
+    navigationGuard = null;
+    state.active = "SearchHistory";
+    state.payload = undefined;
+    emit();
+});
 
 export function updatePayload(patch: ModulePayload) {
     state.payload = { ...(state.payload ?? {}), ...patch };

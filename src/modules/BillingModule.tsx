@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as API from "@/orval/tactet";
 import { InvoiceStatus, type Invoice } from "@/orval/tactet.schemas";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -65,11 +65,15 @@ export default function BillingModule() {
     const t = useUiText();
     const [current, setCurrent] = useState<Invoice | null>(null);
     const [past, setPast] = useState<Invoice | null>(null);
+    const periodRequest = useRef(0);
     const [period, setPeriod] = useState<string>(CURRENT);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
 
+    const loadingCurrent = useRef(false);
+
     const load = useCallback(async () => {
+        loadingCurrent.current = true;
         setLoading(true);
         setError(null);
         try {
@@ -82,6 +86,7 @@ export default function BillingModule() {
         } catch (e) {
             setError(errorText(e, "The current invoice could not be loaded."));
         } finally {
+            loadingCurrent.current = false;
             setLoading(false);
         }
     }, []);
@@ -91,15 +96,20 @@ export default function BillingModule() {
     }, [load]);
 
     const choosePeriod = async (value: string) => {
+        const request = ++periodRequest.current;
+        const superseded = () => request !== periodRequest.current;
         setPeriod(value);
         setError(null);
         if (value === CURRENT) {
             setPast(null);
+            if (current === null && !loadingCurrent.current) void load();
+            else setLoading(loadingCurrent.current);
             return;
         }
         setLoading(true);
         try {
             const resp = await API.getPastInvoice({ periodStart: Number(value) });
+            if (superseded()) return;
             if (!resp.success || !resp.invoice) {
                 setPast(null);
                 setError(resp.error?.message || "That invoice could not be loaded.");
@@ -107,10 +117,11 @@ export default function BillingModule() {
             }
             setPast(resp.invoice);
         } catch (e) {
+            if (superseded()) return;
             setPast(null);
             setError(errorText(e, "That invoice could not be loaded."));
         } finally {
-            setLoading(false);
+            if (!superseded()) setLoading(false);
         }
     };
 

@@ -1,35 +1,46 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import * as API from "@/orval/tactet";
+import type { AgentPromptModel } from "@/orval/tactet.schemas";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { HoverTip } from "@/shared/HoverTip";
 import { Composer } from "@/shared/Composer";
 import { errorText } from "@/shared/apiError";
-import { DRAFT_HELP_MAX, DRAFT_HELP_MIN } from "@/shared/draftHelpPrompt";
+import { DRAFT_HELP_MAX, DRAFT_HELP_MIN, missingProfileKinds } from "@/shared/draftHelpPrompt";
 import { uiText } from "@/shared/uiText";
 import { AlertTriangle, CircleCheck, Loader2, Sparkles } from "lucide-react";
 
 const REPLACED_NOTICE_MS = 3000;
+const ADDED_PROMPTS_NOTICE_MS = 8000;
+
+function addedPromptsNotice(names: string[]): string {
+    const label =
+        names.length === 1 ? uiText("aiAssist.addedPrompt") : uiText("aiAssist.addedPrompts");
+    return `${label} ${names.join(", ")}`;
+}
 
 export function DraftAiPanel({
     draftid,
     onBeforeSend,
     onReplace,
     onBusyChange,
+    onNeedsProfiles,
     profiles,
     blockedReason,
 }: {
     draftid: string;
     profiles?: ReactNode;
     onBeforeSend: () => Promise<boolean>;
-    onReplace: (definition: string) => void;
+    onReplace: (definition: string, newPrompts: Record<string, AgentPromptModel>) => void;
     onBusyChange?: (busy: boolean) => void;
+    onNeedsProfiles?: (kinds: string[]) => void;
     blockedReason?: string | null;
 }) {
     const [prompt, setPrompt] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [replacedAt, setReplacedAt] = useState<number | null>(null);
+    const [addedPrompts, setAddedPrompts] = useState<string[]>([]);
 
     useEffect(() => {
         onBusyChange?.(busy);
@@ -37,9 +48,15 @@ export function DraftAiPanel({
 
     useEffect(() => {
         if (replacedAt === null) return;
-        const timer = window.setTimeout(() => setReplacedAt(null), REPLACED_NOTICE_MS);
+        const timer = window.setTimeout(
+            () => {
+                setReplacedAt(null);
+                setAddedPrompts([]);
+            },
+            addedPrompts.length > 0 ? ADDED_PROMPTS_NOTICE_MS : REPLACED_NOTICE_MS,
+        );
         return () => window.clearTimeout(timer);
-    }, [replacedAt]);
+    }, [replacedAt, addedPrompts.length]);
 
     const tooShort = prompt.trim().length < DRAFT_HELP_MIN;
 
@@ -47,11 +64,13 @@ export function DraftAiPanel({
         if (tooShort || busy || blockedReason) return;
         setBusy(true);
         setError(null);
+        onNeedsProfiles?.([]);
         try {
             if (!(await onBeforeSend())) return;
             const resp = await API.draftHelp({ draftid: draftid, userPrompt: prompt.trim() });
             if (!resp.success) {
                 setError(resp.error?.message || "The AI could not answer.");
+                onNeedsProfiles?.(missingProfileKinds(resp.error));
                 return;
             }
             const written = (resp.agentDefinition ?? "").trim();
@@ -59,15 +78,17 @@ export function DraftAiPanel({
                 setError(uiText("aiAssist.emptyAnswer"));
                 return;
             }
-            onReplace(written);
+            const newPrompts = resp.agentPrompts ?? {};
+            onReplace(written, newPrompts);
             setPrompt("");
+            setAddedPrompts(Object.keys(newPrompts));
             setReplacedAt(Date.now());
         } catch (e) {
             setError(errorText(e, "The AI could not answer."));
         } finally {
             setBusy(false);
         }
-    }, [tooShort, busy, blockedReason, onBeforeSend, draftid, prompt, onReplace]);
+    }, [tooShort, busy, blockedReason, onBeforeSend, draftid, prompt, onReplace, onNeedsProfiles]);
 
     const note = error
         ? null
@@ -133,6 +154,7 @@ export function DraftAiPanel({
                 >
                     <CircleCheck className="h-3.5 w-3.5 text-primary" aria-hidden />
                     {uiText("aiAssist.replaced")}
+                    {addedPrompts.length > 0 ? ` ${addedPromptsNotice(addedPrompts)}` : ""}
                 </p>
             ) : null}
             {error ? (

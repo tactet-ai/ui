@@ -146,8 +146,10 @@ export const SuggestMode = {
 } as const;
 export type SuggestMode = (typeof SuggestMode)[keyof typeof SuggestMode];
 
-function commandBase(seg: Segment | undefined): string | null {
-    return typeof seg === "string" ? seg.split(".")[0] : null;
+export const COMMAND_LABEL_DELIMITER = "_";
+
+export function commandBase(seg: Segment | undefined): string | null {
+    return typeof seg === "string" ? seg.split(COMMAND_LABEL_DELIMITER)[0] : null;
 }
 
 export const CARET_MARK = "\u0000";
@@ -161,6 +163,25 @@ const asObj = (v: unknown): SchemaNode | null =>
 
 function schemaDefs(schema: AgentSchema): SchemaNode | null {
     return asObj(asObj(schema.jsonSchema)?.["$defs"]);
+}
+
+function mapValueRefName(node: unknown): string | null {
+    const obj = asObj(node);
+    if (!obj) return null;
+    if (Array.isArray(obj["anyOf"])) {
+        for (const arm of obj["anyOf"]) {
+            const found = mapValueRefName(arm);
+            if (found) return found;
+        }
+        return null;
+    }
+    const additional = refNameOf(obj["additionalProperties"]);
+    if (additional) return additional;
+    for (const value of Object.values(asObj(obj["patternProperties"]) ?? {})) {
+        const found = refNameOf(value);
+        if (found) return found;
+    }
+    return null;
 }
 
 function refNameOf(node: unknown): string | null {
@@ -377,7 +398,11 @@ function derivedSchema(): DerivedSchema | null {
         commands,
         commandKeys,
         taskKeys: defFieldSuggestions(defs, "FunctionModel", true),
-        taskArgs: defFieldSuggestions(defs, "FunctionArgModel", true),
+        taskArgs: defFieldSuggestions(
+            defs,
+            mapValueRefName(asObj(asObj(defs["FunctionModel"])?.["properties"])?.["args"]),
+            true,
+        ),
         newTaskInsert: `{\n${newTaskFields}\n},`,
         groups: schema.commandGroups ?? [],
     };
@@ -430,11 +455,27 @@ function modeForPath(path: Segment[], d: DerivedSchema | null): SuggestMode {
     return SuggestMode.Unknown;
 }
 
+export function commandBlockKeys(): string[] {
+    return derivedSchema()?.commandListKeys ?? [];
+}
+
+export function resultCommands(): string[] {
+    return getCachedAgentSchema()?.resultCommands ?? [];
+}
+
+export function resultErrorKey(): string | null {
+    return getCachedAgentSchema()?.resultErrorKey || null;
+}
+
+export function resultErrorBlock(): string | null {
+    return getCachedAgentSchema()?.resultErrorBlock || null;
+}
+
 export function commandInsertName(name: string, siblingKeys: Set<string>): string {
     if (!siblingKeys.has(name)) return name;
     let n = 1;
-    while (siblingKeys.has(`${name}.${n}`)) n++;
-    return `${name}.${n}`;
+    while (siblingKeys.has(`${name}${COMMAND_LABEL_DELIMITER}${n}`)) n++;
+    return `${name}${COMMAND_LABEL_DELIMITER}${n}`;
 }
 
 function withRepeatSuffix(ins: Suggestion[], siblingKeys: Set<string>): Suggestion[] {
@@ -736,9 +777,7 @@ function functionCallSuggestions(text: string): Suggestion[] {
 function functionArgSuggestions(text: string, functionName: string | null): Suggestion[] {
     if (!functionName) return [];
     const declared = documentFunctions(text);
-    const fn =
-        declared.find((f) => f.name === functionName) ??
-        declared.find((f) => f.name === commandBase(functionName));
+    const fn = declared.find((f) => f.name === functionName);
     const args = childOf(fn?.node, "args");
     if (args?.type !== "object") return [];
 

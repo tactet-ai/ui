@@ -36,6 +36,7 @@ import { ProfileGroups } from "@/shared/ProfileGroups";
 import { ALL_GROUPS } from "@/shared/groups";
 
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { ProfileDoc } from "@/shared/ProfileDoc";
 import { openNameSet, reopenByName, makeUiId } from "@/shared/collectionUi";
 import { DYNAMIC_FIELD_INPUT_CLASS } from "@/shared/dynamicField";
@@ -194,6 +195,7 @@ export default function LlmProfileDetailModule() {
     const ft = useFieldTitle("LlmModel");
     const dynamic = useDynamicFields("LlmModel");
     const [booting, setBooting] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [profiles, setProfiles] = useState<EditableProfile[]>([]);
     const profilesRef = useRef<EditableProfile[]>([]);
     profilesRef.current = profiles;
@@ -226,7 +228,9 @@ export default function LlmProfileDetailModule() {
             setBooting(true);
             const resp = await API.getAgentConfigPart({ part: "llm" });
             if (!resp.success) {
-                toast.error(resp.error?.message || "Failed to load LLM profiles");
+                const message = resp.error?.message || "Failed to load LLM profiles";
+                toast.error(message);
+                setError(message);
                 return;
             }
 
@@ -242,6 +246,7 @@ export default function LlmProfileDetailModule() {
                 .sort((a, b) => a.name.localeCompare(b.name));
             setProfiles(nextProfiles);
             setOpenByUiId(reopenByName(nextProfiles, keepOpenNames));
+            setError(null);
 
             const adaptersResp = await API.getLlmAdapters({});
             if (!adaptersResp.success) {
@@ -250,8 +255,10 @@ export default function LlmProfileDetailModule() {
                 setAdapters(adaptersResp.adapters ?? {});
                 setAdaptersLoaded(true);
             }
-        } catch {
-            toast.error("Failed to load LLM profiles");
+        } catch (e) {
+            const message = errorText(e, "Failed to load LLM profiles");
+            toast.error(message);
+            setError(message);
         } finally {
             setBooting(false);
         }
@@ -262,9 +269,9 @@ export default function LlmProfileDetailModule() {
     }, [loadProfiles]);
 
     useEffect(() => {
-        if (booting || !payload?.isNew) return;
+        if (booting || error || !payload?.isNew) return;
         setProfiles((prev) => (prev.some((p) => p.isNew) ? prev : [...prev, makeNewProfile()]));
-    }, [booting, payload?.isNew]);
+    }, [booting, error, payload?.isNew]);
 
     function removeLocalProfile(uiId: string) {
         setProfiles((previous) => previous.filter((profile) => profile.uiId !== uiId));
@@ -431,13 +438,13 @@ export default function LlmProfileDetailModule() {
         }
     }
 
-    async function handleDelete(uiId: string) {
+    async function handleDelete(uiId: string): Promise<boolean> {
         const profile = profiles.find((item) => item.uiId === uiId);
-        if (!profile) return;
+        if (!profile) return false;
 
         if (profile.isNew || !profile.name.trim()) {
             removeLocalProfile(uiId);
-            return;
+            return true;
         }
 
         try {
@@ -450,43 +457,41 @@ export default function LlmProfileDetailModule() {
 
             if (!response.success) {
                 toast.error(response.error?.message || "Failed to delete LLM profile");
-                return;
+                return false;
             }
 
             toast.success("LLM profile deleted");
             await loadProfiles(openNameSet(profiles, openByUiId));
+            return true;
         } catch (e) {
             toast.error(errorText(e, "Failed to delete LLM profile"));
+            return false;
         } finally {
             updateProfile(uiId, (current) => ({ ...current, isDeleting: false }));
         }
     }
 
-    const profile =
-        profiles.find((p) => (payload?.name ? p.name === payload.name : p.isNew)) ?? profiles[0];
+    const profile = profiles.find((p) => (payload?.name ? p.name === payload.name : p.isNew));
 
     const loadedKey = profile ? `${profile.uiId}:${profile.configVersion ?? ""}` : "";
     const lastKeyRef = useRef("");
     if (profile && loadedKey !== lastKeyRef.current) {
         lastKeyRef.current = loadedKey;
-        savedSnapshotRef.current = profile.isNew ? null : snapshotOf(profile);
+        savedSnapshotRef.current = snapshotOf(profile);
     }
-    const dirty =
-        !!profile &&
-        (savedSnapshotRef.current === null || snapshotOf(profile) !== savedSnapshotRef.current);
+    const dirty = !!profile && snapshotOf(profile) !== savedSnapshotRef.current;
 
     const { dialog: unsavedDialog, release: releaseGuard } = useUnsavedChanges({
         what: "profile",
         isDirty: () => {
             const current = profilesRef.current.find((p) => p.uiId === profile?.uiId);
             if (!current) return false;
-            if (savedSnapshotRef.current === null) return true;
             return snapshotOf(current) !== savedSnapshotRef.current;
         },
         onSave: async () => (profile ? handleUpsert(profile.uiId) : false),
     });
 
-    if (booting) {
+    if (booting || (!profile && payload?.isNew && !error)) {
         return (
             <Card className="w-full shadow-sm">
                 <CardHeader>
@@ -494,6 +499,16 @@ export default function LlmProfileDetailModule() {
                 </CardHeader>
                 <CardContent className="text-sm text-muted-foreground">Loading…</CardContent>
             </Card>
+        );
+    }
+
+    if (!profile && error) {
+        return (
+            <LoadFailedCard
+                title="LLM profile"
+                message={error}
+                onRetry={() => void loadProfiles()}
+            />
         );
     }
 
@@ -723,7 +738,7 @@ export default function LlmProfileDetailModule() {
                                                         url: value,
                                                     })
                                                 }
-                                                placeholder="https://api.example.com"
+                                                placeholder="https://api.example.com/v1/responses"
                                                 className={
                                                     dynamic.field("url")
                                                         ? DYNAMIC_FIELD_INPUT_CLASS
@@ -1007,25 +1022,28 @@ export default function LlmProfileDetailModule() {
                     dirty={dirty}
                     busy={!!profile.isSaving}
                     disabled={!!profile.isDeleting}
+                    creating={!!profile.isNew}
                     start={
-                        <>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-destructive hover:text-destructive"
-                                disabled={deleteDisabled}
-                                onClick={() => setDeleteTargetUiId(profile.uiId)}
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                Delete
-                            </Button>
-                            <span className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:basis-auto">
-                                {profile.usedBy.length > 0
-                                    ? uiText("delete.llmInUse")
-                                    : uiText("delete.profileCannotBeUndone")}
-                            </span>
-                        </>
+                        profile.isNew ? null : (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-destructive hover:text-destructive"
+                                    disabled={deleteDisabled}
+                                    onClick={() => setDeleteTargetUiId(profile.uiId)}
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                    Delete
+                                </Button>
+                                <span className="order-last basis-full text-xs text-muted-foreground sm:order-none sm:basis-auto">
+                                    {profile.usedBy.length > 0
+                                        ? uiText("delete.llmInUse")
+                                        : uiText("delete.profileCannotBeUndone")}
+                                </span>
+                            </>
+                        )
                     }
                 />
             </Card>
@@ -1040,9 +1058,9 @@ export default function LlmProfileDetailModule() {
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete LLM profile</AlertDialogTitle>
                         <AlertDialogDescription>
-                            If there are agents using{" "}
-                            <span className="font-semibold">{profile.name || "this profile"}</span>,
-                            they will fail. Are you sure?
+                            Delete{" "}
+                            <span className="font-semibold">{profile.name || "this profile"}</span>?{" "}
+                            {uiText("delete.profileCannotBeUndone")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -1053,7 +1071,8 @@ export default function LlmProfileDetailModule() {
                                 const uiId = deleteTargetUiId;
                                 setDeleteTargetUiId(null);
                                 if (uiId) {
-                                    void handleDelete(uiId).then(() => {
+                                    void handleDelete(uiId).then((deleted) => {
+                                        if (!deleted) return;
                                         releaseGuard();
                                         UI.goBack("LlmProfile");
                                     });

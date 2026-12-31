@@ -8,6 +8,7 @@ import {
     type SetStateAction,
 } from "react";
 import { errorText } from "./apiError";
+import { onUserChange } from "@/shared/userState";
 
 export const PAGE_LIMIT = 1000;
 export const PAGE_SIZE = 10;
@@ -24,6 +25,11 @@ type Snapshot<T> = { items: T[]; cursor: string | null; loaded: boolean };
 const snapshots = new Map<string, Snapshot<unknown>>();
 const viewStates = new Map<string, unknown>();
 const resetListeners = new Map<string, Set<() => void>>();
+
+onUserChange(() => {
+    snapshots.clear();
+    viewStates.clear();
+});
 
 export function resetPagedList(cacheKey: string): void {
     snapshots.delete(cacheKey);
@@ -62,22 +68,25 @@ export function usePagedList<T>(
         snapshots.set(cacheKey, { items, cursor, loaded });
     }, [cacheKey, items, cursor, loaded]);
 
+    const latestRequest = useRef(0);
+
     const fetchFrom = useCallback(async (c: string | null): Promise<PageResult<T> | null> => {
+        const request = ++latestRequest.current;
         setLoading(true);
         setError(null);
+        let res: PageResult<T> | null = null;
+        let failure: string | null = null;
         try {
-            const res = await fetchRef.current(c);
-            if (!res.success) {
-                setError(res.errorMessage ?? "Failed to load.");
-                return null;
-            }
-            return res;
+            const page = await fetchRef.current(c);
+            if (page.success) res = page;
+            else failure = page.errorMessage ?? "Failed to load.";
         } catch (e) {
-            setError(errorText(e, "Failed to load."));
-            return null;
-        } finally {
-            setLoading(false);
+            failure = errorText(e, "Failed to load.");
         }
+        if (request !== latestRequest.current) return null;
+        setLoading(false);
+        setError(failure);
+        return res;
     }, []);
 
     useEffect(() => {
@@ -103,13 +112,20 @@ export function usePagedList<T>(
         setCursor(res.nextCursor);
     }, [cursor, fetchFrom]);
 
-    const reload = useCallback(async () => {
-        const res = await fetchFrom(null);
-        if (!res) return;
-        setItems(res.items);
-        setCursor(res.nextCursor);
-        setLoaded(true);
-    }, [fetchFrom]);
+    const reload = useCallback(
+        async (opts?: { clear?: boolean }) => {
+            if (opts?.clear) {
+                setItems([]);
+                setCursor(null);
+            }
+            const res = await fetchFrom(null);
+            if (!res) return;
+            setItems(res.items);
+            setCursor(res.nextCursor);
+            setLoaded(true);
+        },
+        [fetchFrom],
+    );
 
     const mutate = useCallback((updater: (items: T[]) => T[]) => {
         setItems((prev) => updater(prev));

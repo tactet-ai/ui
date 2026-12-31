@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { HoverTip } from "@/shared/HoverTip";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { ReportRangeControl } from "@/shared/ReportRangeControl";
+import { renewRange, type ReportRange } from "@/shared/ReportRange";
 import { useCachedReport, useReportRange, useReportViewState } from "@/shared/reportState";
 import { SortHeaderButton, type SortDir } from "@/shared/SortHeaderButton";
 import {
@@ -76,6 +77,7 @@ export default function AgentErrorReportModule() {
         data: report,
         loading,
         error,
+        stale,
         refresh,
     } = useCachedReport(
         `${VIEW_KEY}|${range.start.getTime()}|${range.end.getTime()}`,
@@ -127,8 +129,14 @@ export default function AgentErrorReportModule() {
     );
 
     const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-    const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const currentPage = Math.min(Math.max(1, page), pageCount);
+    const pageRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
     const maxErrors = rows.reduce((m, r) => Math.max(m, r.errorCount ?? 0), 0);
+
+    const onRangeChange = (r: ReportRange) => {
+        setPage(1);
+        setRange(r);
+    };
 
     const setSort = (key: SortKey) => {
         setPage(1);
@@ -166,16 +174,22 @@ export default function AgentErrorReportModule() {
                 <ModuleCardTitle title="Agent error report" />
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent
+                className={`space-y-4 ${stale ? "[&>*:not(:first-child)]:opacity-50" : ""}`}
+                aria-busy={loading}
+            >
                 <div className="flex items-center gap-3">
-                    <ReportRangeControl value={range} onChange={setRange} />
+                    <ReportRangeControl value={range} onChange={onRangeChange} />
                     <HoverTip tip="Refresh — ask the server for current data">
                         <Button
                             type="button"
                             variant="ghost"
                             size="icon"
                             aria-label="Refresh"
-                            onClick={refresh}
+                            onClick={() => {
+                                setRange(renewRange);
+                                refresh();
+                            }}
                             disabled={loading}
                         >
                             <RefreshCcw className="h-4 w-4" />
@@ -286,7 +300,7 @@ export default function AgentErrorReportModule() {
                                             {fmtCount(a.executionCount)}
                                         </TableCell>
                                         <TableCell className="tabular-nums">
-                                            {fmtRate(a.errorRate)}
+                                            {fmtRate(a.errorRate, a.executionCount)}
                                         </TableCell>
                                         <TableCell className="tabular-nums">
                                             {fmtCount(a.uniqueUsers)}
@@ -305,14 +319,14 @@ export default function AgentErrorReportModule() {
                 </div>
 
                 <Pager
-                    page={page - 1}
+                    page={currentPage - 1}
                     pageCount={pageCount}
                     total={rows.length}
                     totalLabel="agents"
                     loading={false}
                     onFirst={() => setPage(1)}
-                    onPrev={() => setPage((p) => Math.max(1, p - 1))}
-                    onNext={() => setPage((p) => Math.min(pageCount, p + 1))}
+                    onPrev={() => setPage(Math.max(1, currentPage - 1))}
+                    onNext={() => setPage(Math.min(pageCount, currentPage + 1))}
                     onLast={() => setPage(pageCount)}
                 />
             </CardContent>

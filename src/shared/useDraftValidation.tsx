@@ -1,6 +1,7 @@
 import {
     type Dispatch,
     type ReactNode,
+    type RefObject,
     type SetStateAction,
     useCallback,
     useEffect,
@@ -30,11 +31,13 @@ export function useDraftValidation({
     setPageState,
     validationRequest,
     saveChanges,
+    saveGenRef,
 }: {
     pageState: DraftResponseModel | null;
     setPageState: Dispatch<SetStateAction<DraftResponseModel | null>>;
     validationRequest: string;
     saveChanges: () => Promise<{ success: boolean } | undefined>;
+    saveGenRef: RefObject<number>;
 }) {
     const [traceItems, setTraceItems] = useState<TraceItem[]>([]);
     const [validationErrors, setValidationErrors] = useState<ValidationResult[] | null>(null);
@@ -128,6 +131,7 @@ export function useDraftValidation({
 
             const saved = await saveChanges();
             if (!saved?.success) return;
+            const savedBeforeRun = saveGenRef.current;
 
             if (!answers) {
                 setTraceItems([]);
@@ -211,7 +215,12 @@ export function useDraftValidation({
                             setIsValidating(false);
                             setAskWithoutForm(false);
 
-                            if (resp.validationSuccess) {
+                            if (resp.validationSuccess && saveGenRef.current !== savedBeforeRun) {
+                                markNotValidated();
+                                setValidationErrors(null);
+                                setRuntimeError(null);
+                                askBeforeRunRef.current = null;
+                            } else if (resp.validationSuccess) {
                                 setPageState((prev) =>
                                     prev
                                         ? {
@@ -263,12 +272,16 @@ export function useDraftValidation({
             inConversation,
             setPageState,
             markNotValidated,
+            saveGenRef,
         ],
     );
 
     const startOver = useCallback(() => {
         setInConversation(false);
         setFollowupRequest("");
+        setPendingAsk(null);
+        setAskWithoutForm(false);
+        askBeforeRunRef.current = null;
     }, []);
 
     const clearOutput = useCallback(() => {

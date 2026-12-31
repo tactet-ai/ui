@@ -54,13 +54,14 @@ export function bandIconBox(index: number) {
 export function schematicRows(
     role: UserRole | null | undefined,
     expanded?: string,
+    serviceLevel?: string | null,
 ): SchematicRow[] {
     const hasMenu = canSeeDevActions(role);
     const rows: SchematicRow[] = [{ kind: "pinned", label: "New search" }];
     if (hasMenu) rows.push({ kind: "switch", label: "Platform · Searches" });
 
     if (hasMenu) {
-        for (const group of railGroupsFor(role)) {
+        for (const group of railGroupsFor(role, serviceLevel)) {
             rows.push({ kind: "group", label: group.label });
             if (group.label === expanded) {
                 for (const item of group.items) rows.push({ kind: "item", label: item.label });
@@ -77,9 +78,12 @@ export function schematicRows(
     return rows;
 }
 
-export function tourBeats(role: UserRole | null | undefined): TourBeat[] {
+export function tourBeats(
+    role: UserRole | null | undefined,
+    serviceLevel?: string | null,
+): TourBeat[] {
     const hasMenu = canSeeDevActions(role);
-    const base = schematicRows(role);
+    const base = schematicRows(role, undefined, serviceLevel);
 
     const beats: TourBeat[] = [
         {
@@ -104,8 +108,8 @@ export function tourBeats(role: UserRole | null | undefined): TourBeat[] {
             body: uiText("welcome.platform.body"),
         });
 
-        for (const group of railGroupsFor(role)) {
-            const rows = schematicRows(role, group.label);
+        for (const group of railGroupsFor(role, serviceLevel)) {
+            const rows = schematicRows(role, group.label, serviceLevel);
             const at = rows.findIndex((r) => r.kind === "group" && r.label === group.label);
             if (at < 0) continue;
             beats.push({
@@ -126,7 +130,7 @@ export function tourBeats(role: UserRole | null | undefined): TourBeat[] {
         });
     }
 
-    [
+    const icons = [
         {
             id: "auditLog",
             title: uiText("welcome.icon.auditLog.title"),
@@ -142,7 +146,8 @@ export function tourBeats(role: UserRole | null | undefined): TourBeat[] {
             title: uiText("welcome.icon.help.title"),
             body: uiText("welcome.icon.help.body"),
         },
-    ].forEach((icon, i) => {
+    ];
+    (hasMenu ? icons : []).forEach((icon, i) => {
         beats.push({
             id: `icon:${icon.id}`,
             target: { kind: "icon", index: i },

@@ -1,14 +1,14 @@
 import type { AgentTitleModel } from "@/orval/tactet.schemas";
 
 export type MatchOutcome =
-    | { kind: "run"; agentName: string }
+    | { kind: "run"; agent: AgentTitleModel }
     | { kind: "confirm"; agent: AgentTitleModel }
     | { kind: "noMatch" };
 
 export function decideSearch(
     agent: AgentTitleModel | null | undefined,
-    confirmRun = false,
+    confirmRun = true,
 ): MatchOutcome {
     if (!agent) return { kind: "noMatch" };
-    return confirmRun ? { kind: "confirm", agent } : { kind: "run", agentName: agent.agentName };
+    return confirmRun ? { kind: "confirm", agent } : { kind: "run", agent };
 }

@@ -12,6 +12,7 @@ import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
 import { uiText } from "@/shared/uiText";
@@ -52,6 +53,7 @@ const PART_LABELS: Partial<Record<AgentConfigPart, string>> = {
 
 export default function HooksConfigModule() {
     const canChange = useCanChangeConfig();
+    const stampSaved = useStampSaved();
     const fh = useFieldHelp("HooksModel");
     const ft = useFieldTitle("HooksModel");
     const [loaded, setLoaded] = useState<ConfigPartResponseModel | null>(null);
@@ -100,11 +102,7 @@ export default function HooksConfigModule() {
                 return false;
             }
             toast.success(uiText("config.hooksUpdated"));
-            setLoaded({
-                ...loaded,
-                configValue: nextConfigPart,
-                configVersion: resp.configVersion,
-            });
+            setLoaded(stampSaved({ ...loaded, configValue: nextConfigPart }, resp.configVersion));
             const saved = hooksToForm(nextConfigPart);
             setForm(saved);
             markSaved(saved);

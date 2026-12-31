@@ -3,8 +3,7 @@ import * as UI from "@/shared/uistate";
 import { BackButton } from "@/shared/BackButton";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { SendHorizontal } from "lucide-react";
+import { SendButton } from "@/shared/SendButton";
 import { Composer } from "@/shared/Composer";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
@@ -25,8 +24,12 @@ export default function AgentRunModule() {
         if (!canSubmit) return;
         const q = query.trim();
         if (!q) return;
-        UI.openModule("SearchConversation", { request: q, agentName });
-    }, [agentName, canSubmit, query]);
+        UI.openModule("SearchConversation", {
+            request: q,
+            agentName,
+            agentTitle: payload?.agentTitle,
+        });
+    }, [agentName, canSubmit, query, payload?.agentTitle]);
 
     const onKeyDown = useCallback(
         (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -61,17 +64,7 @@ export default function AgentRunModule() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={onKeyDown}
-                    action={
-                        <Button
-                            type="button"
-                            size="sm"
-                            onClick={handleSubmit}
-                            disabled={!canSubmit}
-                        >
-                            <SendHorizontal className="h-4 w-4" aria-hidden />
-                            Send
-                        </Button>
-                    }
+                    action={<SendButton onClick={handleSubmit} disabled={!canSubmit} />}
                 />
             </CardContent>
         </Card>

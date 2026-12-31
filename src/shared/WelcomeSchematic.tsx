@@ -8,19 +8,22 @@ import {
     schematicRows,
 } from "@/shared/welcomeTour";
 import { type Box, rowBox, targetBox } from "@/shared/welcomeLayout";
+import { canSeeDevActions } from "@/shared/railGroups";
 
 export function WelcomeSchematic({
     role,
+    serviceLevel,
     expand,
     target,
     reduced,
 }: {
     role: UserRole | null | undefined;
+    serviceLevel?: string | null;
     expand?: string;
     target: BeatTarget;
     reduced?: boolean;
 }) {
-    const rows = schematicRows(role, expand);
+    const rows = schematicRows(role, expand, serviceLevel);
     const box = targetBox(target, rows);
 
     return (
@@ -52,7 +55,7 @@ export function WelcomeSchematic({
                     Your account
                 </span>
 
-                {[Logs, NotebookText, Mail].map((Icon, i) => (
+                {(canSeeDevActions(role) ? [Logs, NotebookText, Mail] : []).map((Icon, i) => (
                     <span
                         key={i}
                         className="absolute flex items-center justify-center"

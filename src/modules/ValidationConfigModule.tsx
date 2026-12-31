@@ -14,6 +14,7 @@ import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
+import { useStampSaved } from "@/shared/savedStamp";
 import { uiText } from "@/shared/uiText";
 
 function SectionHeading({ title, hint }: { title: string; hint: string }) {
@@ -28,7 +29,7 @@ function SectionHeading({ title, hint }: { title: string; hint: string }) {
 export default function ValidationConfigModule() {
     const canChange = useCanChangeConfig();
     const fh = useFieldHelp("AgentValidationModel");
-    const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
+    const stampSaved = useStampSaved();
     const [loading, setLoading] = useState(true);
     const [model, setModel] = useState<ConfigPartResponseModel | null>(null);
     const [configPart, setConfigPart] = useState<AgentValidationModel>();
@@ -46,7 +47,6 @@ export default function ValidationConfigModule() {
                     setLoading(false);
                     return;
                 }
-                setRes(res);
                 setModel(res);
                 setConfigPart(res.configValue as AgentValidationModel);
                 markSaved(res.configValue as AgentValidationModel);
@@ -72,7 +72,7 @@ export default function ValidationConfigModule() {
                 toast.error(res.error?.message ?? "Update failed.");
                 return false;
             }
-            setModel({ ...model, configVersion: res.configVersion });
+            setModel(stampSaved({ ...model, configValue: configPart }, res.configVersion));
             markSaved(configPart);
             toast.success(
                 `Agent runtime validation checks updated. ${uiText("config.appliesToNewRuns")}`,
@@ -98,7 +98,7 @@ export default function ValidationConfigModule() {
         <Card className="w-full shadow-sm">
             <CardHeader>
                 <ModuleCardTitle title="Agent runtime" />
-                <UpdatedBy obj={res} />
+                <UpdatedBy obj={model} />
             </CardHeader>
             <ConfigFields readOnly={!canChange}>
                 <CardContent className="space-y-6">

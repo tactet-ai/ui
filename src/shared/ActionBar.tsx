@@ -10,8 +10,9 @@ export function ActionBar({
     disabled = false,
     message,
     start,
-    label = "Update",
+    label,
     readOnly = false,
+    creating = false,
 }: {
     onUpdate: () => void;
     dirty: boolean;
@@ -21,6 +22,7 @@ export function ActionBar({
     start?: ReactNode;
     label?: string;
     readOnly?: boolean;
+    creating?: boolean;
 }) {
     const canUpdate = dirty && !busy && !disabled && !readOnly;
 
@@ -67,7 +69,11 @@ export function ActionBar({
             </span>
             <Button onClick={onUpdate} disabled={!canUpdate} variant="outline">
                 <Save className="h-4 w-4" />
-                {busy ? "Updating…" : label}
+                {busy
+                    ? creating
+                        ? "Creating…"
+                        : "Updating…"
+                    : (label ?? (creating ? "Create" : "Update"))}
             </Button>
         </div>
     );

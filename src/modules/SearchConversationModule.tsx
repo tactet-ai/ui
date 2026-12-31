@@ -11,7 +11,8 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, SendHorizontal, Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
+import { SendButton } from "@/shared/SendButton";
 import { Composer } from "@/shared/Composer";
 import { useJsonStream, type StreamJsonMessage } from "@/shared/useJsonStream";
 import { AskInputsForm, type AskBlockAnswers, type AskBlocks } from "@/shared/AskInputsForm";
@@ -55,7 +56,13 @@ type PayloadType = {
     request?: string;
     convid?: string;
     agentName?: string;
+    agentTitle?: string;
 };
+
+type AgentRef = { agentName: string; agentTitle: string };
+
+const titleOf = (o: { agentName?: string | null; agentTitle?: string | null } | null | undefined) =>
+    o?.agentTitle || o?.agentName || "";
 
 type ConversationTurn = ConversationElementModel & {
     _final?: ExecAgentResponseModel | null;
@@ -74,6 +81,7 @@ type LiveTurn = {
 type PendingAsk = {
     askInput: AskBlocks;
     agentName: string;
+    agentTitle: string;
 };
 
 function renderPart(part: ContentPartApi, idx: number) {
@@ -174,12 +182,22 @@ function ResponseBubble({
                     )}
 
                     <div className="text-xs text-muted-foreground">
-                        {agentName} · {formatFullLocal(at)}
+                        {agentTitle || agentName} · {formatFullLocal(at)}
                     </div>
                 </div>
             </div>
         </div>
     );
+}
+
+function openAskOf(turns: ConversationElementModel[]): PendingAsk | null {
+    const last = turns.at(-1);
+    if (!last || last.resultCode !== "ask" || !hasAskBlocks(last.askInput)) return null;
+    return {
+        askInput: last.askInput,
+        agentName: last.response?.agentName ?? "",
+        agentTitle: titleOf(last.response),
+    };
 }
 
 let matchedAgentName: string | null = null;
@@ -191,7 +209,21 @@ export default function SearchConversationModule() {
     const initialConvid = payload.convid ?? null;
     const initialAgentName = payload.agentName ?? null;
 
-    const [convid, setConvid] = useState<string | null>(initialConvid);
+    const [convid, setConvidState] = useState<string | null>(initialConvid);
+    const convidRef = useRef<string | null>(null);
+    const mountedRef = useRef(true);
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+        };
+    }, []);
+    const setConvid = (id: string | null) => {
+        convidRef.current = id;
+        setConvidState(id);
+        if (mountedRef.current) UI.updatePayload({ convid: id ?? undefined });
+    };
+    const runIdRef = useRef(0);
     const [conversation, setConversation] = useState<ConversationTurn[]>([]);
 
     const liveRef = useRef<LiveTurn | null>(null);
@@ -204,7 +236,7 @@ export default function SearchConversationModule() {
         liveRef.current = live;
     }, [live]);
 
-    const { start, cancel } = useJsonStream<ExecAgentResponseModel>();
+    const { start, cancel, detach } = useJsonStream<ExecAgentResponseModel>();
 
     const lastConversationSizeRef = useRef(0);
 
@@ -236,9 +268,17 @@ export default function SearchConversationModule() {
 
     const [followupNoMatch, setFollowupNoMatch] = useState(false);
     const [toConfirm, setToConfirm] = useState<AgentTitleModel | null>(null);
+    const followupRef = useRef<HTMLTextAreaElement>(null);
+    const focusFollowup = useRef(false);
     const [matching, setMatching] = useState(false);
 
     const canSubmit = !loadingAgentExec && !matching;
+
+    useEffect(() => {
+        if (!canSubmit || !focusFollowup.current) return;
+        focusFollowup.current = false;
+        followupRef.current?.focus();
+    });
 
     useEffect(() => {
         const scrollEl = document.scrollingElement ?? document.documentElement;
@@ -264,36 +304,53 @@ export default function SearchConversationModule() {
     }, [live?.progressText, live?.parts.length]);
 
     useEffect(() => {
-        if (!initialConvid) return;
+        if (!initialConvid || initialConvid === convidRef.current) return;
+        runIdRef.current += 1;
+        detach();
+        convidRef.current = initialConvid;
+        setConvidState(initialConvid);
+        setConversation([]);
         setLive(null);
+        setLoadingAgentExec(false);
         setPendingAsk(null);
+        askBeforeRunRef.current = null;
+        setFollowupNoMatch(false);
+        setToConfirm(null);
+        let current = true;
         (async () => {
             try {
                 const resp = await API.getConversation({ convid: initialConvid });
+                if (!current) return;
 
                 if (!resp.success) {
                     toast.error(resp.error?.message ?? "Failed to load conversation");
                     UI.goBack("SearchHistory");
                     return;
                 }
-                setConvid(resp.convid ?? initialConvid);
                 setConversation(resp.conversation ?? []);
                 const lastTurn = (resp.conversation ?? []).at(-1);
                 matchedAgentName = lastTurn?.response?.agentName ?? initialAgentName ?? null;
-                matchedAgentTitle = matchedAgentName;
+                matchedAgentTitle = titleOf(lastTurn?.response) || matchedAgentName;
+                setPendingAsk(openAskOf(resp.conversation ?? []));
                 setSearchBox1("");
             } catch {
+                if (!current) return;
                 toast.error("Failed to load conversation");
                 UI.goBack("SearchHistory");
             }
         })();
+        return () => {
+            current = false;
+        };
     }, [initialConvid]);
 
     const reloadConversation = async (id: string | null) => {
         if (!id) return;
         try {
             const resp = await API.getConversation({ convid: id });
-            if (resp.success) setConversation(resp.conversation ?? []);
+            if (!resp.success) return;
+            setConversation(resp.conversation ?? []);
+            setPendingAsk(openAskOf(resp.conversation ?? []));
         } catch {
             toast.error("Failed to load conversation");
         }
@@ -332,9 +389,10 @@ export default function SearchConversationModule() {
             signalTabAttention(
                 asking ? "Input needed" : resp.success ? "Result ready" : "Run failed",
             );
-            if (resp.convid) setConvid(resp.convid ?? null);
+            if (resp.convid && resp.convid !== convidRef.current) setConvid(resp.convid);
             matchedAgentName = resp.agentName ?? liveRef.current?.agentName ?? null;
-            matchedAgentTitle = liveRef.current?.agentTitle ?? matchedAgentName ?? null;
+            matchedAgentTitle =
+                resp.agentTitle || liveRef.current?.agentTitle || matchedAgentName || null;
 
             if (asking) {
                 setLoadingAgentExec(false);
@@ -346,7 +404,11 @@ export default function SearchConversationModule() {
                         request: prev.request,
                         respondedAt: Date.now(),
                         resultCode: resp.resultCode || "ask",
-                        response: { agentName, parts: prev.parts },
+                        response: {
+                            agentName,
+                            agentTitle: resp.agentTitle || prev.agentTitle,
+                            parts: prev.parts,
+                        },
                         _final: resp,
                     };
 
@@ -357,6 +419,7 @@ export default function SearchConversationModule() {
                 setPendingAsk({
                     askInput,
                     agentName: resp.agentName ?? matchedAgentName ?? "",
+                    agentTitle: matchedAgentTitle ?? titleOf(resp),
                 });
                 setSearchBox1("");
                 return;
@@ -364,7 +427,9 @@ export default function SearchConversationModule() {
 
             const askBefore = askBeforeRunRef.current;
             askBeforeRunRef.current = null;
-            setPendingAsk(resp.success ? null : askBefore);
+            setPendingAsk(
+                resp.success || resp.resultCode === "unknownConversation" ? null : askBefore,
+            );
 
             if (resp.resultCode === "conversationChanged") {
                 setLoadingAgentExec(false);
@@ -385,7 +450,16 @@ export default function SearchConversationModule() {
                     setConvid(null);
                 }
                 toast.error(resp.error?.message ?? "The agent could not be run. Try again.");
-                setLive((prev) => (prev ? { ...prev, progressText: "", final: resp } : prev));
+                setLive((prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              agentTitle: resp.agentTitle || prev.agentTitle,
+                              progressText: "",
+                              final: resp,
+                          }
+                        : prev,
+                );
                 return;
             }
 
@@ -402,6 +476,7 @@ export default function SearchConversationModule() {
                     resultCode: resp.resultCode || "success",
                     response: {
                         agentName,
+                        agentTitle: resp.agentTitle || prev.agentTitle,
                         parts: prev.parts,
                     },
                     _final: resp,
@@ -424,12 +499,22 @@ export default function SearchConversationModule() {
             return;
         }
 
-        matchedAgentName = payload.agentName;
-        matchedAgentTitle = payload.agentName;
-        void handleSubmitAgentExec(payload.agentName, initialRequest);
+        const agent = {
+            agentName: payload.agentName,
+            agentTitle: payload.agentTitle || payload.agentName,
+        };
+        matchedAgentName = agent.agentName;
+        matchedAgentTitle = agent.agentTitle;
+        void handleSubmitAgentExec(agent, initialRequest);
     }, [initialRequest, initialConvid, conversation.length, payload.agentName]);
 
+    const runConfirmed = (agent: AgentTitleModel) => {
+        setToConfirm(null);
+        void handleSubmitAgentExec({ agentName: agent.agentName, agentTitle: titleOf(agent) });
+    };
+
     const submitFollowup = async () => {
+        if (toConfirm) return runConfirmed(toConfirm);
         const q = searchBox1.trim();
         if (!q || !canSubmit) return;
 
@@ -445,9 +530,15 @@ export default function SearchConversationModule() {
                 return;
             }
             const outcome = decideSearch(resp.agent, options.confirmRun);
-            if (outcome.kind === "run") void handleSubmitAgentExec(outcome.agentName);
-            else if (outcome.kind === "confirm") setToConfirm(outcome.agent);
-            else setFollowupNoMatch(true);
+            if (outcome.kind === "run") {
+                void handleSubmitAgentExec({
+                    agentName: outcome.agent.agentName,
+                    agentTitle: titleOf(outcome.agent),
+                });
+            } else if (outcome.kind === "confirm") {
+                setToConfirm(outcome.agent);
+                focusFollowup.current = true;
+            } else setFollowupNoMatch(true);
         } catch (e) {
             toast.error(errorText(e, "Could not search for a matching agent."));
         } finally {
@@ -463,7 +554,7 @@ export default function SearchConversationModule() {
     };
 
     const handleSubmitAgentExec = async (
-        agentNameOverride: string | null = null,
+        agentOverride: AgentRef | null = null,
         queryOverride?: string,
         answers?: AskBlockAnswers,
     ) => {
@@ -471,11 +562,11 @@ export default function SearchConversationModule() {
         const fallbackQuery =
             conversation.length > 0 ? conversation[conversation.length - 1].request : "";
         const q = (queryOverride ?? "").trim() || (sb === "" ? fallbackQuery : sb);
-        const agentName = agentNameOverride ?? matchedAgentName;
+        const agentName = agentOverride?.agentName ?? matchedAgentName;
 
         if (!q || !agentName) return;
 
-        const agentTitle = matchedAgentTitle ?? agentName;
+        const agentTitle = agentOverride?.agentTitle || matchedAgentTitle || agentName;
 
         matchedAgentName = agentName;
         matchedAgentTitle = agentTitle;
@@ -483,7 +574,7 @@ export default function SearchConversationModule() {
         resetPagedList("searchHistory");
 
         answeringRef.current = !!answers;
-        askBeforeRunRef.current = answers ? null : pendingAsk;
+        askBeforeRunRef.current = pendingAsk;
         setPendingAsk(null);
         const restoreAsk = () => {
             setPendingAsk(askBeforeRunRef.current);
@@ -501,6 +592,8 @@ export default function SearchConversationModule() {
             final: null,
         });
 
+        const runId = ++runIdRef.current;
+        const mine = () => runId === runIdRef.current;
         try {
             start({
                 url: API.getExecAgentUrl(),
@@ -510,13 +603,27 @@ export default function SearchConversationModule() {
                     agentName,
                     stream: true,
                 } satisfies ExecuteAgentModel,
-                onMessage: (msg) => handleStreamMessage(msg),
-                onError: () => {
+                onMessage: (msg) => {
+                    if (mine()) handleStreamMessage(msg);
+                },
+                onError: (err) => {
+                    if (!mine()) return;
                     signalTabAttention("Search failed");
-                    setLive(null);
+                    const message = errorText(err, uiText("run.connectionLost"));
+                    setLive((prev) =>
+                        prev
+                            ? {
+                                  ...prev,
+                                  progressText: "",
+                                  final: { success: false, error: { message, data: {} } },
+                              }
+                            : prev,
+                    );
                     restoreAsk();
                 },
                 onClose: ({ cancelled }) => {
+                    resetPagedList("searchHistory");
+                    if (!mine()) return;
                     setLoadingAgentExec(false);
                     if (!cancelled) return;
                     setLive(null);
@@ -611,7 +718,7 @@ export default function SearchConversationModule() {
 
                                             <ResponseBubble
                                                 agentName={turn.response.agentName ?? ""}
-                                                agentTitle={turn.response.agentName}
+                                                agentTitle={titleOf(turn.response)}
                                                 at={turn.respondedAt}
                                                 parts={rt.parts}
                                                 final={turn._final ?? null}
@@ -655,13 +762,13 @@ export default function SearchConversationModule() {
                         <div className="pt-2">
                             <AskInputsForm
                                 askInput={pendingAsk.askInput}
-                                agentName={pendingAsk.agentName}
-                                disabled={loadingAgentExec}
+                                agentTitle={pendingAsk.agentTitle}
+                                disabled={!canSubmit}
                                 onSubmit={(answers) => {
                                     const ask = pendingAsk;
                                     matchedAgentName = ask.agentName;
-                                    matchedAgentTitle = ask.agentName;
-                                    void handleSubmitAgentExec(ask.agentName, undefined, answers);
+                                    matchedAgentTitle = ask.agentTitle;
+                                    void handleSubmitAgentExec(ask, undefined, answers);
                                 }}
                             />
                         </div>
@@ -678,22 +785,22 @@ export default function SearchConversationModule() {
                                     setFollowupNoMatch(false);
                                     setToConfirm(null);
                                 }}
-                                onKeyDown={onTextareaEnter(() => void submitFollowup())}
+                                ref={followupRef}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Escape" && toConfirm) {
+                                        e.preventDefault();
+                                        setToConfirm(null);
+                                        return;
+                                    }
+                                    onTextareaEnter(() => void submitFollowup())(e);
+                                }}
                                 disabled={!canSubmit}
                                 action={
-                                    <Button
-                                        type="button"
-                                        size="sm"
+                                    <SendButton
                                         onClick={() => void submitFollowup()}
                                         disabled={!canSubmit || !searchBox1.trim()}
-                                    >
-                                        {matching ? (
-                                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                                        ) : (
-                                            <SendHorizontal className="h-4 w-4" aria-hidden />
-                                        )}
-                                        Send
-                                    </Button>
+                                        busy={matching}
+                                    />
                                 }
                             />
                         </div>
@@ -722,17 +829,7 @@ export default function SearchConversationModule() {
                         </AlertDialog>
 
                         {followupNoMatch ? <NoAgentMatch /> : null}
-                        {toConfirm ? (
-                            <ConfirmAgentRun
-                                agent={toConfirm}
-                                onRun={() => {
-                                    const agent = toConfirm;
-                                    setToConfirm(null);
-                                    void handleSubmitAgentExec(agent.agentName);
-                                }}
-                                onCancel={() => setToConfirm(null)}
-                            />
-                        ) : null}
+                        {toConfirm ? <ConfirmAgentRun agent={toConfirm} /> : null}
                     </div>
                 </CardContent>
             </Card>
