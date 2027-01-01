@@ -351,11 +351,11 @@ export default function AgentViewModule() {
     }, [lockedElsewhere, refreshIndexState]);
 
     const highlightPath = payload?.highlightPath;
-    const shownDefinition = displayAgent?.agentDefinition;
+    const shownDefinition = displayAgent?.agentCode;
     useEffect(() => {
         if (!highlightPath || typeof shownDefinition !== "string") return;
         if (!findPathRange(highlightPath, shownDefinition)) {
-            toast.info(`${highlightPath} is not in the definition shown here.`);
+            toast.info(`${highlightPath} is not in the agent code shown here.`);
         }
     }, [highlightPath, shownDefinition]);
 
@@ -1092,7 +1092,7 @@ export default function AgentViewModule() {
                         ) : null}
 
                         <div className="space-y-0.5">
-                            <div className="text-sm font-medium">Agent definition</div>
+                            <div className="text-sm font-medium">Agent code</div>
                             <UpdatedBy obj={displayAgent} />
                         </div>
 
@@ -1130,7 +1130,7 @@ export default function AgentViewModule() {
                             </div>
                         ) : displayAgent ? (
                             <JsonCodeBlock
-                                value={displayAgent.agentDefinition}
+                                value={displayAgent.agentCode}
                                 highlightPath={payload?.highlightPath}
                             />
                         ) : null}

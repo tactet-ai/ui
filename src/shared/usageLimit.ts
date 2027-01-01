@@ -2,12 +2,13 @@ import type { ErrorResponseModel } from "@/orval/tactet.schemas";
 import { fmtLocalShort } from "@/shared/commonFuncs";
 
 const SECONDS_CEILING = 1e11;
+const RESET_LIKE_KEY = /reset/i;
 
 export function usageLimitResetAt(error: ErrorResponseModel | null | undefined): number | null {
     const data = error?.data;
     const raw = data?.["resetAt"];
     if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) {
-        if (data && Object.keys(data).length > 0) {
+        if (data && Object.keys(data).some((key) => RESET_LIKE_KEY.test(key))) {
             console.error("Usage limit detail carried no usable resetAt:", data);
         }
         return null;

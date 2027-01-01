@@ -60,6 +60,11 @@ export function openSubModule(next: ModuleKey, payload?: ModulePayload) {
     openModule(next, { ...(payload ?? {}), [RETURN_KEY]: returnTo });
 }
 
+export function openInPlace(next: ModuleKey, payload?: ModulePayload) {
+    const returnTo = state.payload?.[RETURN_KEY];
+    openModule(next, returnTo ? { ...(payload ?? {}), [RETURN_KEY]: returnTo } : payload);
+}
+
 export function goBack(fallback: ModuleKey) {
     const returnTo = state.payload?.[RETURN_KEY] as ReturnTo | undefined;
     if (returnTo?.module) {

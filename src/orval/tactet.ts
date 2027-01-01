@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.21.3
+ * OpenAPI spec version: 0.22.1
  */
 import type {
   AccountModel,
@@ -1111,7 +1111,7 @@ export const getPublishDescriptorUrl = () => {
 }
 
 /**
- * Publish an agent descriptor and index it for search. The description must be 100 to 5000 characters after spaces at either end are removed; this is checked only here, never when a description is read. The call returns when indexing is done, usually in about 15 seconds. A second call for the same agent while one is running is refused.
+ * Publish an agent descriptor and index it for search. The description must be 100 to 5000 characters after spaces at either end are removed; this is checked only here, never when a description is read. The call returns when indexing is done. Indexing usually takes about 15 seconds and can take a minute or more. A second call for the same agent while one is running is refused.
  * @summary Publish an agent descriptor
  */
 export const publishDescriptor = async (publishDescriptorModel: PublishDescriptorModel, options?: RequestInit): Promise<PublishDescriptorResponseModel> => {

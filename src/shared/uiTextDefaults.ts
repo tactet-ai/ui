@@ -226,7 +226,7 @@ export const UI_TEXT_DEFAULTS = {
     "draft.changedByAnother":
         "It was published again after this draft was created, so the draft cannot be published as it is. Merge combines those changes with yours and saves the result; the draft then has to be validated again before it can be published.",
     "draft.mergedValidateAgain": "Merged and saved. Validate the draft before publishing it.",
-    "draft.mergeEmpty": "No merged definition came back. Reload the draft to see what it holds.",
+    "draft.mergeEmpty": "No merged agent code came back. Reload the draft to see what it holds.",
     "draft.profileNotConfigured": "No longer configured",
     "draft.profileNeeded": "Build with AI needs one of these. Pick one, then send again.",
     "draft.profileNoneOfKind":
@@ -344,7 +344,7 @@ export const UI_TEXT_DEFAULTS = {
     "sysVariables.inputs": "The inputs this run was started with, keyed by name.",
     "sysVariables.request": "The request the user made.",
     "sysVariables.secret":
-        "The secrets this account has configured. Where they are read from is set on the Secrets & encryption page.",
+        "The secrets this account has configured. Where they are read from is set on the Secrets page.",
     "sysVariables.exists":
         "Answers whether a variable or a command’s result exists, as sys.exists(scope, name), for example sys.exists('result', 'api_rates').",
     "help.userRole":
@@ -381,7 +381,7 @@ export const UI_TEXT_DEFAULTS = {
     "trace.output": "What the agent produced — the output parts a user would see.",
     "trace.progress": "Progress notes emitted while the run is under way.",
     "trace.authorNotes":
-        "The `trace` command written in the agent definition \u2014 the author's own notes. (`trace`, `progress`, `log` and `output` carry only a string, so they are not traced as input or output.)",
+        "The `trace` command written in the agent code \u2014 the author's own notes. (`trace`, `progress`, `log` and `output` carry only a string, so they are not traced as input or output.)",
     "trace.flow":
         "Command and function boundaries, if-conditions, loop conditions and completions, break and continue when they fire, `end`, and the compile checks.",
     "trace.inputs":

@@ -184,7 +184,7 @@ export default function CompileConfigModule() {
                 <CardContent className="space-y-8">
                     <div className="space-y-4">
                         <div>
-                            <h3 className="text-sm font-medium">Agent definition</h3>
+                            <h3 className="text-sm font-medium">Agent code</h3>
                         </div>
 
                         <div className="grid gap-2">

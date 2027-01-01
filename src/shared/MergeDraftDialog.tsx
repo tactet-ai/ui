@@ -45,7 +45,7 @@ export function MergeDraftDialog({
                 setError(resp.error?.message || "The draft could not be merged.");
                 return;
             }
-            const merged = resp.agentDefinition ?? "";
+            const merged = resp.agentCode ?? "";
             if (!merged.trim()) {
                 setError(uiText("draft.mergeEmpty"));
                 return;

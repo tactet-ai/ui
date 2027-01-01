@@ -42,7 +42,7 @@ export function ValidationErrors({
                                         <span className="font-mono">
                                             at{" "}
                                             <HoverTip
-                                                tip={`${err.path} — click to show it in the ${promptErrorTarget(err.path) ? "prompts" : "definition"}`}
+                                                tip={`${err.path} — click to show it in the ${promptErrorTarget(err.path) ? "prompts" : "code"}`}
                                             >
                                                 <button
                                                     type="button"

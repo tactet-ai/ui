@@ -155,7 +155,8 @@ export type AuditEntryText = {
 const RETIRED_PROMPT_UPDATED = "promptUpdated";
 
 const PUBLISHED_FIELDS: Record<string, string> = {
-    agentDefinition: "definition",
+    agentCode: "code",
+    agentDefinition: "code",
     agentTitle: "title",
     maxTime: "max time",
     maxCost: "max cost",

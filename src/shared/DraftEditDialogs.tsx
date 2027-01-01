@@ -27,7 +27,7 @@ export function UndoAiEditDialog({
                 <AlertDialogHeader>
                     <AlertDialogTitle>Undo the last AI edit?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        Your unsaved changes to the definition will be discarded, and the draft will
+                        Your unsaved changes to the agent code will be discarded, and the draft will
                         be saved as it was before that edit.
                     </AlertDialogDescription>
                 </AlertDialogHeader>

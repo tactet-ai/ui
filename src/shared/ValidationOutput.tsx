@@ -172,7 +172,7 @@ function TracePath({
     className: string;
 }) {
     return (
-        <HoverTip tip={`${path} — click to show it in the definition`}>
+        <HoverTip tip={`${path} — click to show it in the code`}>
             <button
                 type="button"
                 onClick={() => onOpenPath(path)}

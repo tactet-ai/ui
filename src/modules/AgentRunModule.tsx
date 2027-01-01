@@ -24,7 +24,7 @@ export default function AgentRunModule() {
         if (!canSubmit) return;
         const q = query.trim();
         if (!q) return;
-        UI.openModule("SearchConversation", {
+        UI.openInPlace("SearchConversation", {
             request: q,
             agentName,
             agentTitle: payload?.agentTitle,

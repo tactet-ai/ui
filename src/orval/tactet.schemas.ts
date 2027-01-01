@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.21.3
+ * OpenAPI spec version: 0.22.1
  */
 /**
  * Structured details about the error, when there are any.
@@ -161,7 +161,7 @@ export type LlmModelHeaders = {[key: string]: ExprString};
 export type LlmModelQueryParams = {[key: string]: ExprString};
 
 export interface LlmModel {
-  /** The secret names this profile's expressions read (sys.secret['NAME']). Worked out by the cloud service when the profile is saved and sent with the profile to agent servers; anything sent in this field is ignored. */
+  /** The secret names this profile's expressions read (sys.secret.NAME). Worked out by the cloud service when the profile is saved and sent with the profile to agent servers; anything sent in this field is ignored. */
   secretsUsed?: string[];
   /**
      * The name this profile is referred to by, in agents and in other configuration.
@@ -233,12 +233,12 @@ export interface ValueModel {
 export type ApiServerModelHeaders = {[key: string]: ValueModel};
 
 /**
- * Query parameters sent with every call
+ * Query parameters sent with every call.
  */
 export type ApiServerModelQueryParams = {[key: string]: ValueModel};
 
 export interface ApiServerModel {
-  /** The secret names this profile's expressions read (sys.secret['NAME']). Worked out by the cloud service when the profile is saved and sent with the profile to agent servers; anything sent in this field is ignored. */
+  /** The secret names this profile's expressions read (sys.secret.NAME). Worked out by the cloud service when the profile is saved and sent with the profile to agent servers; anything sent in this field is ignored. */
   secretsUsed?: string[];
   /**
      * The name this profile is referred to by, in agents and in other configuration.
@@ -255,13 +255,13 @@ export interface ApiServerModel {
   type?: 'api';
   /** The base URL of this API server. */
   url: ExprString;
-  /** Whether command can add path to the base URL */
+  /** Whether a command can add a path to the base URL. */
   addPath?: PathAdd;
   /** Headers sent with every call, including any authentication. */
   headers?: ApiServerModelHeaders;
   /** Whether more headers can be added by the command. */
   canAddHeaders?: boolean;
-  /** Query parameters sent with every call */
+  /** Query parameters sent with every call. */
   queryParams?: ApiServerModelQueryParams;
   /** Whether more query parameters can be added by the command. */
   canAddQueryParams?: boolean;
@@ -279,7 +279,7 @@ export interface ApiServerModel {
 export type McpServerModelHeaders = {[key: string]: ExprString};
 
 export interface McpServerModel {
-  /** The secret names this profile's expressions read (sys.secret['NAME']). Worked out by the cloud service when the profile is saved and sent with the profile to agent servers; anything sent in this field is ignored. */
+  /** The secret names this profile's expressions read (sys.secret.NAME). Worked out by the cloud service when the profile is saved and sent with the profile to agent servers; anything sent in this field is ignored. */
   secretsUsed?: string[];
   /** Identifies which configuration part this is. */
   type?: 'mcp';
@@ -341,7 +341,7 @@ export interface DbConnectionPool {
 }
 
 export interface DbConnectionModel {
-  /** The secret names this profile's expressions read (sys.secret['NAME']). Worked out by the cloud service when the profile is saved and sent with the profile to agent servers; anything sent in this field is ignored. */
+  /** The secret names this profile's expressions read (sys.secret.NAME). Worked out by the cloud service when the profile is saved and sent with the profile to agent servers; anything sent in this field is ignored. */
   secretsUsed?: string[];
   /**
      * The name this profile is referred to by, in agents and in other configuration.
@@ -356,9 +356,9 @@ export interface DbConnectionModel {
   doc?: string;
   /** Identifies which configuration part this is. */
   type?: 'db';
-  /** The database connection string. It must specify an async driver installed in your Python environment: sqlite+aiosqlite, mysql+aiomysql, postgresql+asyncpg or oracle+oracledb. When it comes out different from the one a pool was opened with, for example after a password is rotated, that pool is closed and a new one opened. */
+  /** The database connection string. It must specify an async driver installed in your Python environment: sqlite+aiosqlite, mysql+aiomysql, postgresql+asyncpg, oracle+oracledb or mssql+aioodbc. When it comes out different from the one a pool was opened with, for example after a password is rotated, that pool is closed and a new one opened. */
   connectionString?: ExprString | null;
-  /** Leave empty to share one connection pool across every run that uses this profile. If the connection string differs per user, for example because each user connects with their own credentials, set this to an expression that tells them apart, such as { sys.userEmail }, so each gets their own pool. */
+  /** Leave empty to share one connection pool across every run that uses this profile. If the connection string differs per user, for example because each user connects with their own credentials, set this to an expression that tells them apart, such as { sys.userEmail }, so each gets their own pool. Agents can read sys.userEmail only when the system variables setting lists userEmail. */
   poolKey?: ExprString | null;
   /** Pool settings for connections to this database. */
   connectionPool?: DbConnectionPool;
@@ -722,7 +722,7 @@ export interface AgentItemModel {
      * @items.maxLength 256
      */
   groups?: string[];
-  /** Last time the agent definition was updated in epoch milliseconds. */
+  /** Last time the agent code was updated in epoch milliseconds. */
   agentVersion: number;
   /** Email of the user who last published the agent. */
   lastUpdatedByEmail: string;
@@ -898,8 +898,8 @@ export interface AgentResponseModel {
      * @items.maxLength 256
      */
   groups?: string[];
-  /** The agent definition as written, including comments. */
-  agentDefinition: string;
+  /** The agent code as written, including comments. */
+  agentCode: string;
   /** The agent's prompts, by name. They are not versioned: a past version is returned without them. */
   agentPrompts?: AgentResponseModelAgentPrompts;
   /** Whether this agent has past versions that are still kept. How long a past version is kept depends on the account's plan. */
@@ -1220,7 +1220,7 @@ export interface AskInputModel {
   options?: string[];
   /** The value the input starts with in the form. For chooseMany it may be a list of options. */
   default?: string | string[] | null;
-  /** Whether the agent needs a value for this input. The agent asks again until every required input has one. An input that is not required may be left empty, and then holds None. */
+  /** Whether the agent needs a value for this input. The agent asks again until every required input has one. An input that is not required may be left empty, and then holds its default, or None when it has no default. */
   required?: boolean;
 }
 
@@ -1549,7 +1549,7 @@ export interface CompileOptions {
   /** How many 'for' clauses a single comprehension may have. */
   maxGeneratorsInComprehension?: number;
   /**
-     * The most characters an agent definition may contain, comments included. It cannot be set above 20,480.
+     * The most characters the agent code may contain, comments included. It cannot be set above 20,480.
      * @minimum 1
      * @maximum 20480
      */
@@ -1623,7 +1623,7 @@ export interface EncryptionModel {
 export interface EvalAllowlistModel {
   /** Identifies which configuration part this is. */
   type?: 'allowlist';
-  /** What agent expressions may call. These run on the server's shared event loop and must not block it - asyncio.run, for example. A coroutine is awaited only when it is the whole expression, not when it appears inside a larger one. */
+  /** What agent expressions may call. These run on the server's shared event loop and must not block it, as asyncio.run would. A coroutine is awaited only when it is the whole expression, not when it appears inside a larger one. */
   allowlist?: string[];
 }
 
@@ -1661,15 +1661,15 @@ export interface HooksModel {
   onAgentPublish?: string | null;
   /** Called after an agent is deleted, with its name. If it raises, the caller gets an error that says the agent was deleted. */
   onAgentDelete?: string | null;
-  /** Returns the value of a secret, given its name, for the vault secret source. Called before an agent runs, for each secret the agent reads, and for a profile's secrets when a command first uses the profile. It is not called for a secret that is still cached. */
+  /** Returns the value of a secret, given its name, for the vault secret source. Called once for each declared secret when the agent server loads its settings, and again before an agent runs when the cached values have expired. */
   vault?: string | null;
   /** Returns the encryption key as bytes, given keyName, for end-to-end encryption. */
   encryptionKey?: string | null;
-  /** Called with each request before it is sent to a language model. It cannot change the request. If it raises, the agent stops; inside a function the LLM called as a tool, it is an ordinary error that onError can handle. */
+  /** Called with each request before it is sent to a language model. It cannot change the request. If it raises, the agent stops; inside a function the LLM called as a tool, the function's own onError does not run, and the llm command that offered the function gets an ordinary error that its onError can handle. */
   beforeLlmCall?: string | null;
-  /** Called with each response from a language model. It cannot change the response. If it raises, the agent stops; inside a function the LLM called as a tool, it is an ordinary error that onError can handle. */
+  /** Called with each response from a language model. It cannot change the response. If it raises, the agent stops; inside a function the LLM called as a tool, the function's own onError does not run, and the llm command that offered the function gets an ordinary error that its onError can handle. */
   afterLlmCall?: string | null;
-  /** Called before an api command sends its request, with the method, URL, headers, query parameters, body and profile. If it raises, the request is not sent and the agent stops; inside a function the LLM called as a tool, it is an ordinary error that onError can handle. */
+  /** Called before an api command sends its request, with the method, URL, headers, query parameters, body and profile. If it raises, the request is not sent and the agent stops; inside a function the LLM called as a tool, the function's own onError does not run, and the llm command that offered the function gets an ordinary error that its onError can handle. */
   beforeApiCall?: string | null;
   /**
      * LlmAdapter classes that add support for more language model vendors. Each must build with no arguments.
@@ -1959,7 +1959,7 @@ export interface DraftHelpResponseModel {
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
   /** An agent outline for the developer to finish. Nothing is saved: keep it by sending it to saveDraftNew or saveDraftAgent. */
-  agentDefinition?: string;
+  agentCode?: string;
   /** The prompts the outline's llm commands name that the draft does not have yet, by name. It never holds a name the draft already has, and is empty when every llm command names an existing prompt. Nothing is saved: to keep them, send them with the outline, merged with the draft's current prompts, since agentPrompts in a save replaces the whole set. */
   agentPrompts?: DraftHelpResponseModelAgentPrompts;
 }
@@ -1995,8 +1995,8 @@ export interface DraftResponseModel {
   groups?: string[];
   /** Last time the draft was updated in epoch milliseconds. */
   draftUpdatedAt?: number;
-  /** The agent definition, as JSON. */
-  agentDefinition?: string | null;
+  /** The agent code, as JSON. */
+  agentCode?: string | null;
   /** The prompts the agent will have when this draft is published, by name. */
   agentPrompts?: DraftResponseModelAgentPrompts;
   /** Whether a new version of the agent was published after this draft was created (the changes must be merged before the draft can be published). */
@@ -2596,8 +2596,8 @@ export interface MergeDraftResponseModel {
   success?: boolean;
   /** Included in the response if the request was unsuccessful. */
   error?: ErrorResponseModel | null;
-  /** The merged agent definition, which has been saved to the draft. */
-  agentDefinition?: string;
+  /** The merged agent code, which has been saved to the draft. */
+  agentCode?: string;
   /** Version of the published agent the draft was merged with, in epoch milliseconds. */
   agentVersion?: number;
 }
@@ -2833,7 +2833,7 @@ export interface SaveDraftAgentModel {
   /** The groups the published agent will be open to. '*' means everyone. Omit to leave unchanged; an empty list lets validation fill it with the groups the draft's profiles share. */
   groups?: string[] | null;
   /** Omit to leave unchanged. */
-  agentDefinition?: string | null;
+  agentCode?: string | null;
   /** Omit to leave unchanged. */
   validationRequest?: string | null;
   /** The configuration profiles this draft would use, as profile type to names. It is a hint for writing the agent, and can go out of date as the draft is edited. Omit to leave unchanged. */
@@ -2870,7 +2870,7 @@ export interface SaveDraftNewModel {
   /** The groups the published agent will be open to. '*' means everyone. Omit to leave unchanged; an empty list lets validation fill it with the groups the draft's profiles share. */
   groups?: string[] | null;
   /** Omit to leave unchanged. */
-  agentDefinition?: string | null;
+  agentCode?: string | null;
   /** Omit to leave unchanged. */
   validationRequest?: string | null;
   /** The configuration profiles this draft would use, as profile type to names. It is a hint for writing the agent, and can go out of date as the draft is edited. Omit to leave unchanged. */

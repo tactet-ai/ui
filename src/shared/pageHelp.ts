@@ -8,7 +8,7 @@ export const PAGE_HELP: Record<string, string> = {
     "agent-view":
         "Describe what this agent does in a few lines. This description is used by the search engine to match this agent against user requests.",
     "draft-edit":
-        "Edit the draft definition using JSONC format (JSON with comments). Press F1 in the editor to see all the commands available. Typing a quotation mark inside an agent definition shows suggestions for that location. Drafts must pass validation before they can be published.",
+        "Edit the agent code using JSONC format (JSON with comments). Press F1 in the editor to see all the commands available. Typing a quotation mark inside the agent code shows suggestions for that location. Drafts must pass validation before they can be published.",
     "agent-run":
         "Run this published agent directly against a request you type, without going through search. Useful for checking how an agent answers when you already know which one should handle the request.",
 
@@ -34,11 +34,11 @@ export const PAGE_HELP: Record<string, string> = {
     "system-variables":
         "Which variables an agent can read from the 'sys' namespace, alongside the ones every agent already has. Each one is data about the person or the server that the agent would otherwise have no way to see, so it is exposed only when this account turns it on. Changes apply to runs that start after the update.",
     allowlist:
-        "The allowlist controls which functions and objects are allowed in Python expressions evaluated inside agent definitions and in the exec command. They must exist in the Python environment the Tactet server runs in: the server checks each one at startup and whenever the allowlist changes, and reports failures under Agent servers.",
+        "The allowlist controls which functions and objects are allowed in Python expressions evaluated inside agent code and in the exec command. They must exist in the Python environment the Tactet server runs in: the server checks each one at startup and whenever the allowlist changes, and reports failures under Agent servers.",
 
     search: "Configure the behaviour of search.",
     secrets:
-        "Secrets are sensitive values such as API keys, tokens and database credentials that should not appear in an agent definition. Use this page to tell the Tactet server how to load them from its environment, and declare each one by name: agents and profiles read a secret as sys.secret.NAME, and a name that is not declared cannot be read. To read them from your own vault, choose the vault source and name the vault hook on the Hooks page.",
+        "Secrets are sensitive values such as API keys, tokens and database credentials that should not appear in agent code. Use this page to tell the Tactet server how to load them from its environment, and declare each one by name: agents and profiles read a secret as sys.secret.NAME, and a name that is not declared cannot be read. To read them from your own vault, choose the vault source and name the vault hook on the Hooks page.",
     hooks: "Python functions and classes this account's agent servers call at set points: when the server starts and stops, around each agent run, when an agent is published or deleted, to read secrets from a vault, to supply encryption keys, and around each LLM and API call. They are named by import path and must be installed on every agent server. They are loaded at startup, so a change takes effect after a restart; a path that cannot be loaded stops the server running agents until it is fixed.",
     "api-connection-pools":
         "How many HTTP connections agents open to APIs, how many idle ones are kept for reuse, and how long calls may take. Agents that start running after an update use the new settings; those already running do not.",

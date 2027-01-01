@@ -73,7 +73,7 @@ export function DraftAiPanel({
                 onNeedsProfiles?.(missingProfileKinds(resp.error));
                 return;
             }
-            const written = (resp.agentDefinition ?? "").trim();
+            const written = (resp.agentCode ?? "").trim();
             if (!written) {
                 setError(uiText("aiAssist.emptyAnswer"));
                 return;

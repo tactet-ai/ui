@@ -160,7 +160,7 @@ export default function DraftEditModule() {
         requestAnimationFrame(() => {
             const jsonPath = tracePathToJsonPath(path, definitionText);
             if (!jsonPath || !editorHandle.current?.revealJsonPath(jsonPath)) {
-                toast.info(`${path} is not in the definition any more.`);
+                toast.info(`${path} is not in the agent code any more.`);
             }
         });
     }
@@ -220,9 +220,9 @@ export default function DraftEditModule() {
                 setMaxTime(limitText(resp.maxTime));
                 setMaxCost(limitText(resp.maxCost));
                 const defText =
-                    typeof resp.agentDefinition === "string"
-                        ? resp.agentDefinition
-                        : JSON.stringify(resp.agentDefinition ?? {}, null, 2);
+                    typeof resp.agentCode === "string"
+                        ? resp.agentCode
+                        : JSON.stringify(resp.agentCode ?? {}, null, 2);
                 setDefinitionText(defText);
                 setValidationRequest(resp.validationRequest ?? "");
                 const loadedProfiles = normalizeUsedProfiles(resp.usedProfiles);
@@ -325,12 +325,9 @@ export default function DraftEditModule() {
         async (text: string, withPrompts?: PromptRow[]): Promise<boolean> => {
             if (!pageState) return false;
             try {
-                const body: Pick<
-                    SaveDraftNewModel,
-                    "draftid" | "agentDefinition" | "agentPrompts"
-                > = {
+                const body: Pick<SaveDraftNewModel, "draftid" | "agentCode" | "agentPrompts"> = {
                     draftid: pageState.draftid,
-                    agentDefinition: text,
+                    agentCode: text,
                     ...(withPrompts ? { agentPrompts: promptMap(withPrompts) } : {}),
                 };
                 const resp = pageState.isNewDraft
@@ -351,7 +348,7 @@ export default function DraftEditModule() {
                     prev
                         ? {
                               ...prev,
-                              agentDefinition: text,
+                              agentCode: text,
                               draftCompilationValidated: false,
                               draftExecutionValidated: false,
                           }
@@ -376,7 +373,7 @@ export default function DraftEditModule() {
             prev
                 ? {
                       ...prev,
-                      agentDefinition: merged,
+                      agentCode: merged,
                       draftAgentHasChanged: false,
                       draftCompilationValidated: false,
                       draftExecutionValidated: false,
@@ -471,7 +468,7 @@ export default function DraftEditModule() {
                       ...(dirtyTag ? { agentTag: tag } : {}),
                       ...(dirtyGroups ? { groups } : {}),
                       ...(limits ?? {}),
-                      ...(dirtyDefinition ? { agentDefinition: definitionText } : {}),
+                      ...(dirtyDefinition ? { agentCode: definitionText } : {}),
                       ...(dirtyValidationRequest ? { validationRequest } : {}),
                       ...(dirtyUsedProfiles ? { usedProfiles } : {}),
                       ...(dirtyPrompts ? { agentPrompts: promptMap(prompts) } : {}),
@@ -482,7 +479,7 @@ export default function DraftEditModule() {
                       ...(dirtyTitle ? { agentTitle: title } : {}),
                       ...(dirtyGroups ? { groups } : {}),
                       ...(limits ?? {}),
-                      ...(dirtyDefinition ? { agentDefinition: definitionText } : {}),
+                      ...(dirtyDefinition ? { agentCode: definitionText } : {}),
                       ...(dirtyValidationRequest ? { validationRequest } : {}),
                       ...(dirtyUsedProfiles ? { usedProfiles } : {}),
                       ...(dirtyPrompts ? { agentPrompts: promptMap(prompts) } : {}),
@@ -530,7 +527,7 @@ export default function DraftEditModule() {
                           agentTitle: title,
                           agentTag: tag,
                           groups,
-                          agentDefinition: definitionText,
+                          agentCode: definitionText,
                           validationRequest,
                           draftCompilationValidated: false,
                           draftExecutionValidated: false,
@@ -706,7 +703,7 @@ export default function DraftEditModule() {
 
         try {
             const live = await API.getAgent({ agentName: pageState.draftid });
-            if (live.success && definitionHasAskCommand(live.agentDefinition)) {
+            if (live.success && definitionHasAskCommand(live.agentCode)) {
                 setConfirmAskPublish(true);
                 return;
             }
@@ -862,7 +859,7 @@ export default function DraftEditModule() {
                                 badge: <TabCount n={prompts.length} />,
                                 problem: promptsProblem !== null,
                             },
-                            { id: "definition", label: "Definition" },
+                            { id: "definition", label: "Code" },
                         ]}
                         end={
                             <div className="flex items-center gap-1">
@@ -1064,7 +1061,7 @@ export default function DraftEditModule() {
                 isIndexed={postPublishPrompt.isIndexed}
                 onIndex={() => {
                     setPostPublishPrompt({ open: false, isIndexed: false });
-                    UI.openModule("AgentView", {
+                    UI.openInPlace("AgentView", {
                         agentName: pageState?.draftName || pageState?.draftid,
                     });
                 }}
