@@ -44,11 +44,11 @@ export default function AllowlistConfigModule() {
         entriesOf(text).join("\n") !== (configPart.allowlist ?? []).join("\n");
 
     useEffect(() => {
-        let cancelled = false;
+        let canceled = false;
         (async () => {
             try {
                 const resp = await API.getSystemConfigPart({ part: "allowlist" });
-                if (cancelled) return;
+                if (canceled) return;
                 if (!resp.success) {
                     setLoadError(resp.error?.message || "Failed to load allowlist config");
                     return;
@@ -58,13 +58,13 @@ export default function AllowlistConfigModule() {
                 setConfigPart(cp);
                 setText((cp.allowlist || []).join("\n"));
             } catch (e) {
-                if (!cancelled) setLoadError(errorText(e, "Failed to load allowlist config"));
+                if (!canceled) setLoadError(errorText(e, "Failed to load allowlist config"));
             } finally {
-                if (!cancelled) setIsLoading(false);
+                if (!canceled) setIsLoading(false);
             }
         })();
         return () => {
-            cancelled = true;
+            canceled = true;
         };
     }, [loadAttempt]);
 

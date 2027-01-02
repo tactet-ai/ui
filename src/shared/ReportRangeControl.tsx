@@ -53,7 +53,8 @@ const fmtDay = (d: Date) =>
     d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
 function atTime(day: Date, hm: string, fallbackHours: number, fallbackMinutes: number): Date {
-    const [h, m] = hm.split(":").map(Number);
+    const given = /^\d{1,2}:\d{2}$/.test(hm.trim());
+    const [h, m] = given ? hm.trim().split(":").map(Number) : [NaN, NaN];
     const x = new Date(day);
     const hours = Number.isFinite(h) ? h : fallbackHours;
     const minutes = Number.isFinite(m) ? m : fallbackMinutes;

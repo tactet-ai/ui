@@ -53,6 +53,8 @@ import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
 import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
 import { AGENT_TAG, matchesRule } from "@/shared/schemaRules";
+import { TagSelect } from "@/shared/TagSelect";
+import { isListedTag, useAccountTags } from "@/shared/tags";
 import { MAX_LENGTHS, MIN_LENGTHS } from "@/shared/schemaRules";
 import { cn } from "@/lib/utils";
 import { INDEXING_TIMEOUT_MS, startIndexing, useIndexingJob } from "@/shared/indexingJobs";
@@ -167,6 +169,7 @@ export default function AgentViewModule() {
     const [editingTag, setEditingTag] = useState(false);
     const [tagDraft, setTagDraft] = useState("");
     const [savingTag, setSavingTag] = useState(false);
+    const accountTags = useAccountTags();
     const [editingTitle, setEditingTitle] = useState(false);
     const [editingLimits, setEditingLimits] = useState(false);
     const [timeDraft, setTimeDraft] = useState("");
@@ -344,6 +347,21 @@ export default function AgentViewModule() {
         } catch {}
     }, [agentName]);
 
+    const creatingDraftRef = useRef(false);
+    const wasIndexingRef = useRef(indexing);
+    const startedHereRef = useRef(false);
+    useEffect(() => {
+        const finished = wasIndexingRef.current && !indexing;
+        wasIndexingRef.current = indexing;
+        if (!finished) return;
+        if (startedHereRef.current) {
+            startedHereRef.current = false;
+            return;
+        }
+        void loadDescriptor();
+        void refreshIndexState();
+    }, [indexing, loadDescriptor, refreshIndexState]);
+
     useEffect(() => {
         if (!lockedElsewhere) return;
         const id = window.setInterval(() => void refreshIndexState(), 30_000);
@@ -418,6 +436,7 @@ export default function AgentViewModule() {
         setDescError(null);
         setDescRefusal(null);
 
+        startedHereRef.current = true;
         startIndexing({ agentName, kind: "index" }, async () => {
             try {
                 const resp = await API.publishDescriptor(
@@ -444,6 +463,7 @@ export default function AgentViewModule() {
     const onRemoveFromIndex = () => {
         if (!agentName || indexJobRunning) return;
 
+        startedHereRef.current = true;
         startIndexing({ agentName, kind: "remove" }, async () => {
             try {
                 const resp = await API.deleteDescriptor(
@@ -470,7 +490,8 @@ export default function AgentViewModule() {
     };
 
     const onEditDraft = async () => {
-        if (!agent) return;
+        if (!agent || creatingDraftRef.current) return;
+        creatingDraftRef.current = true;
         try {
             const resp = await API.createDraftFromAgent({ agentName: agent.agentName });
             if (!resp?.success) {
@@ -483,6 +504,8 @@ export default function AgentViewModule() {
             });
         } catch (e) {
             toast.error(errorText(e, "Failed to create the draft."));
+        } finally {
+            creatingDraftRef.current = false;
         }
     };
 
@@ -500,7 +523,7 @@ export default function AgentViewModule() {
                 toast.error(resp.error?.message ?? "Failed to update the title");
                 return;
             }
-            setAgent({ ...agent, agentTitle: title });
+            setAgent((prev) => (prev ? { ...prev, agentTitle: title } : prev));
             setDisplayAgent((prev) => (prev ? { ...prev, agentTitle: title } : prev));
             resetPagedList("agents");
             toast.success("Title updated");
@@ -525,12 +548,12 @@ export default function AgentViewModule() {
         }
         setSavingTag(true);
         try {
-            const resp = await API.updateTag({ agentName: agent.agentName, agentTag: tag });
+            const resp = await API.updateAgentTag({ agentName: agent.agentName, agentTag: tag });
             if (!resp.success) {
                 toast.error(resp.error?.message ?? "Failed to update the tag");
                 return;
             }
-            setAgent({ ...agent, agentTag: tag });
+            setAgent((prev) => (prev ? { ...prev, agentTag: tag } : prev));
             setDisplayAgent((prev) => (prev ? { ...prev, agentTag: tag } : prev));
             resetPagedList("agents");
             toast.success("Tag updated");
@@ -550,7 +573,7 @@ export default function AgentViewModule() {
                 toast.error(resp.error?.message || "Failed to update the groups");
                 return false;
             }
-            setAgent({ ...agent, groups });
+            setAgent((prev) => (prev ? { ...prev, groups } : prev));
             setDisplayAgent((prev) => (prev ? { ...prev, groups } : prev));
             resetPagedList("agents");
             toast.success("Groups updated");
@@ -588,7 +611,9 @@ export default function AgentViewModule() {
                 toast.error(resp.error?.message ?? "Failed to update the run limits");
                 return;
             }
-            setAgent({ ...agent, maxTime: time, maxCost: cost, lastChanged: Date.now() });
+            setAgent((prev) =>
+                prev ? { ...prev, maxTime: time, maxCost: cost, lastChanged: Date.now() } : prev,
+            );
             setDisplayAgent((prev) => (prev ? { ...prev, maxTime: time, maxCost: cost } : prev));
             toast.success("Run limits updated");
             setEditingLimits(false);
@@ -662,17 +687,45 @@ export default function AgentViewModule() {
                                 <span className="text-muted-foreground/40">·</span>
 
                                 {editingTag ? (
-                                    <InlineEdit
-                                        value={tagDraft}
-                                        saved={currentAgent?.agentTag ?? ""}
-                                        onChange={setTagDraft}
-                                        onSave={onSaveTag}
-                                        onCancel={() => setEditingTag(false)}
-                                        saving={savingTag}
-                                        label="Agent tag"
-                                        maxLength={MAX_LENGTHS.AGENT_TAG.max}
-                                        width="w-40"
-                                    />
+                                    <span className="flex flex-wrap items-center gap-2">
+                                        <TagSelect
+                                            label="Agent tag"
+                                            value={tagDraft}
+                                            onChange={setTagDraft}
+                                            tags={accountTags.tags}
+                                            loading={accountTags.loading}
+                                            disabled={savingTag}
+                                        />
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            className="h-7"
+                                            disabled={
+                                                savingTag ||
+                                                !tagDraft ||
+                                                tagDraft === (currentAgent?.agentTag ?? "") ||
+                                                !isListedTag(accountTags.tags, tagDraft)
+                                            }
+                                            onClick={() => void onSaveTag()}
+                                        >
+                                            {savingTag ? "Saving…" : "Save"}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            className="h-7"
+                                            disabled={savingTag}
+                                            onClick={() => setEditingTag(false)}
+                                        >
+                                            Cancel
+                                        </Button>
+                                        {tagDraft && !isListedTag(accountTags.tags, tagDraft) ? (
+                                            <span className="basis-full text-xs text-muted-foreground">
+                                                {uiText("tags.agentNotListed")}
+                                            </span>
+                                        ) : null}
+                                    </span>
                                 ) : (
                                     <span className="flex items-center gap-1">
                                         <span className="rounded-md border bg-muted/40 px-2 py-0.5">
@@ -682,6 +735,7 @@ export default function AgentViewModule() {
                                             tip="Edit tag — decides which searches can find this agent"
                                             onClick={() => {
                                                 setTagDraft(currentAgent?.agentTag ?? "");
+                                                void accountTags.reload();
                                                 setEditingTag(true);
                                             }}
                                         />

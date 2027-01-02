@@ -64,7 +64,7 @@ export default function HooksConfigModule() {
     const { dirty, markSaved } = useSavedBaseline(form);
 
     useEffect(() => {
-        let cancelled = false;
+        let canceled = false;
         (async () => {
             try {
                 const resp = await API.getSystemConfigPart({ part: "hooks" });
@@ -72,7 +72,7 @@ export default function HooksConfigModule() {
                     toast.error(resp.error?.message || "Failed to load the hooks.");
                     return;
                 }
-                if (cancelled) return;
+                if (canceled) return;
                 const next = hooksToForm(resp.configValue as HooksModel);
                 setLoaded(resp);
                 setForm(next);
@@ -80,11 +80,11 @@ export default function HooksConfigModule() {
             } catch {
                 toast.error("Failed to load the hooks.");
             } finally {
-                if (!cancelled) setIsLoading(false);
+                if (!canceled) setIsLoading(false);
             }
         })();
         return () => {
-            cancelled = true;
+            canceled = true;
         };
     }, [markSaved]);
 

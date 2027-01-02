@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.22.1
+ * OpenAPI spec version: 0.23.0
  */
 import type {
   AccountModel,
@@ -37,11 +37,13 @@ import type {
   CreatePasswordWithEmailCodeModel,
   CreateServiceAccountModel,
   CreateServiceAccountResponseModel,
+  CreateTagsModel,
   DeleteAccountModel,
   DeleteAgentConfigPartModel,
   DeleteConversationModel,
   DeleteDraftModel,
   DeleteGroupModel,
+  DeleteTagModel,
   DeleteUsersModel,
   DocsQuestionRequestModel,
   DocsQuestionResponseModel,
@@ -96,6 +98,7 @@ import type {
   PublishDraftModel,
   PublishDraftResponseModel,
   RenameGroupModel,
+  RenameTagModel,
   ReportWindow,
   RevokeIntegrationTokenModel,
   RotateEncryptionKeyResponseModel,
@@ -117,11 +120,13 @@ import type {
   StartConnectModel,
   StartConnectResponseModel,
   StartPaidServiceResponseModel,
+  TagsResponseModel,
   UiConfigResponseModel,
   UnpinnedConversationsResponseModel,
   UpdateAccountModel,
   UpdateAgentBudgetModel,
   UpdateAgentGroupsModel,
+  UpdateAgentTagModel,
   UpdateConfigPartResponseModel,
   UpdateRoleModel,
   UpdateSystemConfigPartModel,
@@ -1009,19 +1014,19 @@ return orvalFetcher<BaseResponseModel>(getUpdateTitleUrl(),
 
 
 
-export const getUpdateTagUrl = () => {
+export const getUpdateAgentTagUrl = () => {
 
 
 
 
-  return `/api/dev/updateTag`
+  return `/api/dev/updateAgentTag`
 }
 
 /**
- * Changes the tag of one agent. The tag decides which searches can find the agent.
+ * Changes the tag of one agent. The tag decides which searches can find the agent. A tag that is not one of the account's tags is refused.
  * @summary Update an agent's tag
  */
-export const updateTag = async (updateTagModel: UpdateTagModel, options?: RequestInit): Promise<BaseResponseModel> => {
+export const updateAgentTag = async (updateAgentTagModel: UpdateAgentTagModel, options?: RequestInit): Promise<BaseResponseModel> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -1029,12 +1034,12 @@ export const updateTag = async (updateTagModel: UpdateTagModel, options?: Reques
     if (Array.isArray(h)) return Object.fromEntries(h);
     return h;
   };
-return orvalFetcher<BaseResponseModel>(getUpdateTagUrl(),
+return orvalFetcher<BaseResponseModel>(getUpdateAgentTagUrl(),
   {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateTagModel)
+    body: JSON.stringify(updateAgentTagModel)
   }
 );}
 
@@ -1965,6 +1970,161 @@ return orvalFetcher<GroupsResponseModel>(getDeleteGroupUrl(),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
     body: JSON.stringify(deleteGroupModel)
+  }
+);}
+
+
+
+export const getGetTagsUrl = () => {
+
+
+
+
+  return `/api/admin/getTags`
+}
+
+/**
+ * Lists every tag defined on the account. A tag is a search filter: a search that names a tag finds only agents with that tag. Any signed-in user can call this.
+ * @summary Get the account's tags
+ */
+export const getTags = async (emptyRequestModel: EmptyRequestModel, options?: RequestInit): Promise<TagsResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<TagsResponseModel>(getGetTagsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emptyRequestModel)
+  }
+);}
+
+
+
+export const getCreateTagsUrl = () => {
+
+
+
+
+  return `/api/admin/createTags`
+}
+
+/**
+ * Adds one or more tags to the account and returns the full list. A tag must exist before an agent can be given it. An account can have at most 200 tags. Needs the development lead role or above.
+ * @summary Add tags
+ */
+export const createTags = async (createTagsModel: CreateTagsModel, options?: RequestInit): Promise<TagsResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<TagsResponseModel>(getCreateTagsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createTagsModel)
+  }
+);}
+
+
+
+export const getUpdateTagUrl = () => {
+
+
+
+
+  return `/api/admin/updateTag`
+}
+
+/**
+ * Changes the label and description of a tag and returns the full list. To change which tag an agent has, use updateAgentTag. Needs the development lead role or above.
+ * @summary Change a tag's label and description
+ */
+export const updateTag = async (updateTagModel: UpdateTagModel, options?: RequestInit): Promise<TagsResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<TagsResponseModel>(getUpdateTagUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateTagModel)
+  }
+);}
+
+
+
+export const getRenameTagUrl = () => {
+
+
+
+
+  return `/api/admin/renameTag`
+}
+
+/**
+ * Renames a tag everywhere it is used, and returns the full list. The default tag, general, cannot be renamed. Needs the development lead role or above.
+ * @summary Rename a tag
+ */
+export const renameTag = async (renameTagModel: RenameTagModel, options?: RequestInit): Promise<TagsResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<TagsResponseModel>(getRenameTagUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(renameTagModel)
+  }
+);}
+
+
+
+export const getDeleteTagUrl = () => {
+
+
+
+
+  return `/api/admin/deleteTag`
+}
+
+/**
+ * Deletes a tag that no agent has, then returns the full list. The default tag, general, cannot be deleted. Needs the development lead role or above.
+ * @summary Delete a tag
+ */
+export const deleteTag = async (deleteTagModel: DeleteTagModel, options?: RequestInit): Promise<TagsResponseModel> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Array.isArray(h)) return Object.fromEntries(h);
+    return h;
+  };
+return orvalFetcher<TagsResponseModel>(getDeleteTagUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deleteTagModel)
   }
 );}
 

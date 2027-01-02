@@ -1,6 +1,5 @@
 import React from "react";
-import DOMPurify from "dompurify";
-import { renderMarkdown } from "@/shared/safeMarkdown";
+import { renderMarkdown, sanitizeHtml } from "@/shared/safeMarkdown";
 import type { ContentPartApi } from "@/orval/tactet.schemas";
 
 type SafeContentProps = {
@@ -34,7 +33,7 @@ const SanitizedHtml: React.FC<{ html: string }> = ({ html }) => (
     <div
         className="safe-prose prose prose-sm max-w-none break-words"
         dangerouslySetInnerHTML={{
-            __html: DOMPurify.sanitize(html, { USE_PROFILES: { html: true } }),
+            __html: sanitizeHtml(html),
         }}
     />
 );

@@ -91,16 +91,16 @@ export function usePagedList<T>(
 
     useEffect(() => {
         if (!enabled || loaded) return;
-        let cancelled = false;
+        let canceled = false;
         void (async () => {
             const res = await fetchFrom(null);
-            if (cancelled || !res) return;
+            if (canceled || !res) return;
             setItems(res.items);
             setCursor(res.nextCursor);
             setLoaded(true);
         })();
         return () => {
-            cancelled = true;
+            canceled = true;
         };
     }, [enabled]);
 

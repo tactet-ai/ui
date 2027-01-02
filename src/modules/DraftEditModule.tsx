@@ -70,6 +70,8 @@ type PayloadType = {
 
 const SAVED_NOTICE_MS = 3000;
 
+const OPEN_DIALOG = '[role="dialog"], [role="alertdialog"]';
+
 export default function DraftEditModule() {
     const editorHandle = useRef<MonacoJsoncHandle>(null);
     const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -385,7 +387,7 @@ export default function DraftEditModule() {
 
     const onAiReplace = useCallback(
         (next: string, newPrompts: Record<string, AgentPromptModel>) => {
-            const { prompts: merged, added } = withAiPrompts(prompts, newPrompts);
+            const { prompts: merged, added } = withAiPrompts(valuesRef.current.prompts, newPrompts);
             setAiUndo((stack) =>
                 pushAiUndo(stack, { definition: definitionText, addedPrompts: added }),
             );
@@ -397,7 +399,7 @@ export default function DraftEditModule() {
             setPrompts(merged);
             void saveDefinition(next, merged);
         },
-        [definitionText, prompts, saveDefinition],
+        [definitionText, saveDefinition],
     );
 
     const undoAiEdit = useCallback(async () => {
@@ -607,6 +609,7 @@ export default function DraftEditModule() {
         if (!pendingNav) return;
         const result = await saveChanges();
         if (!result?.success) return;
+        if (guardRef.current) UI.clearNavigationGuard(guardRef.current);
         setPendingNav(null);
         UI.openModule(pendingNav.next, pendingNav.payload);
     }, [pendingNav, saveChanges]);
@@ -624,12 +627,12 @@ export default function DraftEditModule() {
     useEffect(() => {
         if (!validatedDraftid) return;
         if (valuesRef.current.groups.length > 0 || originalRef.current.groups.length > 0) return;
-        let cancelled = false;
+        let canceled = false;
         void (async () => {
             try {
                 const resp = await API.getDraft({ draftid: validatedDraftid });
                 const settled = resp?.success ? (resp.groups ?? []) : [];
-                if (cancelled || settled.length === 0) return;
+                if (canceled || settled.length === 0) return;
                 if (valuesRef.current.groups.length > 0) return;
                 originalRef.current = { ...originalRef.current, groups: settled };
                 setGroups(settled);
@@ -637,18 +640,21 @@ export default function DraftEditModule() {
             } catch {}
         })();
         return () => {
-            cancelled = true;
+            canceled = true;
         };
     }, [validatedDraftid]);
 
+    const publishingRef = useRef(false);
+
     const publishNow = useCallback(
         async (overwrite = false) => {
-            if (!pageState) return;
-
-            const saved = await saveChanges();
-            if (!saved?.success) return;
+            if (!pageState || publishingRef.current) return;
+            publishingRef.current = true;
 
             try {
+                const saved = await saveChanges();
+                if (!saved?.success) return;
+
                 const resp = await API.publishDraft({
                     draftid: pageState.draftid,
                     ...(overwrite ? { overwrite } : {}),
@@ -688,6 +694,8 @@ export default function DraftEditModule() {
                 setPostPublishPrompt({ open: true, isIndexed: resp.isIndexed === true });
             } catch (e) {
                 toast.warning(errorText(e, "Failed to publish the draft."));
+            } finally {
+                publishingRef.current = false;
             }
         },
         [pageState, saveChanges, fetchDraft],
@@ -717,6 +725,7 @@ export default function DraftEditModule() {
             const pressedS = e.key?.toLowerCase?.() === "s";
             if (pressedS && (e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
+                if (document.querySelector(OPEN_DIALOG)) return;
                 void saveChanges();
             }
         };
@@ -778,6 +787,7 @@ export default function DraftEditModule() {
             if (target?.closest?.(".monaco-editor")) return;
             if (target?.closest?.("[data-ai-assist]")) return;
             e.preventDefault();
+            if (document.querySelector(OPEN_DIALOG)) return;
             if (!disableValidate) void onValidate();
         };
         window.addEventListener("keydown", onKey);
@@ -1061,9 +1071,13 @@ export default function DraftEditModule() {
                 isIndexed={postPublishPrompt.isIndexed}
                 onIndex={() => {
                     setPostPublishPrompt({ open: false, isIndexed: false });
-                    UI.openInPlace("AgentView", {
-                        agentName: pageState?.draftName || pageState?.draftid,
-                    });
+                    const agentName = pageState?.draftName || pageState?.draftid;
+                    const back = UI.returnPoint();
+                    if (back?.module === "AgentView" && back.payload?.agentName === agentName) {
+                        UI.goBack(BACK_FALLBACK);
+                        return;
+                    }
+                    UI.openInPlace("AgentView", { agentName });
                 }}
                 onLater={() => {
                     setPostPublishPrompt({ open: false, isIndexed: false });

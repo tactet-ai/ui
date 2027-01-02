@@ -113,7 +113,7 @@ export default function UserViewModule() {
                 toast.error(resp.error?.message ?? "Failed to update the role");
                 return;
             }
-            setUser({ ...user, role });
+            setUser((current) => (current ? { ...current, role } : current));
             resetPagedList("users");
             toast.success("Role updated");
         } catch (e) {
@@ -134,7 +134,7 @@ export default function UserViewModule() {
                 toast.error(resp.error?.message ?? "Failed to update the groups");
                 return;
             }
-            setUser({ ...user, groups });
+            setUser((current) => (current ? { ...current, groups } : current));
             resetPagedList("users");
             toast.success("Groups updated");
         } catch (e) {

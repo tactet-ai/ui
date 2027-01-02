@@ -111,9 +111,9 @@ function toForm(id: string, name: string, m: AgentServerModel, isDefault: boolea
             uiPath: m.uiPath ?? "./ui",
             connectPageUrl: m.connectPageUrl ?? "",
             allowCrossOrigin: m.allowCrossOrigin ?? [],
-            docsUrl: m.docsUrl ?? "/docs",
-            redocUrl: m.redocUrl ?? "/redoc",
-            openapiUrl: m.openapiUrl ?? "/openapi.json",
+            docsUrl: m.docsUrl === undefined ? "/docs" : m.docsUrl,
+            redocUrl: m.redocUrl === undefined ? "/redoc" : m.redocUrl,
+            openapiUrl: m.openapiUrl === undefined ? "/openapi.json" : m.openapiUrl,
         },
         logsText: JSON.stringify(m.logs ?? {}, null, 2),
         uiConfigText:
@@ -363,11 +363,7 @@ function ServerEditor(props: {
                             placeholder={"e.g. https://ui.example.com"}
                             value={(model.allowCrossOrigin ?? []).join("\n")}
                             onChange={(e) => {
-                                const lines = e.target.value
-                                    .split("\n")
-                                    .map((s) => s.trim())
-                                    .filter(Boolean);
-                                patchModel({ allowCrossOrigin: lines });
+                                patchModel({ allowCrossOrigin: e.target.value.split("\n") });
                             }}
                             className="min-h-[80px]"
                             disabled={disabled}
@@ -666,6 +662,9 @@ export default function AgentServerConfigModule() {
 
             serversObj[s.name.trim()] = {
                 ...s.model,
+                allowCrossOrigin: (s.model.allowCrossOrigin ?? [])
+                    .map((origin) => origin.trim())
+                    .filter(Boolean),
                 logs: logs.value as AgentServerModelLogs,
                 uiConfig: uiConfig.value as AgentServerModelUiConfig,
                 userMessage: userMessage.value,

@@ -11,6 +11,8 @@ import { uiText } from "@/shared/uiText";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { GroupPicker } from "@/shared/GroupPicker";
 import { MAX_GROUPS_PER_AGENT, useAccountGroups } from "@/shared/groups";
+import { TagSelect } from "@/shared/TagSelect";
+import { DEFAULT_TAG, useAccountTags } from "@/shared/tags";
 import type { ModuleKey } from "@/shared/uistate";
 
 export function DraftHead({
@@ -61,6 +63,7 @@ export function DraftHead({
     const fh = useFieldHelp("DraftResponseModel");
     const ft = useFieldTitle("DraftResponseModel");
     const accountGroups = useAccountGroups();
+    const accountTags = useAccountTags();
 
     return (
         <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -83,16 +86,23 @@ export function DraftHead({
                                     spellCheck={false}
                                 />
                             </label>
-                            <label className="flex items-center gap-1.5">
-                                Tag
-                                <Input
+                            <span className="flex items-center gap-1.5">
+                                <FieldLabel
+                                    htmlFor="tag"
+                                    help={uiText("tags.draftHelp")}
+                                    className="text-xs font-normal"
+                                >
+                                    Tag
+                                </FieldLabel>
+                                <TagSelect
                                     id="tag"
-                                    className="h-7 w-32 text-xs"
-                                    value={tag}
-                                    onChange={(e) => onTagChange(e.target.value)}
-                                    placeholder="general"
+                                    label="Tag"
+                                    value={tag || DEFAULT_TAG}
+                                    onChange={onTagChange}
+                                    tags={accountTags.tags}
+                                    loading={accountTags.loading}
                                 />
-                            </label>
+                            </span>
                         </>
                     ) : (
                         <>
@@ -104,7 +114,7 @@ export function DraftHead({
                             <HoverTip tip={uiText("agent.tagLocked")}>
                                 <span className="inline-flex cursor-help items-center gap-1">
                                     <Tag className="h-3 w-3" aria-hidden />
-                                    {tag || "general"}
+                                    {tag || DEFAULT_TAG}
                                 </span>
                             </HoverTip>
                         </>

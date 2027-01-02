@@ -127,7 +127,7 @@ export const UI_TEXT_DEFAULTS = {
     "welcome.group.Reports":
         "What ran and what it cost, what failed and where, and who has been using it.",
     "welcome.group.Admin":
-        "Who may use this account, people and programs, how they sign in, and your licence key.",
+        "Who may use this account, people and programs, how they sign in, and your license key.",
     "welcome.group.Billing": "Your account details, and what this account is being charged.",
 
     "welcome.icon.auditLog.title": "Audit log",
@@ -145,7 +145,7 @@ export const UI_TEXT_DEFAULTS = {
         "Your name, theme and password, the integrations that can act as you, and the way out.",
 
     "signIn.codeSent.body":
-        "Your code is on its way. It should arrive within a minute — if it does not, have a look in your spam folder.",
+        "Your code is on its way. It should arrive within a minute — if it does not, check your spam folder.",
     "signIn.codeSent.onlyIfKnown":
         "We only send a code to an address that is already set up here, so if nothing turns up, it is worth checking the address for a typo.",
 
@@ -249,7 +249,7 @@ export const UI_TEXT_DEFAULTS = {
         "A title has two purposes:\n\n- A client or a user can decide to run an agent on a request based on the title.\n- Search uses the title, along with the description, to match requests to your agent.\n\n### Example\n\n> Lab and imaging results lookup and delivery",
     "agent.descriptionGuideTitle": "Writing an agent’s description",
     "agent.descriptionGuide":
-        "Search reads the title and the description of your agent, and nothing else. It returns your agent for a request only when the description covers what the request is about **and** states the action the request asks for. When no agent’s description does both, search answers that no agent handles the request. So an agent with a vague description is not found, even when it could do the work.\n\nThese rules decide whether your agent is found.\n\n### 1. Name the subject in the words your users use\n\nSay what the agent works on: the records, documents, systems or people. Use the words a person would type in a request, not internal project names.\n\n- A wider word typically covers a narrower one. “Lab results” covers a request about an A1c result.\n- A narrower word does not cover a wider one. “A1c results” does not cover a request about lab results in general.\n- A whole typically covers its parts. “Purchase orders” covers a request about a line on a purchase order. A part does not cover the whole.\n\nSo use the widest word that is still true. Then also name the specific things that people ask for most. When two agents both cover a request, the one that names the exact thing is preferred.\n\nSynonyms and acronyms are understood both ways, so you do not need to list every variant. If an acronym is special to your company, write it out once.\n\n### 2. State every action, one by one\n\nThis is the rule that is missed most often. An action that the description does not state is not matched, however close it is to an action that the description does state.\n\n- If people can ask the agent to look something up, say so: “shows”, “lists”, “finds”, “reports”. A description that says only “routes lab results to the right clinician” is not matched for “show the last lab result for this patient”. Handling a record does not imply showing it.\n- If the agent creates, updates, cancels, approves, sends or exports something, state each one. “Manages purchase orders” states none of them.\n- Do not use one verb to stand for several. Avoid “manages”, “handles”, “supports”, “owns”, “streamlines” and “oversees”. Write what the agent does instead.\n\n### 3. Say what the agent does not do, when it could be confused with another agent\n\nIf a neighbouring agent handles something that people may expect from yours, say so in a sentence of its own that starts with “It does not”.\n\n> Shows, lists, creates and cancels purchase orders for a supplier. It does not approve purchase orders, receive goods or pay invoices.\n\n### 4. One agent, one job\n\nA request asks for one thing, and search returns one agent. An agent that does one job, described fully, is found more reliably than an agent that does many unrelated jobs described in one line. If an agent really does several jobs, state each subject and each action.\n\n### Example\n\n> Shows and lists lab and imaging results for a patient, including the date and the ordering clinician. Flags critical values and sends each result to the inbox of the right clinician. Notifies the patient when a result is ready. It does not order tests or interpret results.\n\nThis description is found for “show the last A1c result for this patient”, for “list this patient’s imaging results” and for “notify the patient that the X-ray result is ready”. It is not found for “order a blood test”, and that is correct.\n\n### Check list\n\n- The subject is named in the users’ words, at the widest level that is true.\n- Every action people can ask for is stated, including looking things up.\n- No verb such as “manages” or “handles” stands in for the real actions.\n- Things the agent does not do are in their own sentence, starting with “It does not”.\n- Each job the agent does has its subject and its actions stated.",
+        "Search reads the title and the description of your agent, and nothing else. It returns your agent for a request only when the description covers what the request is about **and** states the action the request asks for. When no agent’s description does both, search answers that no agent handles the request. So an agent with a vague description is not found, even when it could do the work.\n\nThese rules decide whether your agent is found.\n\n### 1. Name the subject in the words your users use\n\nSay what the agent works on: the records, documents, systems or people. Use the words a person would type in a request, not internal project names.\n\n- A wider word typically covers a narrower one. “Lab results” covers a request about an A1c result.\n- A narrower word does not cover a wider one. “A1c results” does not cover a request about lab results in general.\n- A whole typically covers its parts. “Purchase orders” covers a request about a line on a purchase order. A part does not cover the whole.\n\nSo use the widest word that is still true. Then also name the specific things that people ask for most. When two agents both cover a request, the one that names the exact thing is preferred.\n\nSynonyms and acronyms are understood both ways, so you do not need to list every variant. If an acronym is special to your company, write it out once.\n\n### 2. State every action, one by one\n\nThis is the rule that is missed most often. An action that the description does not state is not matched, however close it is to an action that the description does state.\n\n- If people can ask the agent to look something up, say so: “shows”, “lists”, “finds”, “reports”. A description that says only “routes lab results to the right clinician” is not matched for “show the last lab result for this patient”. Handling a record does not imply showing it.\n- If the agent creates, updates, cancels, approves, sends or exports something, state each one. “Manages purchase orders” states none of them.\n- Do not use one verb to stand for several. Avoid “manages”, “handles”, “supports”, “owns”, “streamlines” and “oversees”. Write what the agent does instead.\n\n### 3. Say what the agent does not do, when it could be confused with another agent\n\nIf a neighboring agent handles something that people may expect from yours, say so in a sentence of its own that starts with “It does not”.\n\n> Shows, lists, creates and cancels purchase orders for a supplier. It does not approve purchase orders, receive goods or pay invoices.\n\n### 4. One agent, one job\n\nA request asks for one thing, and search returns one agent. An agent that does one job, described fully, is found more reliably than an agent that does many unrelated jobs described in one line. If an agent really does several jobs, state each subject and each action.\n\n### Example\n\n> Shows and lists lab and imaging results for a patient, including the date and the ordering clinician. Flags critical values and sends each result to the inbox of the right clinician. Notifies the patient when a result is ready. It does not order tests or interpret results.\n\nThis description is found for “show the last A1c result for this patient”, for “list this patient’s imaging results” and for “notify the patient that the X-ray result is ready”. It is not found for “order a blood test”, and that is correct.\n\n### Check list\n\n- The subject is named in the users’ words, at the widest level that is true.\n- Every action people can ask for is stated, including looking things up.\n- No verb such as “manages” or “handles” stands in for the real actions.\n- Things the agent does not do are in their own sentence, starting with “It does not”.\n- Each job the agent does has its subject and its actions stated.",
     "agent.nameLocked": "A published agent's name cannot be changed.",
     "agent.tagLocked": "The tag of a published agent can be changed on the agent's page.",
     "draft.publishedDone": "Your agent is published and live.",
@@ -257,7 +257,7 @@ export const UI_TEXT_DEFAULTS = {
         "It is not in the search index yet, so searches will not find it. To add it, describe what it does on the agent's page.",
     "draft.indexChoiceIndexed":
         "It is already in the search index, found by its current description. If this version does something different, change the description so searches keep finding it for the right requests.",
-    "draft.runCancelled": "Validation cancelled. Nothing from that run was saved.",
+    "draft.runCanceled": "Validation canceled. Nothing from that run was saved.",
     "draft.validationQueryHelp":
         "A typical user request, saved with the draft. A draft must validate against it before it can be published.",
     "draft.followupHelp":
@@ -301,7 +301,7 @@ export const UI_TEXT_DEFAULTS = {
     "validate.agentName":
         "An agent name must start with a letter, end with a letter or number, and contain only letters, numbers and underscores. Up to 32 characters.",
     "validate.agentTag":
-        "A tag must be lower-case letters and digits, with single underscores between them. Up to 16 characters.",
+        "A tag must be lowercase letters and digits, with single underscores between them. Up to 16 characters.",
     "validate.profileNameChars":
         "Letters, numbers and underscores. Start with a letter, end with a letter or number. Up to 50 characters.",
     "validate.mcpNameChars":
@@ -326,7 +326,7 @@ export const UI_TEXT_DEFAULTS = {
     "validate.expiryDate": "Please choose a valid expiration date and time.",
 
     "search.noMatch": "No agent can handle this request.",
-    "search.runCancelled": "Run cancelled. Nothing from it was saved.",
+    "search.runCanceled": "Run canceled. Nothing from it was saved.",
 
     "account.accountIdHelp": "An automatically assigned account ID, used for billing.",
     "sysVariables.userEmail": "Email of the user.",
@@ -428,6 +428,21 @@ export const UI_TEXT_DEFAULTS = {
     "groups.draftUnsetNote": "If left unset, validation fills it based on the profiles used.",
     "empty.groups": "This account has no groups yet.",
     "placeholder.newGroups": "Sales, Support",
+    "placeholder.newTag": "support_desk",
+    "tags.addHint":
+        "Lowercase letters and digits, with single underscores between them. Up to 16 characters.",
+    "tags.readOnly": "A development lead or above can add, change and delete tags.",
+    "tags.renameHint":
+        "Renaming changes the tag on every agent and draft that has it, and in the search index.",
+    "tags.defaultNote": "The default tag cannot be renamed or deleted.",
+    "tags.labelHint": "Shown to end users in place of the name. Leave empty to show the name.",
+    "tags.deleteNote":
+        "A tag can be deleted only when no published agent has it. This cannot be undone.",
+    "tags.notListed": "Not on the account's list of tags",
+    "tags.agentNotListed":
+        "This tag is not on the account's list. Add it on the Tags page, or choose another.",
+    "tags.draftHelp":
+        "Decides which searches can find the agent. Choose one of the account's tags.",
     "config.readOnly": "Only a development lead or an administrator can change this.",
 } as const;
 

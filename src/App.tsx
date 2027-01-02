@@ -200,10 +200,7 @@ function Shell() {
                     userEmail={user?.email ?? undefined}
                     signIn={
                         <Suspense fallback={<LoadingInline />}>
-                            <LoginModule
-                                onAuthenticated={() => void refreshProfile()}
-                                connectId={connectId}
-                            />
+                            <LoginModule onAuthenticated={refreshProfile} connectId={connectId} />
                         </Suspense>
                     }
                     onSignOut={async () => {
@@ -249,7 +246,7 @@ function Shell() {
         <main id="main" className="min-h-screen bg-background grid place-items-center px-4">
             <div className="w-full max-w-md">
                 <Suspense fallback={<LoadingInline />}>
-                    <LoginModule onAuthenticated={() => void refreshProfile()} />
+                    <LoginModule onAuthenticated={refreshProfile} />
                 </Suspense>
             </div>
         </main>

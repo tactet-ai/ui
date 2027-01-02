@@ -107,7 +107,7 @@ export function ValidationOutput({
                 {items.length === 0 ? null : visible.length === 0 ? (
                     <div className="py-8 text-center text-xs text-muted-foreground">
                         Every category is hidden. {items.length}{" "}
-                        {items.length === 1 ? "event is" : "events are"} still here — tick a
+                        {items.length === 1 ? "event is" : "events are"} still here — check a
                         category above, or use “Show all”.
                     </div>
                 ) : (

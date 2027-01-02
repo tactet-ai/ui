@@ -56,7 +56,7 @@ export default function CompileConfigModule() {
     const { dirty, markSaved } = useSavedBaseline(configPart ? { configPart, modes } : null);
 
     useEffect(() => {
-        let cancelled = false;
+        let canceled = false;
 
         (async () => {
             try {
@@ -67,7 +67,7 @@ export default function CompileConfigModule() {
                     return;
                 }
 
-                if (!cancelled) {
+                if (!canceled) {
                     const cp = res.configValue as CompileOptions;
                     setModel(res);
                     const operators = cp.operators ?? {};
@@ -87,12 +87,12 @@ export default function CompileConfigModule() {
             } catch {
                 toast.error("Failed to load the compile rules");
             } finally {
-                if (!cancelled) setIsLoading(false);
+                if (!canceled) setIsLoading(false);
             }
         })();
 
         return () => {
-            cancelled = true;
+            canceled = true;
         };
     }, [markSaved]);
 
@@ -117,7 +117,7 @@ export default function CompileConfigModule() {
         const n = Number(value);
         setConfigPart((prev) => ({
             ...(prev ?? {}),
-            [key]: Number.isFinite(n) ? n : 0,
+            [key]: value.trim() === "" ? undefined : Number.isFinite(n) ? n : 0,
         }));
     };
 

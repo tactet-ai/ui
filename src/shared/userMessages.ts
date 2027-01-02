@@ -40,7 +40,7 @@ export function parseUserMessage(
         return { ok: false, error: `${what} must be a JSON object.` };
     }
     const entries = Object.entries(parsed as Record<string, unknown>);
-    const unknown = entries.map(([k]) => k).filter((k) => !(k in KEYS));
+    const unknown = entries.map(([k]) => k).filter((k) => !Object.hasOwn(KEYS, k));
     if (unknown.length > 0) {
         return {
             ok: false,

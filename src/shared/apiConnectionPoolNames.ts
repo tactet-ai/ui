@@ -56,19 +56,19 @@ export function useApiConnectionPoolNames() {
     const [error, setError] = useState<string | null>(null);
 
     const load = useCallback(() => {
-        let cancelled = false;
+        let canceled = false;
         fetchNames()
             .then((list) => {
-                if (!cancelled) {
+                if (!canceled) {
                     setNames(list);
                     setError(null);
                 }
             })
             .catch((e) => {
-                if (!cancelled) setError(errorText(e, "Failed to load pools."));
+                if (!canceled) setError(errorText(e, "Failed to load pools."));
             });
         return () => {
-            cancelled = true;
+            canceled = true;
         };
     }, []);
 

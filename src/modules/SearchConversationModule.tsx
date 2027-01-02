@@ -421,7 +421,7 @@ export default function SearchConversationModule() {
                     agentName: resp.agentName ?? matchedAgentName ?? "",
                     agentTitle: matchedAgentTitle ?? titleOf(resp),
                 });
-                setSearchBox1("");
+                if (!answeringRef.current) setSearchBox1("");
                 return;
             }
 
@@ -487,7 +487,7 @@ export default function SearchConversationModule() {
                 return null;
             });
 
-            setSearchBox1("");
+            if (!answeringRef.current) setSearchBox1("");
         }
     };
 
@@ -561,8 +561,8 @@ export default function SearchConversationModule() {
         const sb = searchBox1.trim();
         const fallbackQuery =
             conversation.length > 0 ? conversation[conversation.length - 1].request : "";
-        const q = (queryOverride ?? "").trim() || (sb === "" ? fallbackQuery : sb);
-        const agentName = agentOverride?.agentName ?? matchedAgentName;
+        const q = (queryOverride ?? "").trim() || (answers || sb === "" ? fallbackQuery : sb);
+        const agentName = agentOverride?.agentName || matchedAgentName;
 
         if (!q || !agentName) return;
 
@@ -621,14 +621,14 @@ export default function SearchConversationModule() {
                     );
                     restoreAsk();
                 },
-                onClose: ({ cancelled }) => {
+                onClose: ({ canceled }) => {
                     resetPagedList("searchHistory");
                     if (!mine()) return;
                     setLoadingAgentExec(false);
-                    if (!cancelled) return;
+                    if (!canceled) return;
                     setLive(null);
                     restoreAsk();
-                    toast.info(uiText("search.runCancelled"));
+                    toast.info(uiText("search.runCanceled"));
                 },
             });
         } catch {
@@ -766,8 +766,6 @@ export default function SearchConversationModule() {
                                 disabled={!canSubmit}
                                 onSubmit={(answers) => {
                                     const ask = pendingAsk;
-                                    matchedAgentName = ask.agentName;
-                                    matchedAgentTitle = ask.agentTitle;
                                     void handleSubmitAgentExec(ask, undefined, answers);
                                 }}
                             />

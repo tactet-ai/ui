@@ -70,7 +70,7 @@ export default function SysVarConfigModule() {
             ((loaded?.configValue as SysVar | undefined)?.sysVariables ?? []).join();
 
     useEffect(() => {
-        let cancelled = false;
+        let canceled = false;
         (async () => {
             try {
                 const resp = await API.getSystemConfigPart({ part: "sysvar" });
@@ -78,18 +78,18 @@ export default function SysVarConfigModule() {
                     toast.error(resp.error?.message || "Failed to load the system variables.");
                     return;
                 }
-                if (!cancelled) {
+                if (!canceled) {
                     setLoaded(resp);
                     setConfigPart(resp.configValue as SysVar);
                 }
             } catch {
                 toast.error("Failed to load the system variables.");
             } finally {
-                if (!cancelled) setIsLoading(false);
+                if (!canceled) setIsLoading(false);
             }
         })();
         return () => {
-            cancelled = true;
+            canceled = true;
         };
     }, []);
 

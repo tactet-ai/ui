@@ -11,6 +11,7 @@ export type ModuleKey =
     | "Users"
     | "UserView"
     | "Groups"
+    | "Tags"
     | "License"
     | "SecretsConfig"
     | "EncryptionConfig"
@@ -58,6 +59,7 @@ export const MODULE_IMPORTS: Record<ModuleKey, () => Promise<{ default: React.Co
     Users: () => import("@/modules/UsersModule"),
     UserView: () => import("@/modules/UserViewModule"),
     Groups: () => import("@/modules/GroupsModule"),
+    Tags: () => import("@/modules/TagsModule"),
     License: () => import("@/modules/LicenseModule"),
     SecretsConfig: () => import("@/modules/SecretsConfigModule"),
     EncryptionConfig: () => import("@/modules/EncryptionModule"),

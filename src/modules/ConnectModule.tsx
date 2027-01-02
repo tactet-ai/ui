@@ -70,7 +70,7 @@ export default function ConnectModule({
         try {
             const resp = await API.getConnectRequest({ connectId });
             if (!resp.success) {
-                setError(resp.error?.message ?? "This connection request could not be read.");
+                setLoadFailed(resp.error?.message ?? "This connection request could not be read.");
                 return;
             }
             setRequest({

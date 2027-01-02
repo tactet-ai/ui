@@ -45,7 +45,7 @@ exemptFromSessionExpiry(API.getEmailCodeUrl());
 exemptFromSessionExpiry(API.getCreatePasswordWithEmailCodeUrl());
 
 type Props = {
-    onAuthenticated?: () => void;
+    onAuthenticated?: () => void | Promise<void>;
     connectId?: string | null;
 };
 
@@ -91,7 +91,7 @@ export default function LoginModule({ onAuthenticated, connectId }: Props) {
     const [fpNewPassword, setFpNewPassword] = useState("");
 
     const finishAuth = useCallback(async () => {
-        onAuthenticated?.();
+        await onAuthenticated?.();
     }, [onAuthenticated]);
 
     const handleLogin = useCallback(async () => {
@@ -128,19 +128,27 @@ export default function LoginModule({ onAuthenticated, connectId }: Props) {
         setFpNewPassword("");
     }, [email]);
 
-    const sendEmailCode = useCallback(async () => {
-        const emailCodeModel = { email: fpEmail };
-        const resp: BaseResponseModel = await API.emailCode(emailCodeModel);
+    const resetBusy = useRef(false);
 
-        if (!resp.success) {
-            toast.error(resp.error?.message || "Could not send code");
-            return;
+    const sendEmailCode = useCallback(async () => {
+        if (resetBusy.current) return;
+        resetBusy.current = true;
+        try {
+            const emailCodeModel = { email: fpEmail };
+            const resp: BaseResponseModel = await API.emailCode(emailCodeModel);
+
+            if (!resp.success) {
+                toast.error(resp.error?.message || "Could not send code");
+                return;
+            }
+            setForgotRequestOpen(false);
+            setVerifyOpen(true);
+        } finally {
+            resetBusy.current = false;
         }
-        setForgotRequestOpen(false);
-        setVerifyOpen(true);
     }, [fpEmail]);
 
-    const createPasswordWithCode = useCallback(async () => {
+    const createPassword = useCallback(async () => {
         const createPasswordModel: CreatePasswordWithEmailCodeModel = {
             email: fpEmail,
             code: fpCode,
@@ -171,6 +179,16 @@ export default function LoginModule({ onAuthenticated, connectId }: Props) {
         setEmail(fpEmail);
         setPassword(fpNewPassword);
     }, [fpEmail, fpCode, fpNewPassword, finishAuth]);
+
+    const createPasswordWithCode = useCallback(async () => {
+        if (resetBusy.current) return;
+        resetBusy.current = true;
+        try {
+            await createPassword();
+        } finally {
+            resetBusy.current = false;
+        }
+    }, [createPassword]);
 
     const submitChangePw = useCallback(async () => {
         if (!changePwNew) {

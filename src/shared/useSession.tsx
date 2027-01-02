@@ -11,7 +11,7 @@ import * as API from "@/orval/tactet";
 import { onSessionExpired, suppressToastsBriefly } from "@/shared/sessionExpiry";
 import { usageLimitResetAt } from "@/shared/usageLimit";
 import { errorText } from "@/shared/apiError";
-import { finishPendingSso, suppressAutoSso } from "@/shared/ssoSignIn";
+import { clearSsoOutcome, finishPendingSso, suppressAutoSso } from "@/shared/ssoSignIn";
 import { applyUiConfig } from "@/shared/uiConfig";
 import { clearUserState, noteSignedIn } from "@/shared/userState";
 import type { AccountNameResponseModel, ThemeType, UserProfileModel } from "@/orval/tactet.schemas";
@@ -131,6 +131,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             if (resp?.success && resp.user) {
                 const nextUser: UserProfileModel = resp.user;
                 noteSignedIn(nextUser.email);
+                clearSsoOutcome();
                 setUser(nextUser);
                 setSessionExpired(false);
                 setSessionStatus("authenticated");

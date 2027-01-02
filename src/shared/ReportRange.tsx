@@ -23,7 +23,11 @@ const startOfLocalDay = (d: Date) => {
 
 const addMonths = (d: Date, m: number) => {
     const x = new Date(d);
+    const day = x.getDate();
+    x.setDate(1);
     x.setMonth(x.getMonth() + m);
+    const lastDay = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate();
+    x.setDate(Math.min(day, lastDay));
     return x;
 };
 

@@ -13,7 +13,7 @@ export const AGENT_NAME: NameRule = {
 export const AGENT_TAG: NameRule = {
     pattern: "^[a-z0-9]+(?:_[a-z0-9]+)*$",
     maxLength: 16,
-    source: ["UpdateTagModel", "agentTag"],
+    source: ["TagModel", "name"],
 };
 
 export const MCP_SERVER_NAME: NameRule = {
@@ -115,7 +115,9 @@ export const MAX_LENGTHS: Record<string, { max: number; source: [string, string]
     CONVERSATION_TITLE: { max: 200, source: ["SetConversationTitleModel", "title"] },
     PROFILE_DOC: { max: 500, source: ["LlmModel", "doc"] },
     AGENT_CONST: { max: 50000, source: ["SaveDraftAgentModel", "const"] },
-    AGENT_TAG: { max: 16, source: ["UpdateTagModel", "agentTag"] },
+    AGENT_TAG: { max: 16, source: ["TagModel", "name"] },
+    TAG_LABEL: { max: 50, source: ["TagModel", "label"] },
+    TAG_DESCRIPTION: { max: 200, source: ["TagModel", "description"] },
     MCP_SERVER_NAME: { max: 16, source: ["McpServerModel", "name"] },
     DRAFT_HELP_PROMPT: { max: 10000, source: ["DraftHelpModel", "userPrompt"] },
     OIDC_ISSUER: { max: 500, source: ["OidcAuthModel", "issuer"] },

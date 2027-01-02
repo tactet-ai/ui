@@ -33,12 +33,12 @@ export function usePasswordHelp(): string | null {
     const [help, setHelp] = useState<string | null>(cached);
 
     useEffect(() => {
-        let cancelled = false;
+        let canceled = false;
         void fetchPasswordHelp().then((text) => {
-            if (!cancelled) setHelp(text);
+            if (!canceled) setHelp(text);
         });
         return () => {
-            cancelled = true;
+            canceled = true;
         };
     }, []);
 

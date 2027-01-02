@@ -20,6 +20,7 @@ export const DEV_GROUPS: RailGroup[] = [
         items: [
             { label: "Drafts", key: "Drafts", aliases: ["DraftEdit"] },
             { label: "Published", key: "Agents", aliases: ["AgentView", "AgentRun"] },
+            { label: "Tags", key: "Tags" },
         ],
     },
     {

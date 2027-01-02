@@ -100,7 +100,9 @@ export default function UsersModule() {
     const facetRef = useRef(facet);
     facetRef.current = facet;
 
-    const [userCounts, setUserCounts] = useState<GetUsersResponseModel["userCounts"] | null>(null);
+    const [userCounts, setUserCounts] = usePersistentState<
+        GetUsersResponseModel["userCounts"] | null
+    >("users.counts", null);
 
     const list = usePagedList<UserItemModel>("users", async (cursor) => {
         const resp = await API.getUsers({

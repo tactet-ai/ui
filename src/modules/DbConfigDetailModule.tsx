@@ -187,11 +187,10 @@ function PoolEditor(props: {
                 <FieldLabel help={fh("poolSize")} htmlFor={`${idPrefix}-poolSize`}>
                     Pool size
                 </FieldLabel>
-                <Input
+                <PoolNumberInput
                     id={`${idPrefix}-poolSize`}
-                    type="number"
                     value={pool.poolSize}
-                    onChange={(e) => updatePool("poolSize", Number(e.target.value))}
+                    onChange={(value) => updatePool("poolSize", value)}
                     disabled={disabled}
                 />
             </div>
@@ -200,11 +199,10 @@ function PoolEditor(props: {
                 <FieldLabel help={fh("poolTimeout")} htmlFor={`${idPrefix}-poolTimeout`}>
                     Pool timeout (sec)
                 </FieldLabel>
-                <Input
+                <PoolNumberInput
                     id={`${idPrefix}-poolTimeout`}
-                    type="number"
                     value={pool.poolTimeout}
-                    onChange={(e) => updatePool("poolTimeout", Number(e.target.value))}
+                    onChange={(value) => updatePool("poolTimeout", value)}
                     disabled={disabled}
                 />
             </div>
@@ -213,11 +211,10 @@ function PoolEditor(props: {
                 <FieldLabel help={fh("poolRecycle")} htmlFor={`${idPrefix}-poolRecycle`}>
                     Pool recycle (sec)
                 </FieldLabel>
-                <Input
+                <PoolNumberInput
                     id={`${idPrefix}-poolRecycle`}
-                    type="number"
                     value={pool.poolRecycle}
-                    onChange={(e) => updatePool("poolRecycle", Number(e.target.value))}
+                    onChange={(value) => updatePool("poolRecycle", value)}
                     disabled={disabled}
                 />
             </div>
@@ -226,11 +223,10 @@ function PoolEditor(props: {
                 <FieldLabel help={fh("maxOverflow")} htmlFor={`${idPrefix}-maxOverflow`}>
                     Max overflow
                 </FieldLabel>
-                <Input
+                <PoolNumberInput
                     id={`${idPrefix}-maxOverflow`}
-                    type="number"
                     value={pool.maxOverflow}
-                    onChange={(e) => updatePool("maxOverflow", Number(e.target.value))}
+                    onChange={(value) => updatePool("maxOverflow", value)}
                     disabled={disabled}
                 />
             </div>
@@ -297,6 +293,31 @@ function PoolEditor(props: {
                 )}
             </div>
         </div>
+    );
+}
+
+function PoolNumberInput(props: {
+    id: string;
+    value: number | undefined;
+    onChange: (value: number) => void;
+    disabled?: boolean;
+}) {
+    const { id, value, onChange, disabled } = props;
+    const [typed, setTyped] = useState<string | null>(null);
+    return (
+        <Input
+            id={id}
+            type="number"
+            step={1}
+            value={typed ?? value ?? ""}
+            onChange={(e) => {
+                setTyped(e.target.value);
+                const parsed = Number(e.target.value);
+                if (e.target.value.trim() !== "" && Number.isInteger(parsed)) onChange(parsed);
+            }}
+            onBlur={() => setTyped(null)}
+            disabled={disabled}
+        />
     );
 }
 
@@ -401,6 +422,13 @@ export default function DbConfigDetailModule() {
 
                 try {
                     const obj = text.trim() ? JSON.parse(text) : {};
+                    if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
+                        return {
+                            ...profile,
+                            connectArgsText: text,
+                            connectArgsError: "Connect args must be a JSON object, such as {}.",
+                        };
+                    }
                     return {
                         ...profile,
                         connectArgsText: text,
@@ -445,7 +473,7 @@ export default function DbConfigDetailModule() {
         }
 
         if (profile.connectArgsError) {
-            toast.error("Connect args must be valid JSON");
+            toast.error("Connect args must be a valid JSON object");
             return false;
         }
         if (profile.groups.length === 0) {

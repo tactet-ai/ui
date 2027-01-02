@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useRef, useState, type UIEvent } from
 import { HoverTip } from "@/shared/HoverTip";
 import { DeleteConversationDialog } from "@/shared/DeleteConversationDialog";
 import * as API from "@/orval/tactet";
+import { hasUnsavedWork } from "@/shared/sessionExpiry";
 import * as UI from "@/shared/uistate";
 import { LazyModules } from "@/shared/moduleRegistry";
 import { toast } from "sonner";
@@ -110,6 +111,7 @@ const CRUMBS: Record<UI.ModuleKey, string[]> = {
     AuthenticationConfig: ["Admin", "Authentication"],
     ServiceAccounts: ["Admin", "Service accounts"],
     Groups: ["Admin", "Groups"],
+    Tags: ["Agents", "Tags"],
     AgentServerConfig: ["Operations", "Agent servers"],
     ApiConnectionPools: ["Operations", "API connection pools"],
     HooksConfig: ["Operations", "Hooks"],
@@ -150,6 +152,7 @@ function useRecentConversations(enabled: boolean) {
     const [hasMore, setHasMore] = useState(false);
     const cursorRef = useRef<string | null>(null);
     const busyRef = useRef(false);
+    const resetPendingRef = useRef(false);
 
     const [pinnedStatus, setPinnedStatus] = useState<LoadStatus>("loading");
     const [recentStatus, setRecentStatus] = useState<LoadStatus>("loading");
@@ -168,10 +171,7 @@ function useRecentConversations(enabled: boolean) {
         }
     }, []);
 
-    const loadPage = useCallback(async (reset: boolean) => {
-        if (busyRef.current) return;
-        if (!reset && cursorRef.current == null) return;
-        busyRef.current = true;
+    const fetchPage = useCallback(async (reset: boolean) => {
         try {
             const resp = await API.getUnpinnedConversations({
                 limit: RECENT_PAGE_SIZE,
@@ -188,10 +188,29 @@ function useRecentConversations(enabled: boolean) {
             }
         } catch {
             if (reset) setRecentStatus("failed");
-        } finally {
-            busyRef.current = false;
         }
     }, []);
+
+    const loadPage = useCallback(
+        async (reset: boolean) => {
+            if (busyRef.current) {
+                if (reset) resetPendingRef.current = true;
+                return;
+            }
+            if (!reset && cursorRef.current == null) return;
+            busyRef.current = true;
+            try {
+                await fetchPage(reset);
+                while (resetPendingRef.current) {
+                    resetPendingRef.current = false;
+                    await fetchPage(true);
+                }
+            } finally {
+                busyRef.current = false;
+            }
+        },
+        [fetchPage],
+    );
 
     useEffect(() => {
         if (!enabled) return;
@@ -277,6 +296,10 @@ export default function NavigationModule() {
     const [railOpen, setRailOpen] = useState(false);
 
     const logout = useCallback(async () => {
+        if (hasUnsavedWork()) {
+            UI.openModule("SearchHistory");
+            return;
+        }
         const failed = await signOut();
         if (failed) toast.error(failed);
     }, [signOut]);
@@ -612,15 +635,6 @@ export default function NavigationModule() {
                 </div>
             </nav>
 
-            <DeleteConversationDialog
-                open={railPendingDelete !== null}
-                title={railPendingDelete?.title ?? ""}
-                onOpenChange={(open) => {
-                    if (!open) setRailPendingDelete(null);
-                }}
-                onConfirm={() => void confirmRailDelete()}
-            />
-
             <div className="flex min-h-16 items-center border-t border-[#24403d] px-3">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -795,6 +809,15 @@ export default function NavigationModule() {
                     </ErrorBoundary>
                 </div>
             </div>
+
+            <DeleteConversationDialog
+                open={railPendingDelete !== null}
+                title={railPendingDelete?.title ?? ""}
+                onOpenChange={(open) => {
+                    if (!open) setRailPendingDelete(null);
+                }}
+                onConfirm={() => void confirmRailDelete()}
+            />
 
             <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
         </div>

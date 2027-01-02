@@ -16,12 +16,18 @@ const padYDomain = ([dataMin, dataMax]: readonly [number, number]): [number, num
     return [dataMin - pad, dataMax + pad];
 };
 
-function Swatch({ cfg }: { cfg?: ChartConfig[string] }) {
+const SECOND_SERIES_DASH = "4 3";
+
+function Swatch({ cfg, dashed }: { cfg?: ChartConfig[string]; dashed: boolean }) {
     const light = cfg?.theme?.light ?? cfg?.color ?? "currentColor";
     const dark = cfg?.theme?.dark ?? cfg?.color ?? "currentColor";
     return (
         <span
-            className="inline-block h-2 w-2 shrink-0 rounded-[2px] bg-[var(--sw-l)] [.dark_&]:bg-[var(--sw-d)]"
+            className={
+                dashed
+                    ? "inline-block h-0 w-4 shrink-0 border-t-2 border-dashed border-[var(--sw-l)] [.dark_&]:border-[var(--sw-d)]"
+                    : "inline-block h-0 w-4 shrink-0 border-t-2 border-solid border-[var(--sw-l)] [.dark_&]:border-[var(--sw-d)]"
+            }
             style={{ "--sw-l": light, "--sw-d": dark } as CSSProperties}
         />
     );
@@ -85,12 +91,12 @@ export function TrendChart({
                 <div className="text-xs font-medium text-muted-foreground">{title}</div>
                 {series.length > 1 && (
                     <div className="flex items-center gap-2">
-                        {series.map((key) => (
+                        {series.map((key, index) => (
                             <span
                                 key={key}
                                 className="flex items-center gap-1 text-[11px] text-muted-foreground"
                             >
-                                <Swatch cfg={config[key]} />
+                                <Swatch cfg={config[key]} dashed={index > 0} />
                                 {config[key]?.label}
                             </span>
                         ))}
@@ -142,12 +148,13 @@ export function TrendChart({
                             />
                         }
                     />
-                    {series.map((key) => (
+                    {series.map((key, index) => (
                         <Line
                             key={key}
                             dataKey={key}
                             type="monotone"
                             stroke={`var(--color-${key})`}
+                            strokeDasharray={index > 0 ? SECOND_SERIES_DASH : undefined}
                             strokeWidth={2}
                             isAnimationActive={false}
                             dot={

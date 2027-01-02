@@ -24,10 +24,10 @@ export async function fetchDocsWebOnce<T>(dtype: DocsWebType): Promise<Loaded<T>
                 resp.success && resp.document
                     ? { document: resp.document as T, version: resp.version }
                     : null;
+            entry.fetched = resp.success === true;
         } catch {
             entry.cached = null;
         } finally {
-            entry.fetched = true;
             entry.inflight = null;
         }
         return entry.cached;

@@ -58,8 +58,8 @@ export function profilesToShow<T extends { name: string; doc: string }>(
         ...matches.filter((e) => !chosen.includes(e.name)),
     ];
     if (q || expanded) return { shown: ordered, hidden: 0 };
-    const ticked = ordered.filter((e) => chosen.includes(e.name)).length;
-    const shown = ordered.slice(0, Math.max(ticked, PROFILE_GROUP_PREVIEW));
+    const checked = ordered.filter((e) => chosen.includes(e.name)).length;
+    const shown = ordered.slice(0, Math.max(checked, PROFILE_GROUP_PREVIEW));
     return { shown, hidden: ordered.length - shown.length };
 }
 

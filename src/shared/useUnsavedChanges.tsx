@@ -32,9 +32,10 @@ export function useUnsavedChanges({
     dirtyRef.current = isDirty;
 
     const guardRef = useRef<UI.NavigationGuard | null>(null);
+    const leavingRef = useRef(false);
     useEffect(() => {
         const guard: UI.NavigationGuard = (next, payload) => {
-            if (!dirtyRef.current()) return true;
+            if (leavingRef.current || !dirtyRef.current()) return true;
             setPendingNav({ next, payload });
             return false;
         };
@@ -56,9 +57,13 @@ export function useUnsavedChanges({
     }, []);
 
     const resume = useCallback((nav: { next: UI.ModuleKey; payload?: UI.ModulePayload }) => {
-        if (guardRef.current) UI.clearNavigationGuard(guardRef.current);
         setPendingNav(null);
-        UI.openModule(nav.next, nav.payload);
+        leavingRef.current = true;
+        try {
+            UI.openModule(nav.next, nav.payload);
+        } finally {
+            leavingRef.current = false;
+        }
     }, []);
 
     const release = useCallback(() => {

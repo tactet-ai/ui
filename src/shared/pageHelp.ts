@@ -36,7 +36,7 @@ export const PAGE_HELP: Record<string, string> = {
     allowlist:
         "The allowlist controls which functions and objects are allowed in Python expressions evaluated inside agent code and in the exec command. They must exist in the Python environment the Tactet server runs in: the server checks each one at startup and whenever the allowlist changes, and reports failures under Agent servers.",
 
-    search: "Configure the behaviour of search.",
+    search: "Configure the behavior of search.",
     secrets:
         "Secrets are sensitive values such as API keys, tokens and database credentials that should not appear in agent code. Use this page to tell the Tactet server how to load them from its environment, and declare each one by name: agents and profiles read a secret as sys.secret.NAME, and a name that is not declared cannot be read. To read them from your own vault, choose the vault source and name the vault hook on the Hooks page.",
     hooks: "Python functions and classes this account's agent servers call at set points: when the server starts and stops, around each agent run, when an agent is published or deleted, to read secrets from a vault, to supply encryption keys, and around each LLM and API call. They are named by import path and must be installed on every agent server. They are loaded at startup, so a change takes effect after a restart; a path that cannot be loaded stops the server running agents until it is fixed.",
@@ -60,6 +60,7 @@ export const PAGE_HELP: Record<string, string> = {
     authentication:
         "Configure the built-in authentication. Changes take effect immediately. Users already signed in are not affected by changes to session duration.",
     groups: "Groups decide who can find and run each agent. A person can run an agent when it is open to everyone or they share a group with it. Put users and service accounts in groups here and on the Users page; set an agent's groups on the agent. Developers and above are not limited by groups.",
+    tags: "Tags sort agents into sets that a search can be limited to. A search that names a tag finds only agents with that tag; a search with no tag looks at every agent. A tag has a name, and a label and description that end users see. An agent can only be given a tag from this list. Tags carry no permissions; groups decide who can run an agent.",
     "service-accounts":
         "Programs that call Tactet's API on their own, each with its own role and key. A key is shown once, when it is created or rotated, and service accounts are unaffected by how people sign in.",
     account:

@@ -1,4 +1,4 @@
 import { loader } from "@monaco-editor/react";
 
-const docDir = document.baseURI.replace(/[^/]*$/, "");
-loader.config({ paths: { vs: `${docDir}monaco/vs` } });
+const vs = new URL("monaco/vs", document.baseURI);
+loader.config({ paths: { vs: `${vs.origin}${vs.pathname}` } });

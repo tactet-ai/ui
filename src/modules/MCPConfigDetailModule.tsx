@@ -74,13 +74,17 @@ function errorCodesToText(codes: number[] | undefined): string {
     return (codes ?? []).join(", ");
 }
 
-function textToErrorCodes(text: string): number[] {
+function errorCodeTokens(text: string): string[] {
     return text
         .split(/[\s,]+/)
         .map((token) => token.trim())
-        .filter(Boolean)
-        .map(Number)
-        .filter((value) => Number.isInteger(value));
+        .filter(Boolean);
+}
+
+const isErrorCode = (token: string) => /^-?\d+$/.test(token);
+
+function textToErrorCodes(text: string): number[] {
+    return errorCodeTokens(text).filter(isErrorCode).map(Number);
 }
 
 function serverToEditable(item: AgentConfigPartRowModel): EditableServer {
@@ -107,8 +111,12 @@ function editableToServer(server: EditableServer): McpServerModel {
         name: server.name.trim(),
         type: "mcp",
         url: server.url,
-        headers: rowsToTextMap(server.headersRows),
-        retryableErrorCodes: textToErrorCodes(server.retryableErrorCodesText),
+        headers: rowsToTextMap(server.headersRows.filter((row) => row.value.trim() !== "")),
+        retryableErrorCodes:
+            server.retryableErrorCodesText.trim() === "" &&
+            server.source.retryableErrorCodes === undefined
+                ? undefined
+                : textToErrorCodes(server.retryableErrorCodesText),
         doc: server.doc ?? "",
     };
 }
@@ -252,6 +260,13 @@ export default function MCPConfigDetailModule() {
         }
         if (server.groups.length === 0) {
             toast.error(uiText("groups.needOne"));
+            return false;
+        }
+        const badCode = errorCodeTokens(server.retryableErrorCodesText).find(
+            (token) => !isErrorCode(token),
+        );
+        if (badCode) {
+            toast.error(`“${badCode}” is not an error code. Use whole numbers such as -32602.`);
             return false;
         }
 

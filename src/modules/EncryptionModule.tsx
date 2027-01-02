@@ -56,6 +56,8 @@ const createKeyRow = (patch?: Partial<EncryptionKeyRow>): EncryptionKeyRow => ({
 const keysToRows = (keys: EncryptionKey[] | undefined | null): EncryptionKeyRow[] =>
     Array.isArray(keys) ? keys.map((key) => createKeyRow(key)) : [];
 
+const savedKeyFields = ({ keyName, createdAt }: EncryptionKey) => ({ keyName, createdAt });
+
 const rowsToKeys = (rows: EncryptionKeyRow[]): EncryptionKey[] =>
     rows.map(({ keyName, createdAt }) => ({
         keyName: keyName.trim(),
@@ -101,8 +103,12 @@ export default function EncryptionModule() {
     const dirty =
         res !== null &&
         (JSON.stringify(configPart) !== JSON.stringify(res.configValue) ||
-            JSON.stringify(keyRows) !==
-                JSON.stringify(keysToRows((res.configValue as EncryptionModel | undefined)?.keys)));
+            JSON.stringify(keyRows.map(savedKeyFields)) !==
+                JSON.stringify(
+                    ((res.configValue as EncryptionModel | undefined)?.keys ?? []).map(
+                        savedKeyFields,
+                    ),
+                ));
     useUnsavedWork(() => dirty);
 
     useEffect(() => {

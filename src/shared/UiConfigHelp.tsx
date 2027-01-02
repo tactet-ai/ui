@@ -15,7 +15,7 @@ const ENTRIES: Entry[] = [
     },
     {
         key: "search.confirmRun",
-        text: "Asks the user to confirm the agent a search found before it runs. This is the default; set false to run it straight away.",
+        text: "Asks the user to confirm the agent a search found before it runs. This is the default; set false to run it right away.",
     },
 ];
 

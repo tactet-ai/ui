@@ -200,7 +200,7 @@ export default function LicenseModule() {
 
             if (res && res.success === true) {
                 setNewLicensePlain(null);
-                toast.success("License rotation has been cancelled");
+                toast.success("License rotation has been canceled");
                 await reload();
             } else {
                 toast.error(res?.error?.message ?? "Failed to cancel license rotation");
@@ -218,7 +218,7 @@ export default function LicenseModule() {
 
         try {
             const ms = expireAtLocal ? new Date(expireAtLocal).getTime() : NaN;
-            if (!ms || Number.isNaN(ms)) {
+            if (!ms || Number.isNaN(ms) || ms <= Date.now()) {
                 toast.error(uiText("validate.expiryDate"));
                 return;
             }

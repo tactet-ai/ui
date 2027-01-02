@@ -48,22 +48,22 @@ export function DraftUsedProfiles({
     }, [neededKey]);
 
     useEffect(() => {
-        let cancelled = false;
+        let canceled = false;
         (async () => {
             try {
                 const resp = await API.getProfiles({});
-                if (cancelled) return;
+                if (canceled) return;
                 if (!resp.success) {
                     setLoadError(resp.error?.message || "The profiles could not be loaded.");
                     return;
                 }
                 setProfiles(resp.profiles ?? {});
             } catch (e) {
-                if (!cancelled) setLoadError(errorText(e, "The profiles could not be loaded."));
+                if (!canceled) setLoadError(errorText(e, "The profiles could not be loaded."));
             }
         })();
         return () => {
-            cancelled = true;
+            canceled = true;
         };
     }, []);
 

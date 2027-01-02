@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { Pager } from "@/shared/Pager";
-import { useClientPaging } from "@/shared/pagedList";
+import { resetPagedList, useClientPaging } from "@/shared/pagedList";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
 import {
@@ -117,6 +117,7 @@ export default function GroupsModule() {
             "Failed to rename the group",
         );
         if (!ok) return;
+        resetPagedList("users");
         setRenameTarget(null);
         toast.success("Group renamed");
     };
@@ -126,7 +127,9 @@ export default function GroupsModule() {
         const name = deleteTarget;
         setDeleteTarget(null);
         const ok = await call(() => API.deleteGroup({ name }), "Failed to delete the group");
-        if (ok) toast.success("Group deleted");
+        if (!ok) return;
+        resetPagedList("users");
+        toast.success("Group deleted");
     };
 
     return (

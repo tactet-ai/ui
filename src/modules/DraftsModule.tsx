@@ -357,13 +357,14 @@ export default function DraftsModule() {
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
                             <AlertDialogAction
                                 onClick={(e) => {
                                     e.preventDefault();
                                     void onDeleteSelected();
                                 }}
                                 variant="destructive"
+                                disabled={deleting}
                             >
                                 {deleting ? "Deleting…" : "Delete"}
                             </AlertDialogAction>

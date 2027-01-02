@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.22.1
+ * OpenAPI spec version: 0.23.0
  */
 /**
  * Structured details about the error, when there are any.
@@ -1258,6 +1258,10 @@ export const AuditEntryType = {
   groupsCreated: 'groupsCreated',
   groupRenamed: 'groupRenamed',
   groupDeleted: 'groupDeleted',
+  tagsCreated: 'tagsCreated',
+  tagRenamed: 'tagRenamed',
+  tagDeleted: 'tagDeleted',
+  tagEdited: 'tagEdited',
   profileGroupsUpdated: 'profileGroupsUpdated',
   servers: 'servers',
   encryption: 'encryption',
@@ -1867,6 +1871,35 @@ export interface CreateServiceAccountResponseModel {
   tokenType?: string;
 }
 
+export interface TagModel {
+  /**
+     * The tag's name: 1 to 16 characters, lower-case letters and digits, with single underscores between them.
+     * @minLength 1
+     * @maxLength 16
+     * @pattern ^[a-z0-9]+(?:_[a-z0-9]+)*$
+     */
+  name: string;
+  /**
+     * Text shown to end users in place of the name. Empty means the name is shown.
+     * @maxLength 50
+     */
+  label?: string;
+  /**
+     * Text that tells end users what the tag is for.
+     * @maxLength 200
+     */
+  description?: string;
+}
+
+export interface CreateTagsModel {
+  /**
+     * The tags to add to the account. A tag that already exists is left exactly as it is, label and description included.
+     * @minItems 1
+     * @maxItems 200
+     */
+  tags: TagModel[];
+}
+
 export interface DeleteAccountModel {
   /** Must be true to confirm the account's data has been backed up. The account cannot be recovered after deletion. */
   haveBackedUpData: boolean;
@@ -1900,6 +1933,16 @@ export interface DeleteGroupModel {
      * The group to delete. Refused while a user, service account, agent or profile is in it.
      * @minLength 1
      * @maxLength 256
+     */
+  name: string;
+}
+
+export interface DeleteTagModel {
+  /**
+     * The tag to delete. Refused while an agent has it.
+     * @minLength 1
+     * @maxLength 16
+     * @pattern ^[a-z0-9]+(?:_[a-z0-9]+)*$
      */
   name: string;
 }
@@ -2763,6 +2806,23 @@ export interface RenameGroupModel {
   newName: string;
 }
 
+export interface RenameTagModel {
+  /**
+     * The tag to rename.
+     * @minLength 1
+     * @maxLength 16
+     * @pattern ^[a-z0-9]+(?:_[a-z0-9]+)*$
+     */
+  name: string;
+  /**
+     * The name to give it. Refused when a tag with that name already exists.
+     * @minLength 1
+     * @maxLength 16
+     * @pattern ^[a-z0-9]+(?:_[a-z0-9]+)*$
+     */
+  newName: string;
+}
+
 export interface ReportWindow {
   /** Start of the window, in epoch milliseconds. */
   start: number;
@@ -2892,7 +2952,7 @@ export interface SearchModel {
      * @maxLength 10000
      */
   request: string;
-  /** Search only agents with this tag. Leave it out, or set it to an empty string, to search every tag. */
+  /** Search only agents with this tag. Leave it out, or set it to an empty string, to search every tag. A tag that is not one of the account's tags finds no agent. */
   tag?: string | null;
 }
 
@@ -3120,6 +3180,15 @@ export interface StreamTraceEnvelope {
   value: TraceObject;
 }
 
+export interface TagsResponseModel {
+  /** Included in every response. Specifies whether the request was successful. */
+  success?: boolean;
+  /** Included in the response if the request was unsuccessful. */
+  error?: ErrorResponseModel | null;
+  /** Every tag defined on the account, in the order they were created. The default tag, general, is always one of them. */
+  tags?: TagModel[];
+}
+
 export type ThemeType = typeof ThemeType[keyof typeof ThemeType];
 
 
@@ -3209,6 +3278,22 @@ export interface UpdateAgentGroupsModel {
   groups: string[];
 }
 
+export interface UpdateAgentTagModel {
+  /**
+     * Agent whose tag is being changed.
+     * @maxLength 32
+     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
+     */
+  agentName: string;
+  /**
+     * New tag for the agent. It must be one of the account's tags.
+     * @minLength 1
+     * @maxLength 16
+     * @pattern ^[a-z0-9]+(?:_[a-z0-9]+)*$
+     */
+  agentTag: string;
+}
+
 /**
  * What is wrong with the configuration that was sent, when the request was unsuccessful. Each key is the line exactly as it was sent, and its value says what is wrong with that line.
  */
@@ -3241,18 +3326,22 @@ export interface UpdateSystemConfigPartModel {
 
 export interface UpdateTagModel {
   /**
-     * Agent whose tag is being changed.
-     * @maxLength 32
-     * @pattern ^[A-Za-z](?:[A-Za-z0-9_]*[A-Za-z0-9])?$
-     */
-  agentName: string;
-  /**
-     * New tag for the agent.
+     * The tag to change.
      * @minLength 1
      * @maxLength 16
      * @pattern ^[a-z0-9]+(?:_[a-z0-9]+)*$
      */
-  agentTag: string;
+  name: string;
+  /**
+     * The label to give it. Empty means the name is shown.
+     * @maxLength 50
+     */
+  label: string;
+  /**
+     * The description to give it.
+     * @maxLength 200
+     */
+  description: string;
 }
 
 export interface UpdateTitleModel {

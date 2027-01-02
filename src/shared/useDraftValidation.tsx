@@ -114,9 +114,11 @@ export function useDraftValidation({
 
     const { start, cancel } = useJsonStream<ValidateDraftResponseModel>();
 
+    const startingRef = useRef(false);
+
     const onValidate = useCallback(
         async (answers?: AskBlockAnswers) => {
-            if (!pageState) return;
+            if (!pageState || startingRef.current) return;
             if (!answers) {
                 if (inConversation && !followupRequest.trim()) {
                     toast.error("Type a follow-up request, or start a new conversation.");
@@ -129,7 +131,13 @@ export function useDraftValidation({
                 }
             }
 
-            const saved = await saveChanges();
+            startingRef.current = true;
+            let saved: Awaited<ReturnType<typeof saveChanges>>;
+            try {
+                saved = await saveChanges();
+            } finally {
+                startingRef.current = false;
+            }
             if (!saved?.success) return;
             const savedBeforeRun = saveGenRef.current;
 
@@ -247,12 +255,12 @@ export function useDraftValidation({
                         setRuntimeError(errorText(err, unreachable()));
                         restoreAsk();
                     },
-                    onClose: ({ cancelled }) => {
+                    onClose: ({ canceled }) => {
                         pinQueryRef.current = false;
                         setIsValidating(false);
-                        if (cancelled) {
+                        if (canceled) {
                             restoreAsk();
-                            toast.info(uiText("draft.runCancelled"));
+                            toast.info(uiText("draft.runCanceled"));
                         }
                     },
                 });

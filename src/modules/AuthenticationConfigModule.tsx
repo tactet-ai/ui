@@ -365,7 +365,7 @@ export default function AuthenticationConfigModule() {
                                     <Switch
                                         aria-label={ft("isBuiltinAllowed")}
                                         checked={passwordsAllowed}
-                                        disabled={passwordsAllowed && !savedOidc}
+                                        disabled={passwordsAllowed && !(savedOidc && model.sso)}
                                         onCheckedChange={(on) =>
                                             on
                                                 ? setPasswordsAllowed(true)
@@ -978,12 +978,22 @@ function NumberField(props: {
     onChange: (value: string) => void;
 }) {
     const { id, label, help, value, onChange } = props;
+    const [typed, setTyped] = useState<string | null>(null);
     return (
         <div className={FIELD}>
             <FieldLabel htmlFor={id} help={help}>
                 {label}
             </FieldLabel>
-            <Input id={id} type="number" value={value} onChange={(e) => onChange(e.target.value)} />
+            <Input
+                id={id}
+                type="number"
+                value={typed ?? value}
+                onChange={(e) => {
+                    setTyped(e.target.value);
+                    onChange(e.target.value);
+                }}
+                onBlur={() => setTyped(null)}
+            />
         </div>
     );
 }

@@ -53,6 +53,10 @@ export const ADMIN_ONLY_TYPES: ReadonlySet<string> = new Set([
     "groupsCreated",
     "groupRenamed",
     "groupDeleted",
+    "tagsCreated",
+    "tagEdited",
+    "tagRenamed",
+    "tagDeleted",
 ]);
 
 const REASONS: Record<string, string> = {
@@ -154,6 +158,15 @@ export type AuditEntryText = {
 
 const RETIRED_PROMPT_UPDATED = "promptUpdated";
 
+const TAG_FIELDS = ["label", "description"] as const;
+
+function tagFieldsChanged(before: unknown, after: unknown): string[] {
+    if (!before || !after || typeof before !== "object" || typeof after !== "object") return [];
+    const was = before as Record<string, unknown>;
+    const now = after as Record<string, unknown>;
+    return TAG_FIELDS.filter((field) => (was[field] ?? "") !== (now[field] ?? ""));
+}
+
 const PUBLISHED_FIELDS: Record<string, string> = {
     agentCode: "code",
     agentDefinition: "code",
@@ -196,7 +209,8 @@ export function describeAuditEntry(n: AuditLogModel): AuditEntryText {
     }
     if (fields.length) details.push(`Changed: ${join(fields)}`);
     const listed = isSecrets ? " secrets" : "";
-    if (added.length && type !== "groupsCreated") details.push(`Added${listed}: ${join(added)}`);
+    if (added.length && type !== "groupsCreated" && type !== "tagsCreated")
+        details.push(`Added${listed}: ${join(added)}`);
     if (removed.length) details.push(`Removed${listed}: ${join(removed)}`);
     if (reason) details.push(`Reason: ${REASONS[reason] ?? labelForType(reason).toLowerCase()}`);
 
@@ -320,6 +334,25 @@ export function describeAuditEntry(n: AuditLogModel): AuditEntryText {
             case "groupDeleted": {
                 const name = scalar(data.name);
                 return name ? `Group ${quoted(name)} deleted` : "A group was deleted";
+            }
+            case "tagsCreated":
+                return added.length ? `Tags created: ${join(added)}` : "Tags created";
+            case "tagRenamed": {
+                const from = scalar(data.old);
+                const to = scalar(data.new);
+                return from && to
+                    ? `Tag ${quoted(from)} renamed to ${quoted(to)}`
+                    : "A tag was renamed";
+            }
+            case "tagDeleted": {
+                const name = scalar(data.name);
+                return name ? `Tag ${quoted(name)} deleted` : "A tag was deleted";
+            }
+            case "tagEdited": {
+                const name = scalar(data.name);
+                const changed = tagFieldsChanged(data.old, data.new);
+                const what = changed.length ? join(changed) : "label or description";
+                return name ? `Tag ${quoted(name)}: ${what} changed` : `A tag's ${what} changed`;
             }
             case "profileGroupsUpdated": {
                 const { subject } = partPhrase(data, "profile");

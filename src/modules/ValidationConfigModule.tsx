@@ -179,7 +179,7 @@ export default function ValidationConfigModule() {
                     <Separator />
 
                     <SectionHeading
-                        title="Execution behaviour"
+                        title="Execution behavior"
                         hint={uiText("help.executionSection")}
                     />
 

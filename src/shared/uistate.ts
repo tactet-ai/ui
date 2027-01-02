@@ -43,7 +43,10 @@ export type ReturnTo = { module: ModuleKey; payload?: ModulePayload };
 
 const RETURN_KEY = "__returnTo";
 
+let navigationSeq = 0;
+
 onUserChange(() => {
+    navigationSeq += 1;
     navigationGuard = null;
     state.active = "SearchHistory";
     state.payload = undefined;
@@ -65,6 +68,10 @@ export function openInPlace(next: ModuleKey, payload?: ModulePayload) {
     openModule(next, returnTo ? { ...(payload ?? {}), [RETURN_KEY]: returnTo } : payload);
 }
 
+export function returnPoint(): ReturnTo | undefined {
+    return state.payload?.[RETURN_KEY] as ReturnTo | undefined;
+}
+
 export function goBack(fallback: ModuleKey) {
     const returnTo = state.payload?.[RETURN_KEY] as ReturnTo | undefined;
     if (returnTo?.module) {
@@ -76,6 +83,9 @@ export function goBack(fallback: ModuleKey) {
 
 export function openModule(next: ModuleKey, payload?: ModulePayload) {
     if (navigationGuard && !navigationGuard(next, payload)) return;
+
+    navigationSeq += 1;
+    const seq = navigationSeq;
 
     const apply = () => {
         state.active = next;
@@ -100,6 +110,7 @@ export function openModule(next: ModuleKey, payload?: ModulePayload) {
     ]);
 
     void ready.then(() => {
+        if (seq !== navigationSeq) return;
         const transition = document.startViewTransition(() => {
             flushSync(apply);
         });

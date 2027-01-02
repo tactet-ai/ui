@@ -68,7 +68,6 @@ async function postJsonStream<TFinal = unknown>(req: StreamJsonRequest<TFinal>):
     }
 
     let finished = false;
-    let reported = false;
     try {
         await readNdjsonFrames(res.body, {
             onFrame: (raw) => {
@@ -78,12 +77,9 @@ async function postJsonStream<TFinal = unknown>(req: StreamJsonRequest<TFinal>):
                 finished = isTerminal(frame.type);
                 return finished;
             },
-            onBadLine: (e) => {
-                reported = true;
-                onError?.(new Error("Bad JSON line in the stream", { cause: e }));
-            },
+            onBadLine: (e) => console.error("Bad JSON line in the stream", e),
         });
-        if (!finished && !reported && !signal?.aborted) {
+        if (!finished && !signal?.aborted) {
             onError?.(new ApiError(uiText("run.connectionLost")));
         }
     } catch (err) {
@@ -107,7 +103,7 @@ export function useJsonStream<TFinal = unknown>() {
     });
 
     const abortRef = useRef<AbortController | null>(null);
-    const cancelledRef = useRef(false);
+    const canceledRef = useRef(false);
 
     const start = useCallback(
         (args: {
@@ -116,12 +112,12 @@ export function useJsonStream<TFinal = unknown>() {
             headers?: Record<string, string>;
             onMessage?: (m: StreamJsonMessage<TFinal>) => void;
             onError?: (err: unknown) => void;
-            onClose?: (info: { cancelled: boolean }) => void;
+            onClose?: (info: { canceled: boolean }) => void;
         }) => {
             abortRef.current?.abort();
             const controller = new AbortController();
             abortRef.current = controller;
-            cancelledRef.current = false;
+            canceledRef.current = false;
 
             setState({ isStreaming: true, error: null, last: undefined, final: undefined });
 
@@ -130,7 +126,7 @@ export function useJsonStream<TFinal = unknown>() {
                 if (closed) return;
                 closed = true;
                 setState((s) => ({ ...s, isStreaming: false }));
-                args.onClose?.({ cancelled: cancelledRef.current });
+                args.onClose?.({ canceled: canceledRef.current });
             };
 
             void postJsonStream<TFinal>({
@@ -151,7 +147,7 @@ export function useJsonStream<TFinal = unknown>() {
                         closeOnce();
                         return;
                     }
-                    if (isAbortError(e) && cancelledRef.current) {
+                    if (isAbortError(e) && canceledRef.current) {
                         closeOnce();
                         return;
                     }
@@ -181,7 +177,7 @@ export function useJsonStream<TFinal = unknown>() {
 
     const cancel = useCallback(() => {
         if (!abortRef.current) return;
-        cancelledRef.current = true;
+        canceledRef.current = true;
         abortRef.current.abort();
         setState((s) => ({ ...s, isStreaming: false }));
     }, []);

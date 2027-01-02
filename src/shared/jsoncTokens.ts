@@ -52,7 +52,7 @@ export function tokenizeJsonc(src: string): Token[] {
             continue;
         }
 
-        if (/[-\d]/.test(c) && /[\d]/.test(src[i + 1] ?? c)) {
+        if (/\d/.test(c) || (c === "-" && /\d/.test(src[i + 1] ?? ""))) {
             const m = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/.exec(src.slice(i));
             if (m) {
                 push("number", m[0]);

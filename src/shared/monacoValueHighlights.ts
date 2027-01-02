@@ -56,15 +56,8 @@ export function installJsonBraceValueHighlighter(
                 continue;
             }
 
-            const openBraceOffset = decoded.indexOf("{");
-            const closeBraceOffset = decoded.lastIndexOf("}");
-
-            if (openBraceOffset === -1 || closeBraceOffset === -1) {
-                continue;
-            }
-
-            const openIndex = token.start + 1 + openBraceOffset;
-            const closeIndex = token.start + 1 + closeBraceOffset;
+            const openIndex = token.start + 1;
+            const closeIndex = token.end - 2;
 
             const openStart = model.getPositionAt(openIndex);
             const openEnd = model.getPositionAt(openIndex + 1);
@@ -164,6 +157,16 @@ function findJsonStringTokens(text: string): StringToken[] {
     let i = 0;
 
     while (i < len) {
+        if (text[i] === "/" && text[i + 1] === "/") {
+            const lineEnd = text.indexOf("\n", i);
+            i = lineEnd === -1 ? len : lineEnd + 1;
+            continue;
+        }
+        if (text[i] === "/" && text[i + 1] === "*") {
+            const blockEnd = text.indexOf("*/", i + 2);
+            i = blockEnd === -1 ? len : blockEnd + 2;
+            continue;
+        }
         if (text[i] !== '"') {
             i++;
             continue;

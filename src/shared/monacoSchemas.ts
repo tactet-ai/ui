@@ -614,6 +614,7 @@ export function keyContextAt(
     const partial = closed ? null : lineBefore.match(/"([\w.-]*)$/);
     const m = closed ?? partial;
     if (m) {
+        if (/^[\w.-]*"?\s*:/.test(lineContent.slice(position.column - 1))) return null;
         const prefix = m[1];
         const quoteColumn = position.column - prefix.length - (closed ? 2 : 1);
         const quoteOffset = offset - prefix.length - (closed ? 2 : 1);

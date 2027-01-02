@@ -150,6 +150,10 @@ export function ssoOutcomeMessage(): string | null {
     return outcome;
 }
 
+export function clearSsoOutcome(): void {
+    outcome = null;
+}
+
 export async function startSso(
     options: { connectId?: string | null } = {},
 ): Promise<string | null> {

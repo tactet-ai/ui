@@ -113,7 +113,7 @@ export function AskPublishDialog({
                         Anyone — not just you — whose conversation is waiting on one of those
                         questions will not be able to answer it once this version replaces it; their
                         run cannot be resumed and the question is lost. They can start the
-                        conversation again afterwards.
+                        conversation again afterward.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

@@ -84,7 +84,7 @@ export default function AuditLogModule() {
         pageSize: PAGE_SIZE,
     });
 
-    const rows = error ? [] : paging.rows;
+    const rows = paging.rows;
 
     const { first } = paging;
     const refetch = useCallback(

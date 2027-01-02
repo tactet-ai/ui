@@ -1,5 +1,5 @@
-import { useMemo } from "react";
 import type * as monacoT from "monaco-editor";
+import { useMediaQuery } from "@/shared/useMediaQuery";
 import { useSession } from "@/shared/useSession";
 
 export function defineMonacoThemes(m: typeof monacoT): void {
@@ -13,11 +13,6 @@ export function defineMonacoThemes(m: typeof monacoT): void {
 
 export function useMonacoTheme(): string {
     const { theme } = useSession();
-    return useMemo(() => {
-        const systemDark =
-            theme === "system" &&
-            typeof document !== "undefined" &&
-            document.documentElement.classList.contains("dark");
-        return theme === "dark" || systemDark ? "tactet-dark" : "tactet-light";
-    }, [theme]);
+    const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
+    return theme === "dark" || (theme === "system" && systemDark) ? "tactet-dark" : "tactet-light";
 }
