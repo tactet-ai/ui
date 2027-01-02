@@ -53,7 +53,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
-import { EXPR_TEXT, MAX_LENGTHS, textFieldsError } from "@/shared/schemaRules";
+import {
+    EXPR_TEXT,
+    MAX_LENGTHS,
+    textFieldsError,
+    PROFILE_NAME,
+    matchesRule,
+} from "@/shared/schemaRules";
 
 type EditableDbProfile = DbConnectionModel & {
     uiId: string;
@@ -328,7 +334,7 @@ export default function DbConfigDetailModule() {
         setProfiles((previous) => [
             {
                 uiId,
-                source: { name: "", type: "db" },
+                source: { name: "", type: "db", connectionString: "" },
                 name: "",
                 connectionString: "",
                 poolKey: "",
@@ -454,7 +460,11 @@ export default function DbConfigDetailModule() {
         if (!profile) return false;
 
         if (!profile.name.trim()) {
-            toast.error("Profile name is required");
+            toast.error(uiText("validate.profileNameRequired"));
+            return false;
+        }
+        if (profile.isNew && !matchesRule(PROFILE_NAME, profile.name.trim())) {
+            toast.error(uiText("validate.profileNameChars"));
             return false;
         }
 
@@ -644,18 +654,19 @@ export default function DbConfigDetailModule() {
                         />
                         {profile.isNew ? (
                             <div className="space-y-1 pt-1">
-                                <HoverTip tip={uiText("validate.profileNameChars")}>
-                                    <Input
-                                        autoFocus
-                                        value={profile.name}
-                                        onChange={(e) =>
-                                            updateProfileField(index, "name", e.target.value)
-                                        }
-                                        placeholder="Profile name"
-                                        maxLength={MAX_LENGTHS.PROFILE_NAME.max}
-                                        className="h-8 w-full max-w-sm"
-                                    />
-                                </HoverTip>
+                                <Input
+                                    autoFocus
+                                    value={profile.name}
+                                    onChange={(e) =>
+                                        updateProfileField(index, "name", e.target.value)
+                                    }
+                                    placeholder="Profile name"
+                                    maxLength={MAX_LENGTHS.PROFILE_NAME.max}
+                                    className="h-8 w-full max-w-sm"
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    {uiText("validate.profileNameChars")}
+                                </p>
                             </div>
                         ) : null}
                         {isUsed ? (
@@ -789,6 +800,7 @@ export default function DbConfigDetailModule() {
                                     variant="ghost"
                                     size="sm"
                                     className="text-destructive hover:text-destructive"
+                                    disabled={isUsed || !!profile.isDeleting}
                                     onClick={() =>
                                         setDeleteTarget({ index, name: profile.name ?? "" })
                                     }
@@ -815,11 +827,10 @@ export default function DbConfigDetailModule() {
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete profile</AlertDialogTitle>
+                        <AlertDialogTitle>Delete database profile</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Any agents using{" "}
-                            <span className="font-semibold">{deleteTarget?.name}</span> will fail
-                            immediately. Are you sure?
+                            Delete <span className="font-semibold">{deleteTarget?.name}</span>?{" "}
+                            {uiText("delete.profileCannotBeUndone")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

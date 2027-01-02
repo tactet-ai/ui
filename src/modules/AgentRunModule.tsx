@@ -60,7 +60,7 @@ export default function AgentRunModule() {
                     aria-label="Request for this agent"
                     placeholder={uiText("placeholder.agentRunQuery")}
                     rows={2}
-                    className="min-h-[64px] text-base leading-relaxed"
+                    className="field-sizing-content max-h-60 min-h-[64px] text-base leading-relaxed"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={onKeyDown}

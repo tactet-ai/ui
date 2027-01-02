@@ -1,3 +1,4 @@
+import { MAX_LENGTHS } from "@/shared/schemaRules";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import * as API from "@/orval/tactet";
 import { toast } from "sonner";
@@ -102,7 +103,8 @@ export default function SearchHistoryModule() {
                             rows={2}
                             placeholder={uiText("placeholder.searchQuery")}
                             aria-label="Type a request"
-                            className="min-h-[64px] text-base leading-relaxed"
+                            maxLength={MAX_LENGTHS.SEARCH_REQUEST.max}
+                            className="field-sizing-content max-h-60 min-h-[64px] text-base leading-relaxed"
                             value={query}
                             onChange={(e) => onChange(e.target.value)}
                             onKeyDown={onKeyDown}

@@ -20,7 +20,7 @@ import { ActionBar } from "@/shared/ActionBar";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { uiText } from "@/shared/uiText";
 import { useSession } from "@/shared/useSession";
-import { MAX_LENGTHS } from "@/shared/schemaRules";
+import { MAX_LENGTHS, MIN_LENGTHS } from "@/shared/schemaRules";
 
 function formatBillingStart(epochMs: number): string {
     return new Date(epochMs).toLocaleDateString(undefined, {
@@ -93,6 +93,12 @@ export default function AccountModule() {
     const dirty = !loading && trimmedFields(account) !== trimmedFields(loadedAccount);
 
     const save = async (): Promise<boolean> => {
+        if ((account.accountName ?? "").trim().length < MIN_LENGTHS.ACCOUNT_NAME.min) {
+            toast.error(
+                `An account name needs at least ${MIN_LENGTHS.ACCOUNT_NAME.min} characters.`,
+            );
+            return false;
+        }
         try {
             setSaving(true);
             const res = await API.updateAccount(accountUpdatePayload(account, loadedAccount));

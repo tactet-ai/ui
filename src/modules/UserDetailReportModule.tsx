@@ -134,7 +134,7 @@ export default function UserDetailReportModule() {
         <Card className="shadow-sm">
             <CardHeader className="flex flex-row items-start justify-between gap-4">
                 <div className="space-y-1">
-                    <CardTitle>User detail report</CardTitle>
+                    <CardTitle>User usage detail report</CardTitle>
                     <CardDescription className="text-xs text-muted-foreground">
                         <HoverTip tip={payload.email}>
                             <span className="cursor-help">{report?.userName || payload.email}</span>

@@ -53,6 +53,11 @@ export const ADMIN_ONLY_TYPES: ReadonlySet<string> = new Set([
     "groupsCreated",
     "groupRenamed",
     "groupDeleted",
+    "failedSignIns",
+    "unknownPasswordReset",
+]);
+
+export const LEAD_ONLY_TYPES: ReadonlySet<string> = new Set([
     "tagsCreated",
     "tagEdited",
     "tagRenamed",
@@ -278,6 +283,8 @@ export function describeAuditEntry(n: AuditLogModel): AuditEntryText {
                 return scalar(data.action) === "created"
                     ? `${agentPhrase(data)} was published for the first time`
                     : `${agentPhrase(data)} was published`;
+            case "agentDeleted":
+                return `${agentPhrase(data)} was deleted`;
             case "promptsUpdated": {
                 const agent = scalar(data.agent);
                 return agent ? `Prompts of ${quoted(agent)} were updated` : "Prompts were updated";
@@ -336,6 +343,7 @@ export function describeAuditEntry(n: AuditLogModel): AuditEntryText {
                 return name ? `Group ${quoted(name)} deleted` : "A group was deleted";
             }
             case "tagsCreated":
+                if (added.length === 1) return `Tag ${quoted(added[0])} created`;
                 return added.length ? `Tags created: ${join(added)}` : "Tags created";
             case "tagRenamed": {
                 const from = scalar(data.old);

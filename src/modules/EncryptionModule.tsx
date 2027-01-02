@@ -1,4 +1,14 @@
-import { useState, useEffect } from "react";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useState, useEffect, useRef } from "react";
 import { HoverTip } from "@/shared/HoverTip";
 import * as API from "@/orval/tactet";
 import type {
@@ -28,6 +38,7 @@ import { Plus, Trash2, ChevronDown, ChevronRight, KeyRound, Webhook } from "luci
 import * as UI from "@/shared/uistate";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { useStampSaved } from "@/shared/savedStamp";
+import { ViewOnlyButton } from "@/shared/ViewOnlyButton";
 import { uiText } from "@/shared/uiText";
 import { fmtLocalShort } from "@/shared/commonFuncs";
 import { ENCRYPTION_KEY_NAME, matchesRule } from "@/shared/schemaRules";
@@ -166,8 +177,18 @@ export default function EncryptionModule() {
         setShowPreviousKeys(true);
     };
 
+    const [removeTargetId, setRemoveTargetId] = useState<string | null>(null);
+    const removeTarget = keyRows.find((row) => row.id === removeTargetId) ?? null;
+    const shownRemoveTarget = useRef(removeTarget);
+    if (removeTarget !== null) shownRemoveTarget.current = removeTarget;
+
     const removeKeyRow = (id: string) => {
         setKeyRows((prev) => prev.filter((row) => row.id !== id));
+    };
+
+    const askToRemoveKeyRow = (row: EncryptionKeyRow) => {
+        if (row.keyName.trim()) setRemoveTargetId(row.id);
+        else removeKeyRow(row.id);
     };
 
     const currentKey = keyRows.length > 0 ? keyRows[keyRows.length - 1] : null;
@@ -298,13 +319,13 @@ export default function EncryptionModule() {
                                 <Separator />
 
                                 <div>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() => UI.openModule("HooksConfig")}
-                                    >
-                                        <Webhook className="h-4 w-4" />
-                                        {uiText("encryption.openKeyHook")}
+                                    <Button asChild variant="outline">
+                                        <ViewOnlyButton
+                                            onClick={() => UI.openModule("HooksConfig")}
+                                        >
+                                            <Webhook className="h-4 w-4" />
+                                            {uiText("encryption.openKeyHook")}
+                                        </ViewOnlyButton>
                                     </Button>
                                 </div>
 
@@ -383,7 +404,9 @@ export default function EncryptionModule() {
                                                         type="button"
                                                         variant="ghost"
                                                         size="icon"
-                                                        onClick={() => removeKeyRow(currentKey.id)}
+                                                        onClick={() =>
+                                                            askToRemoveKeyRow(currentKey)
+                                                        }
                                                         disabled={loading}
                                                         aria-label="Remove current key"
                                                     >
@@ -401,20 +424,25 @@ export default function EncryptionModule() {
                                     {previousKeys.length > 0 && (
                                         <div className="space-y-3">
                                             <Button
-                                                type="button"
+                                                asChild
                                                 variant="ghost"
                                                 className="px-0 hover:bg-transparent"
-                                                onClick={() => setShowPreviousKeys((prev) => !prev)}
-                                                disabled={loading}
                                             >
-                                                {showPreviousKeys ? (
-                                                    <ChevronDown className="mr-1 h-4 w-4" />
-                                                ) : (
-                                                    <ChevronRight className="mr-1 h-4 w-4" />
-                                                )}
-                                                {showPreviousKeys
-                                                    ? "Hide previous keys"
-                                                    : `Show previous keys (${previousKeys.length})`}
+                                                <ViewOnlyButton
+                                                    aria-expanded={showPreviousKeys}
+                                                    onClick={() =>
+                                                        setShowPreviousKeys((prev) => !prev)
+                                                    }
+                                                >
+                                                    {showPreviousKeys ? (
+                                                        <ChevronDown className="mr-1 h-4 w-4" />
+                                                    ) : (
+                                                        <ChevronRight className="mr-1 h-4 w-4" />
+                                                    )}
+                                                    {showPreviousKeys
+                                                        ? "Hide previous keys"
+                                                        : `Show previous keys (${previousKeys.length})`}
+                                                </ViewOnlyButton>
                                             </Button>
 
                                             {showPreviousKeys && (
@@ -435,7 +463,7 @@ export default function EncryptionModule() {
                                                                         variant="ghost"
                                                                         size="icon"
                                                                         onClick={() =>
-                                                                            removeKeyRow(row.id)
+                                                                            askToRemoveKeyRow(row)
                                                                         }
                                                                         disabled={loading}
                                                                         aria-label={`Remove previous key ${previousKeys.length - idx}`}
@@ -503,6 +531,32 @@ export default function EncryptionModule() {
                 busy={saving}
                 disabled={loading}
             />
+            <AlertDialog
+                open={removeTarget !== null}
+                onOpenChange={(open) => !open && setRemoveTargetId(null)}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Remove “{shownRemoveTarget.current?.keyName.trim()}”?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {uiText("encryption.removeKey")}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={() => {
+                                if (removeTargetId) removeKeyRow(removeTargetId);
+                                setRemoveTargetId(null);
+                            }}
+                        >
+                            Remove
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
             {unsavedDialog}
         </Card>
     );

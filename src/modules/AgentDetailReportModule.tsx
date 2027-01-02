@@ -163,7 +163,7 @@ export default function AgentDetailReportModule() {
         <Card className="shadow-sm">
             <CardHeader className="flex flex-row items-start justify-between gap-4">
                 <div className="space-y-1">
-                    <CardTitle>Agent detail report</CardTitle>
+                    <CardTitle>Agent performance detail report</CardTitle>
                     <CardDescription className="text-xs text-muted-foreground">
                         {payload.agentName}
                     </CardDescription>

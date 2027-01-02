@@ -49,9 +49,11 @@ import { ActionBar } from "@/shared/ActionBar";
 import { ConfigFields } from "@/shared/ConfigFields";
 import { useCanChangeConfig } from "@/shared/configAccess";
 import { useSavedBaseline } from "@/shared/savedBaseline";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { useStampSaved } from "@/shared/savedStamp";
+import { ViewOnlyButton } from "@/shared/ViewOnlyButton";
 import { uiText } from "@/shared/uiText";
 
 const DEFAULT_SERVER = "default";
@@ -223,7 +225,7 @@ function ServerEditor(props: {
         <Collapsible open={open} onOpenChange={onToggle} className="rounded-2xl border bg-card">
             <div className="flex items-start justify-between gap-4 p-4">
                 <CollapsibleTrigger asChild>
-                    <button type="button" className="flex-1 min-w-0 text-left">
+                    <ViewOnlyButton className="min-w-0 flex-1 cursor-pointer text-left">
                         <div className="flex items-start gap-2 min-w-0">
                             <span className="mt-0.5 text-muted-foreground">
                                 {open ? (
@@ -246,7 +248,7 @@ function ServerEditor(props: {
                                 </div>
                             </div>
                         </div>
-                    </button>
+                    </ViewOnlyButton>
                 </CollapsibleTrigger>
                 <div className="flex items-center gap-1">
                     <Tooltip>
@@ -513,6 +515,8 @@ export default function AgentServerConfigModule() {
     const stampSaved = useStampSaved();
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [saving, setSaving] = useState(false);
 
     const [version, setVersion] = useState<number>(0);
@@ -533,7 +537,7 @@ export default function AgentServerConfigModule() {
                 const resp = await API.getSystemConfigPart({ part: "servers" });
 
                 if (!resp.success) {
-                    toast.error(
+                    setLoadError(
                         resp.error?.message || "Failed to load the agent server configuration",
                     );
                     return;
@@ -557,7 +561,7 @@ export default function AgentServerConfigModule() {
                 markSaved(forms);
                 setOpenServers({});
             } catch (_err) {
-                toast.error("Failed to load the agent server configuration");
+                setLoadError("Failed to load the agent server configuration");
             } finally {
                 if (mounted) setLoading(false);
             }
@@ -565,7 +569,7 @@ export default function AgentServerConfigModule() {
         return () => {
             mounted = false;
         };
-    }, [markSaved]);
+    }, [markSaved, loadAttempt]);
 
     const patchServer = (id: string, patch: Partial<ServerForm>) =>
         setServers((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
@@ -712,6 +716,21 @@ export default function AgentServerConfigModule() {
         onSave: !(loading || servers.length === 0) ? onSave : undefined,
         what: "page",
     });
+
+    if (res === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Agent server configuration"
+                message={loadError}
+                retrying={loading}
+                onRetry={() => {
+                    setLoadError(null);
+                    setLoading(true);
+                    setLoadAttempt((n) => n + 1);
+                }}
+            />
+        );
+    }
 
     return (
         <TooltipProvider>

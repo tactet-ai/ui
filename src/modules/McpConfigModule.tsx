@@ -44,8 +44,8 @@ export default function McpConfigModule() {
             setError(null);
             const resp = await API.getAgentConfigPart({ part: "mcp" });
             if (!resp.success) {
-                toast.error(resp.error?.message || "Failed to load mcp servers");
-                setError(resp.error?.message || "Failed to load mcp servers");
+                toast.error(resp.error?.message || "Failed to load the MCP servers");
+                setError(resp.error?.message || "Failed to load the MCP servers");
                 return;
             }
             const items = (resp.configParts ?? []) as AgentConfigPartRowModel[];
@@ -67,8 +67,8 @@ export default function McpConfigModule() {
                     .sort((a, b) => a.name.localeCompare(b.name)),
             );
         } catch (e) {
-            toast.error(errorText(e, "Failed to load mcp servers"));
-            setError(errorText(e, "Failed to load mcp servers"));
+            toast.error(errorText(e, "Failed to load the MCP servers"));
+            setError(errorText(e, "Failed to load the MCP servers"));
         } finally {
             setLoading(false);
         }

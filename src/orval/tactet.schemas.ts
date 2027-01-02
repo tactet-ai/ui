@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Tactet
  * Tactet Agent Server
- * OpenAPI spec version: 0.23.0
+ * OpenAPI spec version: 0.23.1
  */
 /**
  * Structured details about the error, when there are any.
@@ -253,8 +253,11 @@ export interface ApiServerModel {
   doc?: string;
   /** Identifies which configuration part this is. */
   type?: 'api';
-  /** The base URL of this API server. */
-  url: ExprString;
+  /**
+     * The base URL of this API server.
+     * @minLength 1
+     */
+  url: ExprStringMinLenMinLength1;
   /** Whether a command can add a path to the base URL. */
   addPath?: PathAdd;
   /** Headers sent with every call, including any authentication. */
@@ -294,8 +297,11 @@ export interface McpServerModel {
      * @maxLength 500
      */
   doc?: string;
-  /** The URL of the MCP server. */
-  url: ExprString;
+  /**
+     * The URL of the MCP server.
+     * @minLength 1
+     */
+  url: ExprStringMinLenMinLength1;
   /** Headers sent with every call, including any authentication. */
   headers?: McpServerModelHeaders;
   /** MCP (JSON-RPC) error codes treated as recoverable: the error is given back to the LLM to correct itself instead of failing the agent. Defaults to -32600 (invalid request), -32601 (method not found) and -32602 (invalid params). A listed code is recoverable only when the error carries a message. A tool result that the server marks as an error is always given back to the LLM. */
@@ -356,8 +362,11 @@ export interface DbConnectionModel {
   doc?: string;
   /** Identifies which configuration part this is. */
   type?: 'db';
-  /** The database connection string. It must specify an async driver installed in your Python environment: sqlite+aiosqlite, mysql+aiomysql, postgresql+asyncpg, oracle+oracledb or mssql+aioodbc. When it comes out different from the one a pool was opened with, for example after a password is rotated, that pool is closed and a new one opened. */
-  connectionString?: ExprString | null;
+  /**
+     * The database connection string. It must specify an async driver installed in your Python environment: sqlite+aiosqlite, mysql+aiomysql, postgresql+asyncpg, oracle+oracledb or mssql+aioodbc. When it comes out different from the one a pool was opened with, for example after a password is rotated, that pool is closed and a new one opened.
+     * @minLength 1
+     */
+  connectionString: ExprStringMinLenMinLength1;
   /** Leave empty to share one connection pool across every run that uses this profile. If the connection string differs per user, for example because each user connects with their own credentials, set this to an expression that tells them apart, such as { sys.userEmail }, so each gets their own pool. Agents can read sys.userEmail only when the system variables setting lists userEmail. */
   poolKey?: ExprString | null;
   /** Pool settings for connections to this database. */
@@ -1244,6 +1253,7 @@ export const AuditEntryType = {
   titleUpdated: 'titleUpdated',
   budgetUpdated: 'budgetUpdated',
   agentPublished: 'agentPublished',
+  agentDeleted: 'agentDeleted',
   promptsUpdated: 'promptsUpdated',
   unknownPasswordReset: 'unknownPasswordReset',
   agentServer: 'agentServer',
@@ -1838,8 +1848,6 @@ export interface CreateServiceAccountModel {
   name: string;
   /** Role the service account acts with. Any role except owner. */
   role: UserRole;
-  /** Address for the service account. Leave it out to use '<name>@service', which receives no mail. */
-  email?: string | null;
   /**
      * Groups to place the service account in. '*' means every group. Empty creates it with no groups.
      * @items.minLength 1
@@ -2210,7 +2218,7 @@ export interface GetAuditLogModel {
   limit?: number;
   /** Only return entries of this type. Cannot be combined with userEmail. */
   entryType?: AuditEntryType | null;
-  /** Only return entries created by this user. Cannot be combined with entryType. */
+  /** Only return entries created by this user or service account. A service account's address is '<name>@service'. Cannot be combined with entryType. */
   userEmail?: string | null;
 }
 
@@ -2344,7 +2352,7 @@ export interface GetPastAgentVersionsModel {
 export interface ServiceAccountItemModel {
   /** Name of the service account. This is what identifies it to an administrator, and it is unique within this account. */
   userName: string;
-  /** Address that identifies this service account. Unless one was given when it was created, this is '<name>@service', which deliberately receives no mail. */
+  /** Address that identifies this service account. It is always '<name>@service' in lower case, which receives no mail. */
   email: string;
   /** This service account's role, which determines what it can do. */
   role: UserRole;
@@ -2991,7 +2999,7 @@ export interface SendHelpMessageResponseModel {
 
 export interface ServiceAccountEmailModel {
   /**
-     * Address of the service account, as returned when it was created. This is not an ordinary email address: by default it is '<name>@service'.
+     * Address of the service account, as returned when it was created. This is not an ordinary email address: it is '<name>@service' in lower case.
      * @minLength 1
      * @maxLength 320
      */
@@ -3024,7 +3032,7 @@ export interface SetPinnedModel {
 
 export interface SetServiceAccountRoleModel {
   /**
-     * Address of the service account, as returned when it was created. This is not an ordinary email address: by default it is '<name>@service'.
+     * Address of the service account, as returned when it was created. This is not an ordinary email address: it is '<name>@service' in lower case.
      * @minLength 1
      * @maxLength 320
      */

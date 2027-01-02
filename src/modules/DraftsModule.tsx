@@ -38,6 +38,8 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
+import { TagFilter } from "@/shared/TagFilter";
+import { useAccountTags } from "@/shared/tags";
 
 const MAX_BULK_DRAFTS = 25;
 
@@ -73,11 +75,16 @@ export default function DraftsModule() {
     };
 
     const [filter, setFilter] = usePersistentState("drafts.filter", "");
+    const [tagFilter, setTagFilter] = usePersistentState("drafts.tagFilter", "");
+    const { tags } = useAccountTags();
+    const tagsInUse = useMemo(() => items.map((d) => d.agentTag), [items]);
     const sort = useColumnSort<SortKey>("drafts", "updated", "desc");
 
     const filtered = useMemo(() => {
-        const rows = items.filter((d) =>
-            textMatches(filter, displayName(d), d.agentTitle, d.agentTag),
+        const rows = items.filter(
+            (d) =>
+                textMatches(filter, displayName(d), d.agentTitle, d.agentTag) &&
+                (!tagFilter || d.agentTag === tagFilter),
         );
         const by: Record<SortKey, (a: DraftItemModel, b: DraftItemModel) => number> = {
             name: (a, b) => compareText(displayName(a), displayName(b)),
@@ -88,7 +95,7 @@ export default function DraftsModule() {
         };
         const cmp = by[sort.key];
         return rows.sort((a, b) => cmp(a, b) * sort.sign);
-    }, [items, filter, sort.key, sort.sign]);
+    }, [items, filter, tagFilter, sort.key, sort.sign]);
 
     const paging = useClientPaging("drafts", filtered, { pageSize: 25, hasMore, loadMore });
 
@@ -181,13 +188,21 @@ export default function DraftsModule() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Input
-                        aria-label="Filter drafts"
-                        placeholder={uiText("placeholder.filterAgentList")}
-                        value={filter}
-                        onChange={(e) => setFilter(e.target.value)}
-                        className="w-64"
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Input
+                            aria-label="Filter drafts"
+                            placeholder={uiText("placeholder.filterAgentList")}
+                            value={filter}
+                            onChange={(e) => setFilter(e.target.value)}
+                            className="w-64"
+                        />
+                        <TagFilter
+                            value={tagFilter}
+                            onChange={setTagFilter}
+                            tags={tags}
+                            inUse={tagsInUse}
+                        />
+                    </div>
                     <Button onClick={onCreate} variant="outline">
                         <SquarePen className="h-4 w-4" />
                         Create new draft

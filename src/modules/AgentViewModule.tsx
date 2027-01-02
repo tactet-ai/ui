@@ -3,7 +3,7 @@ import * as API from "@/orval/tactet";
 import * as UI from "@/shared/uistate";
 import { BackButton } from "@/shared/BackButton";
 import { toast } from "sonner";
-import { useUnsavedWork } from "@/shared/sessionExpiry";
+import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -185,15 +185,16 @@ export default function AgentViewModule() {
 
     const [desc, setDesc] = useState("");
 
-    useUnsavedWork(
-        () =>
+    const { dialog: unsavedDialog } = useUnsavedChanges({
+        isDirty: () =>
             desc !== (agent?.descriptor?.description ?? "") ||
             (editingTitle && titleDraft !== (currentAgent?.agentTitle ?? "")) ||
             (editingTag && tagDraft !== (currentAgent?.agentTag ?? "")) ||
             (editingLimits &&
                 (timeDraft !== String(agent?.maxTime ?? "") ||
                     costDraft !== String(agent?.maxCost ?? ""))),
-    );
+        what: "agent",
+    });
     const indexJob = useIndexingJob(agentName);
     const indexing = indexJob !== null;
     const [descError, setDescError] = useState<string | null>(null);
@@ -809,7 +810,11 @@ export default function AgentViewModule() {
                                             type="button"
                                             size="sm"
                                             className="h-7"
-                                            disabled={savingLimits}
+                                            disabled={
+                                                savingLimits ||
+                                                (timeDraft === String(agent?.maxTime ?? "") &&
+                                                    costDraft === String(agent?.maxCost ?? ""))
+                                            }
                                             onClick={() => void onSaveLimits()}
                                         >
                                             Save
@@ -962,7 +967,7 @@ export default function AgentViewModule() {
                             <span
                                 id="agent-description-count"
                                 className={cn(
-                                    "text-xs tabular-nums",
+                                    "whitespace-nowrap text-xs tabular-nums",
                                     descTooShort
                                         ? "text-amber-700 dark:text-amber-400"
                                         : "text-muted-foreground",
@@ -1196,22 +1201,17 @@ export default function AgentViewModule() {
                         <Separator />
                         <div className="flex items-center justify-between gap-3 px-6 py-4">
                             <span className="text-xs text-muted-foreground">
-                                {uiText("delete.agentCannotBeUndone")}
+                                {isIndexed
+                                    ? uiText("agent.deindexFirst")
+                                    : uiText("delete.agentCannotBeUndone")}
                             </span>
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
                                 className="text-destructive hover:text-destructive"
-                                onClick={() => {
-                                    if (isIndexed) {
-                                        toast.warning(uiText("agent.deindexFirst"), {
-                                            duration: 8000,
-                                        });
-                                        return;
-                                    }
-                                    setConfirmDelete(true);
-                                }}
+                                disabled={isIndexed}
+                                onClick={() => setConfirmDelete(true)}
                             >
                                 <Trash2 className="h-4 w-4" />
                                 Delete
@@ -1233,6 +1233,7 @@ export default function AgentViewModule() {
                 allowEmpty={false}
                 onSave={onSaveGroups}
             />
+            {unsavedDialog}
         </Card>
     );
 }

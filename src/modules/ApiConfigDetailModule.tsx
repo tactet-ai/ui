@@ -56,7 +56,13 @@ import { ConnectionPoolNameField } from "@/shared/apiConnectionPools";
 import { DEFAULT_POOL_NAME } from "@/shared/apiConnectionPoolNames";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
-import { EXPR_TEXT, MAX_LENGTHS, textFieldsError } from "@/shared/schemaRules";
+import {
+    EXPR_TEXT,
+    MAX_LENGTHS,
+    textFieldsError,
+    PROFILE_NAME,
+    matchesRule,
+} from "@/shared/schemaRules";
 
 const COMMAND_CAN_OVERRIDE = "Command can override";
 
@@ -163,7 +169,7 @@ export default function ApiConfigDetailModule() {
             const response = await API.getAgentConfigPart({ part: "api" });
 
             if (!response.success) {
-                const message = response.error?.message || "Failed to load API connections";
+                const message = response.error?.message || "Failed to load the API profile";
                 toast.error(message);
                 setError(message);
                 return;
@@ -182,7 +188,7 @@ export default function ApiConfigDetailModule() {
             setOpenApis(reopenByName(nextApis, keepOpenNames));
             setError(null);
         } catch (e) {
-            const message = errorText(e, "Failed to load API connections");
+            const message = errorText(e, "Failed to load the API profile");
             toast.error(message);
             setError(message);
         } finally {
@@ -227,7 +233,15 @@ export default function ApiConfigDetailModule() {
         if (!api) return false;
 
         if (!api.name.trim()) {
-            toast.error("API name is required");
+            toast.error(uiText("validate.profileNameRequired"));
+            return false;
+        }
+        if (api.isNew && !matchesRule(PROFILE_NAME, api.name.trim())) {
+            toast.error(uiText("validate.profileNameChars"));
+            return false;
+        }
+        if (!(api.url ?? "").trim()) {
+            toast.error(uiText("validate.urlRequired"));
             return false;
         }
 
@@ -254,18 +268,18 @@ export default function ApiConfigDetailModule() {
             });
 
             if (!response.success) {
-                toast.error(response.error?.message || "Failed to save API connection");
+                toast.error(response.error?.message || "Failed to save the API profile");
                 return false;
             }
 
-            toast.success("API connection saved");
+            toast.success("API profile saved");
             await loadApis(openNameSet(apis, openApis));
             if (api.isNew) {
                 UI.updatePayload({ name: api.name.trim(), isNew: false });
             }
             return true;
         } catch (e) {
-            toast.error(errorText(e, "Failed to save API connection"));
+            toast.error(errorText(e, "Failed to save the API profile"));
             return false;
         } finally {
             updateApiField(index, "isSaving", false);
@@ -299,15 +313,15 @@ export default function ApiConfigDetailModule() {
             });
 
             if (!response.success) {
-                toast.error(response.error?.message || "Failed to delete API connection");
+                toast.error(response.error?.message || "Failed to delete the API profile");
                 return false;
             }
 
-            toast.success("API connection deleted");
+            toast.success("API profile deleted");
             await loadApis(openNameSet(apis, openApis));
             return true;
         } catch (e) {
-            toast.error(errorText(e, "Failed to delete API connection"));
+            toast.error(errorText(e, "Failed to delete the API profile"));
             return false;
         } finally {
             updateApiField(index, "isDeleting", false);
@@ -384,7 +398,7 @@ export default function ApiConfigDetailModule() {
                     <BackButton fallback="ApiConfig" />
                 </CardHeader>
                 <CardContent className="text-sm text-muted-foreground">
-                    That API no longer exists.
+                    That API profile no longer exists.
                 </CardContent>
             </Card>
         );
@@ -398,23 +412,22 @@ export default function ApiConfigDetailModule() {
                 <CardHeader className="flex flex-row items-start justify-between gap-4">
                     <div className="min-w-0 space-y-1">
                         <ModuleCardTitle
-                            title={api.name || "New api profile"}
+                            title={api.name || "New API profile"}
                             help="api-profile-detail"
                         />
                         {api.isNew ? (
                             <div className="space-y-1 pt-1">
-                                <HoverTip tip={uiText("validate.profileNameChars")}>
-                                    <Input
-                                        autoFocus
-                                        value={api.name}
-                                        onChange={(e) =>
-                                            updateApiField(index, "name", e.target.value)
-                                        }
-                                        placeholder="Profile name"
-                                        maxLength={MAX_LENGTHS.PROFILE_NAME.max}
-                                        className="h-8 w-full max-w-sm"
-                                    />
-                                </HoverTip>
+                                <Input
+                                    autoFocus
+                                    value={api.name}
+                                    onChange={(e) => updateApiField(index, "name", e.target.value)}
+                                    placeholder="Profile name"
+                                    maxLength={MAX_LENGTHS.PROFILE_NAME.max}
+                                    className="h-8 w-full max-w-sm"
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    {uiText("validate.profileNameChars")}
+                                </p>
                             </div>
                         ) : null}
                         {isUsed ? <UsedByAgents names={api.usedBy} onOpen={openAgentView} /> : null}
@@ -626,6 +639,7 @@ export default function ApiConfigDetailModule() {
                                     variant="ghost"
                                     size="sm"
                                     className="text-destructive hover:text-destructive"
+                                    disabled={isUsed || !!api.isDeleting}
                                     onClick={() => setDeleteTarget({ index, name: api.name ?? "" })}
                                 >
                                     <Trash2 className="h-4 w-4" />
@@ -650,11 +664,10 @@ export default function ApiConfigDetailModule() {
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete api</AlertDialogTitle>
+                        <AlertDialogTitle>Delete API profile</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Any agents using{" "}
-                            <span className="font-semibold">{deleteTarget?.name}</span> will fail
-                            immediately. Are you sure?
+                            Delete <span className="font-semibold">{deleteTarget?.name}</span>?{" "}
+                            {uiText("delete.profileCannotBeUndone")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

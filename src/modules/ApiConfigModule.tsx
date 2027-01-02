@@ -44,8 +44,8 @@ export default function ApiConfigModule() {
             setError(null);
             const resp = await API.getAgentConfigPart({ part: "api" });
             if (!resp.success) {
-                toast.error(resp.error?.message || "Failed to load api profiles");
-                setError(resp.error?.message || "Failed to load api profiles");
+                toast.error(resp.error?.message || "Failed to load the API profiles");
+                setError(resp.error?.message || "Failed to load the API profiles");
                 return;
             }
             const items = (resp.configParts ?? []) as AgentConfigPartRowModel[];
@@ -67,8 +67,8 @@ export default function ApiConfigModule() {
                     .sort((a, b) => a.name.localeCompare(b.name)),
             );
         } catch (e) {
-            toast.error(errorText(e, "Failed to load api profiles"));
-            setError(errorText(e, "Failed to load api profiles"));
+            toast.error(errorText(e, "Failed to load the API profiles"));
+            setError(errorText(e, "Failed to load the API profiles"));
         } finally {
             setLoading(false);
         }

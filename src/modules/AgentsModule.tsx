@@ -25,6 +25,8 @@ import { compareText, textMatches, useColumnSort } from "@/shared/columnSort";
 import { uiText } from "@/shared/uiText";
 import { fmtLocalShort } from "@/shared/commonFuncs";
 import { ALL_GROUPS, groupsText } from "@/shared/groups";
+import { TagFilter } from "@/shared/TagFilter";
+import { useAccountTags } from "@/shared/tags";
 
 type SortKey =
     "agentName" | "agentTitle" | "agentTag" | "groups" | "developer" | "modified" | "indexed";
@@ -62,6 +64,9 @@ export default function AgentsModule() {
     });
 
     const [filter, setFilter] = usePersistentState("agents.titleFilter", "");
+    const [tagFilter, setTagFilter] = usePersistentState("agents.tagFilter", "");
+    const { tags } = useAccountTags();
+    const tagsInUse = useMemo(() => agents.map((a) => a.agentTag), [agents]);
     const [onlyUnindexed, setOnlyUnindexed] = usePersistentState("agents.onlyUnindexed", false);
     const sort = useColumnSort<SortKey>("agents", "modified", "desc");
 
@@ -71,6 +76,7 @@ export default function AgentsModule() {
         const rows = agents.filter(
             (a) =>
                 textMatches(filter, a.agentName, a.agentTitle, a.agentTag, groupsOf(a)) &&
+                (!tagFilter || a.agentTag === tagFilter) &&
                 (!onlyUnindexed || !a.isIndexed),
         );
         const by: Record<SortKey, (a: AgentItemModel, b: AgentItemModel) => number> = {
@@ -84,7 +90,7 @@ export default function AgentsModule() {
         };
         const cmp = by[sort.key];
         return rows.sort((a, b) => cmp(a, b) * sort.sign);
-    }, [agents, filter, onlyUnindexed, sort.key, sort.sign]);
+    }, [agents, filter, tagFilter, onlyUnindexed, sort.key, sort.sign]);
 
     const paging = useClientPaging("agents", filtered, { pageSize: 25, hasMore, loadMore });
 
@@ -135,6 +141,12 @@ export default function AgentsModule() {
                         value={filter}
                         onChange={(e) => setFilter(e.target.value)}
                         className="w-64"
+                    />
+                    <TagFilter
+                        value={tagFilter}
+                        onChange={setTagFilter}
+                        tags={tags}
+                        inUse={tagsInUse}
                     />
                     {(unindexedCount > 0 || onlyUnindexed) && (
                         <Button

@@ -47,6 +47,7 @@ import {
     invalidateApiConnectionPoolNames,
     poolNameError,
 } from "@/shared/apiConnectionPoolNames";
+import { ViewOnlyButton } from "@/shared/ViewOnlyButton";
 import { uiText } from "@/shared/uiText";
 
 type PoolForm = PoolFields & {
@@ -270,20 +271,22 @@ export default function ApiConnectionPoolsModule() {
                                     className="rounded-lg border bg-card"
                                 >
                                     <div className="flex items-center justify-between gap-3 px-3 py-2">
-                                        <CollapsibleTrigger className="flex flex-1 items-center gap-2 text-left">
-                                            {isOpen ? (
-                                                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                                            ) : (
-                                                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                                            )}
-                                            <span className="text-sm font-medium">
-                                                {pool.name.trim() || "(unnamed pool)"}
-                                            </span>
-                                            {pool.isDefault ? (
-                                                <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                                                    default
+                                        <CollapsibleTrigger asChild>
+                                            <ViewOnlyButton className="flex flex-1 cursor-pointer items-center gap-2 text-left">
+                                                {isOpen ? (
+                                                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                                ) : (
+                                                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                                )}
+                                                <span className="text-sm font-medium">
+                                                    {pool.name.trim() || "(unnamed pool)"}
                                                 </span>
-                                            ) : null}
+                                                {pool.isDefault ? (
+                                                    <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                                                        default
+                                                    </span>
+                                                ) : null}
+                                            </ViewOnlyButton>
                                         </CollapsibleTrigger>
 
                                         {!pool.isDefault ? (

@@ -66,7 +66,13 @@ import { ConnectionPoolNameField } from "@/shared/apiConnectionPools";
 import { DEFAULT_POOL_NAME } from "@/shared/apiConnectionPoolNames";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
-import { EXPR_TEXT, MAX_LENGTHS, textFieldsError } from "@/shared/schemaRules";
+import {
+    EXPR_TEXT,
+    MAX_LENGTHS,
+    textFieldsError,
+    PROFILE_NAME,
+    matchesRule,
+} from "@/shared/schemaRules";
 
 type EditableLlmModel = Partial<Omit<LlmModel, "name">>;
 
@@ -349,6 +355,10 @@ export default function LlmProfileDetailModule() {
             toast.error(uiText("validate.profileNameRequired"));
             return null;
         }
+        if (profile.isNew && !matchesRule(PROFILE_NAME, trimmedName)) {
+            toast.error(uiText("validate.profileNameChars"));
+            return null;
+        }
         if (!trimmedAdapter) {
             toast.error(`Please select an adapter for "${trimmedName}".`);
             return null;
@@ -545,21 +555,22 @@ export default function LlmProfileDetailModule() {
                         </div>
                         {profile.isNew ? (
                             <div className="space-y-1 pt-1">
-                                <HoverTip tip={uiText("validate.profileNameChars")}>
-                                    <Input
-                                        autoFocus
-                                        value={profile.name}
-                                        onChange={(e) =>
-                                            updateProfile(profile.uiId, (current) => ({
-                                                ...current,
-                                                name: e.target.value,
-                                            }))
-                                        }
-                                        placeholder="Profile name"
-                                        maxLength={MAX_LENGTHS.PROFILE_NAME.max}
-                                        className="h-8 w-full max-w-sm"
-                                    />
-                                </HoverTip>
+                                <Input
+                                    autoFocus
+                                    value={profile.name}
+                                    onChange={(e) =>
+                                        updateProfile(profile.uiId, (current) => ({
+                                            ...current,
+                                            name: e.target.value,
+                                        }))
+                                    }
+                                    placeholder="Profile name"
+                                    maxLength={MAX_LENGTHS.PROFILE_NAME.max}
+                                    className="h-8 w-full max-w-sm"
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    {uiText("validate.profileNameChars")}
+                                </p>
                             </div>
                         ) : null}
                         {profile.usedBy.length > 0 ? (

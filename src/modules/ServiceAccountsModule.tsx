@@ -63,7 +63,6 @@ export default function ServiceAccountsModule() {
 
     const [name, setName] = useState("");
     const [role, setRole] = useState<UserRole>(UserRole.user);
-    const [email, setEmail] = useState("");
     const [groups, setGroups] = useState<string[]>([]);
     const accountGroups = useAccountGroups();
     const [groupsTarget, setGroupsTarget] = useState<ServiceAccountItemModel | null>(null);
@@ -124,7 +123,6 @@ export default function ServiceAccountsModule() {
             const body: CreateServiceAccountModel = {
                 name: trimmedName,
                 role,
-                ...(email.trim() ? { email: email.trim() } : {}),
                 ...(groups.length > 0 ? { groups } : {}),
             };
             const resp = await API.createServiceAccount(body);
@@ -133,12 +131,11 @@ export default function ServiceAccountsModule() {
                 return;
             }
             setName("");
-            setEmail("");
             setGroups([]);
             setRole(UserRole.user);
             if (resp.token) {
                 show({
-                    email: resp.email || body.email || `${body.name}@service`,
+                    email: resp.email || `${body.name}@service`,
                     userName: resp.userName || body.name,
                     token: resp.token,
                     tokenType: resp.tokenType || "Bearer",
@@ -321,19 +318,6 @@ export default function ServiceAccountsModule() {
                                 ))}
                             </SelectContent>
                         </Select>
-                    </div>
-                    <div className="space-y-1.5">
-                        <FieldLabel htmlFor="service-account-email" help={fh("email")}>
-                            {ft("email")} (optional)
-                        </FieldLabel>
-                        <Input
-                            id="service-account-email"
-                            type="email"
-                            value={email}
-                            placeholder={`${trimmedName || "name"}@service`}
-                            onChange={(e) => setEmail(e.target.value)}
-                            disabled={creating}
-                        />
                     </div>
                     <div className="space-y-1.5">
                         <FieldLabel htmlFor="service-account-groups" help={fh("groups")}>

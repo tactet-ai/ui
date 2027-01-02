@@ -78,11 +78,15 @@ export const UI_TEXT_DEFAULTS = {
     "servers.routesUiNeeds":
         "The UI served from this agent server cannot start without the auth and user routes. Leave them out only if people use a UI hosted elsewhere.",
 
+    "encryption.removeKey":
+        "The key is removed when you press Update. Keep every key that stored data still uses.",
     "encryption.rotate.title": "Rotate the encryption key?",
     "encryption.rotate.body":
         "New data will be encrypted with the new key. Data encrypted with earlier keys stays readable.",
     "encryption.rotate.restartNote":
         "Agent servers keep using the previous key until they are restarted.",
+    "encryption.rotate.frozen":
+        "The system is frozen, so the key cannot be rotated. Unfreeze the system first.",
     "encryption.rotate.cadence": "The key can be rotated once every 90 days.",
     "encryption.rotate.nextAllowed": "It can be rotated again after",
     "encryption.rotate.rotatedAt": "Rotated",
@@ -96,7 +100,7 @@ export const UI_TEXT_DEFAULTS = {
     "placeholder.draftTitle": "Enter a title.",
     "placeholder.bundledUi": "Leave empty for the bundled UI",
     "placeholder.neverExpires": "Never expires",
-    "placeholder.newUserEmails": "Enter emails of new users separated by spaces/newlines",
+    "placeholder.newUserEmails": "Emails of the new users, separated by spaces or new lines",
     "placeholder.userLookup": "Opens the user's details — searches every role…",
     "placeholder.displayName": "Your name as seen by others",
     "placeholder.mustBeSpecified": "Must be specified",
@@ -210,11 +214,14 @@ export const UI_TEXT_DEFAULTS = {
 
     "delete.cannotBeUndone": "Deleting cannot be undone.",
     "delete.agentCannotBeUndone": "Deleting an agent cannot be undone.",
+    "users.selfLocked": "You cannot change your own role or delete yourself.",
+    "users.ownerLocked": "Only the account owner can change or delete an owner.",
     "delete.userCannotBeUndone": "Deleting a user cannot be undone.",
     "delete.profileCannotBeUndone": "Deleting a profile cannot be undone.",
-    "delete.apiInUse": "Agents are using this API; deleting it will break them.",
-    "delete.dbInUse": "Agents are using this profile; deleting it will break them.",
-    "delete.mcpInUse": "Agents are using this server; deleting it will break them.",
+    "delete.serverCannotBeUndone": "Deleting a server cannot be undone.",
+    "delete.apiInUse": "Agents are using this profile; it cannot be deleted.",
+    "delete.dbInUse": "Agents are using this profile; it cannot be deleted.",
+    "delete.mcpInUse": "Agents are using this server; it cannot be deleted.",
     "delete.llmInUse": "Agents are using this profile; it cannot be deleted.",
     "delete.draftKeepsAgent": "This does not delete any published agent.",
     "agent.deindexFirst": "Remove this agent from the search index before deleting it.",
@@ -279,7 +286,7 @@ export const UI_TEXT_DEFAULTS = {
     "prompt.notVersioned":
         "Prompts are not versioned, so a past version has none of its own. These are the agent's current prompts.",
     "empty.agentPrompts": "This agent has no prompts.",
-    "empty.draftPrompts": "No prompts yet. An llm command needs one to name.",
+    "empty.draftPrompts": "No prompts yet. Add one for an llm command to use.",
 
     "const.help":
         "A JSON object the agent reads as const, for example const.region. It is stored encrypted, so the cloud service cannot read it.",
@@ -307,6 +314,7 @@ export const UI_TEXT_DEFAULTS = {
     "validate.mcpNameChars":
         "Letters and numbers only, starting with a letter — the name has to be valid as an LLM tool name. 2 to 16 characters.",
     "validate.profileNameRequired": "Please enter a profile name.",
+    "validate.urlRequired": "Please enter the server URL.",
     "validate.askNeeded": "Please answer this.",
     "validate.serverNameRequired": "Every server configuration must have a name.",
     "validate.poolName":
@@ -317,6 +325,7 @@ export const UI_TEXT_DEFAULTS = {
     "validate.encryptionKeyName": "Each encryption key must have a key name.",
     "validate.encryptionKeyNameRule":
         "A key name may hold letters, digits and _ . - : /, must start and end with a letter or digit, and can be at most 256 characters.",
+    "validate.wholeNumbers": "Enter whole numbers only.",
     "validate.maxTime": "The run time limit must be a whole number of seconds, at least 1.",
     "validate.maxCost": "The cost limit must be more than 0 dollars.",
     "validate.importPath":
@@ -349,6 +358,8 @@ export const UI_TEXT_DEFAULTS = {
         "Answers whether a variable or a command’s result exists, as sys.exists(scope, name), for example sys.exists('result', 'api_rates').",
     "help.userRole":
         "Determines what this user can do. A plain user can only search. Developers and above can build agents and change profiles. Development leads and above can also change system settings.",
+    "help.serverDocUse":
+        "What this server is for and when an agent should use it. Used when an agent draft is generated from a description.",
     "help.profileDocUse":
         "What this profile is for and when an agent should use it. Used when an agent draft is generated from a description.",
     "help.llmPricing":
@@ -438,6 +449,8 @@ export const UI_TEXT_DEFAULTS = {
     "tags.labelHint": "Shown to end users in place of the name. Leave empty to show the name.",
     "tags.deleteNote":
         "A tag can be deleted only when no published agent has it. This cannot be undone.",
+    "tags.filterAll": "All tags",
+    "tags.filterLabel": "Filter by tag",
     "tags.notListed": "Not on the account's list of tags",
     "tags.agentNotListed":
         "This tag is not on the account's list. Add it on the Tags page, or choose another.",

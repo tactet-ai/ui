@@ -25,6 +25,20 @@ export function tagOptions(tags: readonly TagModel[], current?: string | null): 
     return [...tags, { name }];
 }
 
+export function tagFilterOptions(
+    tags: readonly TagModel[],
+    inUse: readonly (string | null | undefined)[],
+    current?: string | null,
+): TagModel[] {
+    const listed = new Set(tags.map((tag) => tag.name));
+    const extra = new Set<string>();
+    for (const raw of [...inUse, current]) {
+        const name = raw?.trim();
+        if (name && !listed.has(name)) extra.add(name);
+    }
+    return [...tags, ...[...extra].sort().map((name) => ({ name }))];
+}
+
 export function isListedTag(tags: readonly TagModel[], name: string | null | undefined): boolean {
     return tags.some((tag) => tag.name === name?.trim());
 }

@@ -10,12 +10,14 @@ export function ProfileDoc({
     onChange,
     help,
     disabled,
+    placeholder = uiText("help.profileDocUse"),
 }: {
     id: string;
     value: string;
     onChange: (next: string) => void;
     help?: string;
     disabled?: boolean;
+    placeholder?: string;
 }) {
     return (
         <div className="grid gap-2">
@@ -29,7 +31,7 @@ export function ProfileDoc({
                 disabled={disabled}
                 maxLength={PROFILE_DOC_MAX}
                 onChange={(e) => onChange(e.target.value)}
-                placeholder={uiText("help.profileDocUse")}
+                placeholder={placeholder}
                 className="max-w-3xl"
             />
         </div>

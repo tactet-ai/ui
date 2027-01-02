@@ -18,8 +18,8 @@ export const Composer = forwardRef<
                     className,
                 )}
             />
-            <div className="flex items-center gap-2 px-2 pb-2">
-                <div className="flex min-w-0 flex-1 items-center gap-1.5">{options}</div>
+            <div className="flex flex-wrap items-center justify-end gap-2 px-2 pb-2">
+                <div className="flex flex-1 items-center gap-1.5">{options}</div>
                 {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
             </div>
         </div>

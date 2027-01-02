@@ -15,6 +15,7 @@ import { UpdatedBy } from "@/shared/UpdatedBy";
 import { useStampSaved } from "@/shared/savedStamp";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { uiText } from "@/shared/uiText";
 import { IMPORT_PATH } from "@/shared/schemaRules";
 import {
@@ -60,6 +61,8 @@ export default function HooksConfigModule() {
     const [form, setForm] = useState<HooksForm | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
 
     const { dirty, markSaved } = useSavedBaseline(form);
 
@@ -69,7 +72,7 @@ export default function HooksConfigModule() {
             try {
                 const resp = await API.getSystemConfigPart({ part: "hooks" });
                 if (!resp.success) {
-                    toast.error(resp.error?.message || "Failed to load the hooks.");
+                    setLoadError(resp.error?.message || "Failed to load the hooks.");
                     return;
                 }
                 if (canceled) return;
@@ -78,7 +81,7 @@ export default function HooksConfigModule() {
                 setForm(next);
                 markSaved(next);
             } catch {
-                toast.error("Failed to load the hooks.");
+                setLoadError("Failed to load the hooks.");
             } finally {
                 if (!canceled) setIsLoading(false);
             }
@@ -86,7 +89,7 @@ export default function HooksConfigModule() {
         return () => {
             canceled = true;
         };
-    }, [markSaved]);
+    }, [markSaved, loadAttempt]);
 
     const onUpdate = async (): Promise<boolean> => {
         if (!loaded || !form || hasInvalidPaths(form)) return false;
@@ -151,6 +154,21 @@ export default function HooksConfigModule() {
         onSave: !(isLoading || anyInvalid) ? onUpdate : undefined,
         what: "page",
     });
+
+    if (loaded === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Hooks"
+                message={loadError}
+                retrying={isLoading}
+                onRetry={() => {
+                    setLoadError(null);
+                    setIsLoading(true);
+                    setLoadAttempt((n) => n + 1);
+                }}
+            />
+        );
+    }
 
     return (
         <Card className="w-full">

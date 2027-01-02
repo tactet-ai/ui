@@ -46,7 +46,7 @@ function formatFullLocal(epochMs: number): string {
     return d.toLocaleString(undefined, {
         year: "numeric",
         month: "short",
-        day: "numeric",
+        day: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
     });

@@ -7,6 +7,7 @@ import { WritingGuideButton } from "@/shared/WritingGuide";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { RunLimits } from "@/shared/RunLimits";
 import { useFieldHelp, useFieldTitle } from "@/shared/fieldHelp";
+import { MAX_LENGTHS } from "@/shared/schemaRules";
 import { uiText } from "@/shared/uiText";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { GroupPicker } from "@/shared/GroupPicker";
@@ -161,6 +162,7 @@ export function DraftHead({
                         id="title"
                         className="min-w-0 max-w-md text-foreground"
                         value={title}
+                        maxLength={MAX_LENGTHS.AGENT_TITLE.max}
                         onChange={(e) => onTitleChange(e.target.value)}
                         placeholder={uiText("placeholder.draftTitle")}
                     />

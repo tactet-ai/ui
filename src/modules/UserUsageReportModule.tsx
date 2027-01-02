@@ -86,6 +86,11 @@ export default function UserUsageReportModule() {
         if (error) toast.error(error);
     }, [error]);
 
+    const lastPage = report ? Math.max(1, report.totalPages ?? 1) : null;
+    useEffect(() => {
+        if (lastPage !== null && page > lastPage) setPage(lastPage);
+    }, [lastPage, page, setPage]);
+
     const trendFill = {
         start: range.start.getTime(),
         end: range.end.getTime(),

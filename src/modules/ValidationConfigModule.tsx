@@ -15,6 +15,7 @@ import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { useStampSaved } from "@/shared/savedStamp";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { uiText } from "@/shared/uiText";
 
 function SectionHeading({ title, hint }: { title: string; hint: string }) {
@@ -31,6 +32,8 @@ export default function ValidationConfigModule() {
     const fh = useFieldHelp("AgentValidationModel");
     const stampSaved = useStampSaved();
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [model, setModel] = useState<ConfigPartResponseModel | null>(null);
     const [configPart, setConfigPart] = useState<AgentValidationModel>();
 
@@ -43,7 +46,7 @@ export default function ValidationConfigModule() {
             try {
                 const res = await API.getSystemConfigPart({ part: "validation" });
                 if (!res.success) {
-                    toast.error(res.error?.message ?? "Failed to load validation config.");
+                    setLoadError(res.error?.message ?? "Failed to load the runtime settings.");
                     setLoading(false);
                     return;
                 }
@@ -51,12 +54,12 @@ export default function ValidationConfigModule() {
                 setConfigPart(res.configValue as AgentValidationModel);
                 markSaved(res.configValue as AgentValidationModel);
             } catch {
-                toast.error("Failed to load validation config.");
+                setLoadError("Failed to load the runtime settings.");
             } finally {
                 setLoading(false);
             }
         })();
-    }, [markSaved]);
+    }, [markSaved, loadAttempt]);
 
     async function onUpdate(): Promise<boolean> {
         if (!model || !configPart) return false;
@@ -93,6 +96,21 @@ export default function ValidationConfigModule() {
         onSave: !disabled ? onUpdate : undefined,
         what: "page",
     });
+
+    if (model === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Agent runtime"
+                message={loadError}
+                retrying={loading}
+                onRetry={() => {
+                    setLoadError(null);
+                    setLoading(true);
+                    setLoadAttempt((n) => n + 1);
+                }}
+            />
+        );
+    }
 
     return (
         <Card className="w-full shadow-sm">

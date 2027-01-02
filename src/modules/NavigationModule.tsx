@@ -412,6 +412,7 @@ export default function NavigationModule() {
         return (
             <div key={h.convid} className="group relative">
                 <HoverTip
+                    side="right"
                     tip={[h.title, formatHistoryDate(h.lastExecuted)].filter(Boolean).join(" · ")}
                 >
                     <button
@@ -422,7 +423,7 @@ export default function NavigationModule() {
                         }}
                         aria-current={on ? "page" : undefined}
                         className={
-                            "block w-full truncate rounded-lg px-2.5 py-1.5 pr-14 text-left text-[13px] transition-colors " +
+                            "block w-full truncate rounded-lg py-1.5 pl-2.5 pr-2.5 text-left text-[13px] transition-colors group-focus-within:pr-20 group-hover:pr-20 [@media(hover:none)]:pr-20 " +
                             (on
                                 ? "bg-[#0d7d72] font-semibold text-white"
                                 : "text-[#cfd8d5] hover:bg-[#1d3532] hover:text-white")
@@ -431,7 +432,7 @@ export default function NavigationModule() {
                         {h.title}
                     </button>
                 </HoverTip>
-                <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 opacity-40 transition group-hover:opacity-100 group-focus-within:opacity-100">
+                <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-60">
                     <HoverTip tip={h.pinned ? "Unpin" : "Pin"}>
                         <button
                             type="button"

@@ -98,7 +98,8 @@ export function HelpDialog({
                                 disabled={sending}
                             />
                             <p className="text-xs text-muted-foreground">
-                                {messageText.length} / {MESSAGE_MAX} characters
+                                {messageText.length} / {MESSAGE_MAX.toLocaleString("en-US")}{" "}
+                                characters
                                 {remaining > 0
                                     ? ` — a little more detail helps us: at least ${MESSAGE_MIN}, please`
                                     : null}

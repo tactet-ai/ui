@@ -12,6 +12,7 @@ export type { TrendFillRange, TrendPoint };
 
 const padYDomain = ([dataMin, dataMax]: readonly [number, number]): [number, number] => {
     const span = dataMax - dataMin;
+    if (span === 0 && dataMax === 0) return [-0.1, 1];
     const pad = span > 0 ? span * 0.1 : Math.max(Math.abs(dataMax) * 0.1, 1);
     return [dataMin - pad, dataMax + pad];
 };
@@ -49,7 +50,7 @@ export function TrendSection({
             <div className="mb-2 flex items-baseline justify-between gap-3">
                 <div className="text-sm font-medium">{title}</div>
                 <div className="text-xs text-muted-foreground">
-                    {hourly ? "hourly" : "daily"} buckets
+                    {hourly ? "hourly buckets" : "daily buckets (UTC days)"}
                 </div>
             </div>
             <div className={`grid gap-x-6 gap-y-4 ${columnsClassName}`}>{children}</div>
@@ -87,14 +88,16 @@ export function TrendChart({
 
     return (
         <div className="grid row-span-2 grid-rows-subgrid">
-            <div className="mb-1 flex items-center gap-3">
-                <div className="text-xs font-medium text-muted-foreground">{title}</div>
+            <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <div className="whitespace-nowrap text-xs font-medium text-muted-foreground">
+                    {title}
+                </div>
                 {series.length > 1 && (
                     <div className="flex items-center gap-2">
                         {series.map((key, index) => (
                             <span
                                 key={key}
-                                className="flex items-center gap-1 text-[11px] text-muted-foreground"
+                                className="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted-foreground"
                             >
                                 <Swatch cfg={config[key]} dashed={index > 0} />
                                 {config[key]?.label}

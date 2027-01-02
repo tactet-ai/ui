@@ -1,3 +1,4 @@
+import { MAX_LENGTHS } from "@/shared/schemaRules";
 import type { ReactNode, Ref } from "react";
 import { HoverTip } from "@/shared/HoverTip";
 import { Composer } from "@/shared/Composer";
@@ -31,6 +32,7 @@ export function DraftQueryField({
             id="validationRequest"
             aria-label={label}
             rows={2}
+            maxLength={inConversation ? undefined : MAX_LENGTHS.VALIDATION_REQUEST.max}
             value={inConversation ? followupRequest : validationRequest}
             onChange={(e) =>
                 inConversation

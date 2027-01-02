@@ -43,6 +43,7 @@ import { toast } from "sonner";
 import { invalidatePasswordHelp } from "@/shared/passwordHelp";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { ChevronRight } from "lucide-react";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { useStampSaved } from "@/shared/savedStamp";
@@ -73,6 +74,8 @@ export default function AuthenticationConfigModule() {
     const [res, setRes] = useState<ConfigPartResponseModel | null>(null);
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [saving, setSaving] = useState(false);
     const [version, setVersion] = useState<number | null>(null);
     const [model, setModel] = useState<AuthModel | null>(null);
@@ -102,7 +105,9 @@ export default function AuthenticationConfigModule() {
                 const res = await API.getSystemConfigPart({ part: "auth" });
                 if (!mounted) return;
                 if (!res.success) {
-                    toast.error(res.error?.message ?? "Failed to load the authentication settings");
+                    setLoadError(
+                        res.error?.message ?? "Failed to load the authentication settings",
+                    );
                     setLoading(false);
                     return;
                 }
@@ -111,7 +116,7 @@ export default function AuthenticationConfigModule() {
                 setVersion(res.configVersion);
                 setPasswordOpen(!(res.configValue as AuthModel).sso);
             } catch (e) {
-                toast.error(errorText(e, "Failed to load the authentication settings"));
+                setLoadError(errorText(e, "Failed to load the authentication settings"));
             } finally {
                 if (mounted) setLoading(false);
             }
@@ -119,7 +124,7 @@ export default function AuthenticationConfigModule() {
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [loadAttempt]);
 
     const canSave = !!model && version !== null && !saving;
 
@@ -251,6 +256,21 @@ export default function AuthenticationConfigModule() {
         onSave: canSave && builtin && ssoMissing.length === 0 ? onSave : undefined,
         what: "page",
     });
+
+    if (res === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Authentication"
+                message={loadError}
+                retrying={loading}
+                onRetry={() => {
+                    setLoadError(null);
+                    setLoading(true);
+                    setLoadAttempt((n) => n + 1);
+                }}
+            />
+        );
+    }
 
     return (
         <Card>
@@ -385,7 +405,7 @@ export default function AuthenticationConfigModule() {
                                     onChange={(v) =>
                                         updateMethod(
                                             "maxInactivityMinutes",
-                                            clampInt(v, 1, 100_000),
+                                            clampInt(v, 5, 100_000),
                                         )
                                     }
                                 />
@@ -397,7 +417,7 @@ export default function AuthenticationConfigModule() {
                                     onChange={(v) =>
                                         updateMethod(
                                             "reauthenticateAfterMinutes",
-                                            clampInt(v, 1, 100_000),
+                                            clampInt(v, 5, 100_000),
                                         )
                                     }
                                 />
@@ -421,7 +441,7 @@ export default function AuthenticationConfigModule() {
                                     onChange={(v) =>
                                         updateMethod(
                                             "mustChangePasswordEveryDays",
-                                            clampInt(v, 0, 3650),
+                                            clampInt(v, 1, 3650),
                                         )
                                     }
                                 />

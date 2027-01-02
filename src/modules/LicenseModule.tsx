@@ -467,7 +467,9 @@ export default function LicenseModule() {
                                 ) : (
                                     <div className="space-y-4 rounded-2xl border bg-muted/30 p-4">
                                         <div>
-                                            <div className="mb-1 font-medium">Rotate license</div>
+                                            <div className="mb-1 font-medium">
+                                                Change the license key
+                                            </div>
                                             <p className="text-sm text-muted-foreground">
                                                 Select the date and time at which the current
                                                 license will expire. Until this time, both the
@@ -548,6 +550,9 @@ export default function LicenseModule() {
                     <p className="text-sm text-muted-foreground">
                         {keyRotationSummary ?? uiText("encryption.rotate.cadence")}
                     </p>
+                    {frozenState?.isFrozen ? (
+                        <p className="text-sm">{uiText("encryption.rotate.frozen")}</p>
+                    ) : null}
                 </CardContent>
                 <CardFooter className="flex justify-end gap-3">
                     <AlertDialog
@@ -555,7 +560,10 @@ export default function LicenseModule() {
                         onOpenChange={setKeyRotationConfirmOpen}
                     >
                         <AlertDialogTrigger asChild>
-                            <Button variant="outline" disabled={keyRotationBusy}>
+                            <Button
+                                variant="outline"
+                                disabled={keyRotationBusy || !!frozenState?.isFrozen}
+                            >
                                 <RefreshCw className="h-4 w-4" />
                                 Rotate encryption key
                             </Button>

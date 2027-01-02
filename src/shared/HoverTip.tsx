@@ -7,11 +7,13 @@ export function HoverTip({
     tip,
     children,
     side = "top",
+    align = "center",
     wrap = false,
 }: {
     tip?: string | null;
     children: ReactElement;
     side?: "top" | "right" | "bottom" | "left";
+    align?: "start" | "center" | "end";
     wrap?: boolean;
 }) {
     const touch = useMediaQuery(TOUCH_ONLY);
@@ -31,7 +33,7 @@ export function HoverTip({
                 <TooltipTrigger asChild>
                     {wrap ? <span className="inline-flex">{children}</span> : children}
                 </TooltipTrigger>
-                <TooltipContent side={side} className="max-w-sm">
+                <TooltipContent side={side} align={align} className="max-w-sm">
                     {tip}
                 </TooltipContent>
             </Tooltip>
@@ -40,7 +42,14 @@ export function HoverTip({
 }
 
 function isControl(el: ReactElement): boolean {
-    const props = el.props as { onClick?: unknown; href?: unknown; type?: unknown };
+    const props = el.props as {
+        onClick?: unknown;
+        href?: unknown;
+        type?: unknown;
+        onChange?: unknown;
+        placeholder?: unknown;
+    };
+    if (props.onChange !== undefined || props.placeholder !== undefined) return true;
     if (typeof el.type === "string") {
         return ["a", "button", "input", "select", "textarea"].includes(el.type);
     }

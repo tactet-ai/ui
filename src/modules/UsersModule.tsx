@@ -314,6 +314,13 @@ export default function UsersModule() {
     );
 
     const selectionOverCap = selected.size > MAX_BULK_EMAILS;
+    const myEmail = currentUser?.email?.toLowerCase();
+    const selectedUsers = list.items.filter((u) => selected.has(u.email));
+    const selectionLocked = selectedUsers.some((u) => u.email.toLowerCase() === myEmail)
+        ? uiText("users.selfLocked")
+        : currentUser?.role !== "owner" && selectedUsers.some((u) => u.role === "owner")
+          ? uiText("users.ownerLocked")
+          : null;
     const allOnPageSelected =
         paging.rows.length > 0 && paging.rows.every((u) => selected.has(u.email));
 
@@ -343,7 +350,7 @@ export default function UsersModule() {
                             variant="outline"
                         >
                             <Users className="h-4 w-4" />
-                            Add Users
+                            Add users
                         </Button>
                         <HoverTip tip="Refresh — reload the list from the first page">
                             <Button
@@ -374,7 +381,7 @@ export default function UsersModule() {
                         className="sm:max-w-[560px] rounded-2xl [&>button:last-child]:hidden"
                     >
                         <DialogHeader className="flex flex-row items-center justify-between">
-                            <DialogTitle>Add Users</DialogTitle>
+                            <DialogTitle>Add users</DialogTitle>
                             <DialogClose asChild>
                                 <Button
                                     variant="ghost"
@@ -617,6 +624,11 @@ export default function UsersModule() {
                                             (at most {MAX_BULK_EMAILS} at a time)
                                         </span>
                                     ) : null}
+                                    {selectionLocked ? (
+                                        <span className="ml-2 text-xs text-destructive">
+                                            {selectionLocked}
+                                        </span>
+                                    ) : null}
                                 </div>
                                 <div className="ml-auto flex flex-wrap gap-2">
                                     <Button
@@ -626,7 +638,9 @@ export default function UsersModule() {
                                             setRoleValue("user");
                                             setRoleOpen(true);
                                         }}
-                                        disabled={busy || selectionOverCap}
+                                        disabled={
+                                            busy || selectionOverCap || selectionLocked !== null
+                                        }
                                     >
                                         <UserCog className="h-4 w-4" />
                                         Modify role
@@ -645,7 +659,11 @@ export default function UsersModule() {
                                             <Button
                                                 variant="destructive"
                                                 size="sm"
-                                                disabled={busy || selectionOverCap}
+                                                disabled={
+                                                    busy ||
+                                                    selectionOverCap ||
+                                                    selectionLocked !== null
+                                                }
                                             >
                                                 <UserMinus className="h-4 w-4" />
                                                 Delete

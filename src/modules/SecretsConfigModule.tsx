@@ -28,6 +28,7 @@ import { Webhook } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { useStampSaved } from "@/shared/savedStamp";
+import { ViewOnlyButton } from "@/shared/ViewOnlyButton";
 import { uiText } from "@/shared/uiText";
 import { SecretNames } from "@/modules/SecretNames";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -109,6 +110,10 @@ export default function SecretsConfigModule() {
 
     const update = async (): Promise<boolean> => {
         if (version === undefined) return false;
+        if (configPart.cacheMinutes != null && !Number.isInteger(configPart.cacheMinutes)) {
+            toast.error(uiText("validate.wholeNumbers"));
+            return false;
+        }
         setSaving(true);
         try {
             const value: AgentSecretsModel = { ...configPart, type: "secrets" };
@@ -234,13 +239,11 @@ export default function SecretsConfigModule() {
 
                         {configPart.secretSource === "vault" ? (
                             <div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => UI.openModule("HooksConfig")}
-                                >
-                                    <Webhook className="h-4 w-4" />
-                                    {uiText("secrets.openVaultHook")}
+                                <Button asChild variant="outline">
+                                    <ViewOnlyButton onClick={() => UI.openModule("HooksConfig")}>
+                                        <Webhook className="h-4 w-4" />
+                                        {uiText("secrets.openVaultHook")}
+                                    </ViewOnlyButton>
                                 </Button>
                             </div>
                         ) : (

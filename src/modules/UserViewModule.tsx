@@ -33,6 +33,7 @@ import { resetPagedList } from "@/shared/pagedList";
 import { fmtLocalShort } from "@/shared/commonFuncs";
 import { errorText } from "@/shared/apiError";
 import { uiText } from "@/shared/uiText";
+import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { useSession } from "@/shared/useSession";
 import { ROLE_LABELS, ROLE_ORDER } from "@/shared/roleLabels";
 import { GroupPicker } from "@/shared/GroupPicker";
@@ -68,9 +69,9 @@ export default function UserViewModule() {
     const isSelf = !!user && !!me?.email && me.email.toLowerCase() === user.email?.toLowerCase();
     const protectedOwner = user?.role === "owner" && !iAmOwner;
     const lockedReason = isSelf
-        ? "You cannot change your own role or delete yourself."
+        ? uiText("users.selfLocked")
         : protectedOwner
-          ? "Only the account owner can change or delete an owner."
+          ? uiText("users.ownerLocked")
           : null;
     const roleOptions: UserRole[] = iAmOwner ? ROLE_ORDER : ROLE_ORDER.filter((r) => r !== "owner");
 
@@ -124,6 +125,11 @@ export default function UserViewModule() {
     };
 
     const groupsDirty = !!user && !sameGroups(groups, user.groups);
+
+    const { dialog: unsavedDialog } = useUnsavedChanges({
+        isDirty: () => roleDirty || groupsDirty,
+        what: "user",
+    });
 
     const onSaveGroups = async () => {
         if (!user || !groupsDirty) return;
@@ -335,6 +341,7 @@ export default function UserViewModule() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+            {unsavedDialog}
         </Card>
     );
 }

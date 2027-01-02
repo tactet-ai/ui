@@ -249,6 +249,10 @@ export default function MCPConfigDetailModule() {
             toast.error(nameValidationError);
             return false;
         }
+        if (!(server.url ?? "").trim()) {
+            toast.error(uiText("validate.urlRequired"));
+            return false;
+        }
 
         const text = textFieldsError(EXPR_TEXT, [
             { label: "The URL", value: server.url },
@@ -423,23 +427,24 @@ export default function MCPConfigDetailModule() {
                 <CardHeader className="flex flex-row items-start justify-between gap-4">
                     <div className="min-w-0 space-y-1">
                         <ModuleCardTitle
-                            title={server.name || "New mcp server"}
+                            title={server.name || "New MCP server"}
                             help="mcp-server-detail"
                         />
                         {server.isNew ? (
                             <div className="space-y-1 pt-1">
-                                <HoverTip tip={uiText("validate.mcpNameChars")}>
-                                    <Input
-                                        autoFocus
-                                        value={server.name}
-                                        onChange={(e) =>
-                                            updateServerField(index, "name", e.target.value)
-                                        }
-                                        placeholder="Server name"
-                                        maxLength={MAX_LENGTHS.MCP_SERVER_NAME.max}
-                                        className="h-8 w-full max-w-sm"
-                                    />
-                                </HoverTip>
+                                <Input
+                                    autoFocus
+                                    value={server.name}
+                                    onChange={(e) =>
+                                        updateServerField(index, "name", e.target.value)
+                                    }
+                                    placeholder="Server name"
+                                    maxLength={MAX_LENGTHS.MCP_SERVER_NAME.max}
+                                    className="h-8 w-full max-w-sm"
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    {uiText("validate.mcpNameChars")}
+                                </p>
                             </div>
                         ) : null}
                         {isUsed ? (
@@ -533,6 +538,7 @@ export default function MCPConfigDetailModule() {
                             />
 
                             <ProfileDoc
+                                placeholder={uiText("help.serverDocUse")}
                                 id={`mcp-doc-${index}`}
                                 value={server.doc ?? ""}
                                 help={fh("doc")}
@@ -558,6 +564,7 @@ export default function MCPConfigDetailModule() {
                                     variant="ghost"
                                     size="sm"
                                     className="text-destructive hover:text-destructive"
+                                    disabled={isUsed || !!server.isDeleting}
                                     onClick={() =>
                                         setDeleteTarget({ index, name: server.name ?? "" })
                                     }
@@ -584,11 +591,10 @@ export default function MCPConfigDetailModule() {
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete server</AlertDialogTitle>
+                        <AlertDialogTitle>Delete MCP server</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Any agents using{" "}
-                            <span className="font-semibold">{deleteTarget?.name}</span> will fail
-                            immediately. Are you sure?
+                            Delete <span className="font-semibold">{deleteTarget?.name}</span>?{" "}
+                            {uiText("delete.serverCannotBeUndone")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

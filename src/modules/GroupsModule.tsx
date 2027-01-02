@@ -32,6 +32,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { Pager } from "@/shared/Pager";
 import { resetPagedList, useClientPaging } from "@/shared/pagedList";
@@ -49,7 +50,7 @@ const FILTER_FROM = 8;
 const PAGE_SIZE = 25;
 
 export default function GroupsModule() {
-    const { groups, loading, error, setGroups } = useAccountGroups();
+    const { groups, loading, error, reload, setGroups } = useAccountGroups();
     const [busy, setBusy] = useState(false);
     const [addText, setAddText] = useState("");
     const [renameTarget, setRenameTarget] = useState<string | null>(null);
@@ -69,7 +70,10 @@ export default function GroupsModule() {
     const addError =
         newNames.length > MAX_GROUPS_PER_CREATE
             ? `Add at most ${MAX_GROUPS_PER_CREATE} groups at a time.`
-            : (newNames.map(groupNameError).find(Boolean) ?? null);
+            : (newNames.map(groupNameError).find(Boolean) ??
+              (newNames.some((name) => groups.includes(name))
+                  ? "A group with this name already exists."
+                  : null));
 
     const call = async (
         request: () => Promise<GroupsResponseModel>,
@@ -131,6 +135,17 @@ export default function GroupsModule() {
         resetPagedList("users");
         toast.success("Group deleted");
     };
+
+    if (error !== null && groups.length === 0) {
+        return (
+            <LoadFailedCard
+                title="Groups"
+                message={error}
+                retrying={loading}
+                onRetry={() => void reload()}
+            />
+        );
+    }
 
     return (
         <Card className="w-full shadow-sm">

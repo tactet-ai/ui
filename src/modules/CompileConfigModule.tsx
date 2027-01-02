@@ -21,6 +21,7 @@ import { useSavedBaseline } from "@/shared/savedBaseline";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { UpdatedBy } from "@/shared/UpdatedBy";
 import { useStampSaved } from "@/shared/savedStamp";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { uiText } from "@/shared/uiText";
 import { OPERATOR_ROWS, type OperatorKey, ruleOf } from "@/shared/operators";
 
@@ -51,6 +52,8 @@ export default function CompileConfigModule() {
     const [configPart, setConfigPart] = useState<CompileOptions | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [modes, setModes] = useState<Partial<Record<OperatorKey, OperatorMode>>>({});
 
     const { dirty, markSaved } = useSavedBaseline(configPart ? { configPart, modes } : null);
@@ -63,7 +66,7 @@ export default function CompileConfigModule() {
                 const res = await API.getSystemConfigPart({ part: "compile" });
 
                 if (!res.success) {
-                    toast.error(res.error?.message || "Failed to load the compile rules");
+                    setLoadError(res.error?.message || "Failed to load the compile rules");
                     return;
                 }
 
@@ -85,7 +88,7 @@ export default function CompileConfigModule() {
                     markSaved({ configPart: loaded, modes: loadedModes });
                 }
             } catch {
-                toast.error("Failed to load the compile rules");
+                setLoadError("Failed to load the compile rules");
             } finally {
                 if (!canceled) setIsLoading(false);
             }
@@ -94,7 +97,7 @@ export default function CompileConfigModule() {
         return () => {
             canceled = true;
         };
-    }, [markSaved]);
+    }, [markSaved, loadAttempt]);
 
     const setRule = (key: OperatorKey, rule: OperatorMappingAction) =>
         setConfigPart((prev) => {
@@ -123,6 +126,15 @@ export default function CompileConfigModule() {
 
     const onUpdate = async (): Promise<boolean> => {
         if (!model || !configPart) return false;
+        const numbers = [
+            configPart.maxComprehensionDepth,
+            configPart.maxGeneratorsInComprehension,
+            configPart.agentMaxLength,
+        ];
+        if (numbers.some((n) => n != null && !Number.isInteger(n))) {
+            toast.error(uiText("validate.wholeNumbers"));
+            return false;
+        }
 
         setIsSaving(true);
         try {
@@ -172,6 +184,21 @@ export default function CompileConfigModule() {
         onSave: !(isLoading || needsName.length > 0) ? onUpdate : undefined,
         what: "page",
     });
+
+    if (model === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="Compile rules"
+                message={loadError}
+                retrying={isLoading}
+                onRetry={() => {
+                    setLoadError(null);
+                    setIsLoading(true);
+                    setLoadAttempt((n) => n + 1);
+                }}
+            />
+        );
+    }
 
     return (
         <Card className="w-full">

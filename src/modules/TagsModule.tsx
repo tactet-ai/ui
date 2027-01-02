@@ -144,7 +144,10 @@ export default function TagsModule() {
         const name = deleteTarget;
         setDeleteTarget(null);
         const ok = await call(() => API.deleteTag({ name }), "Failed to delete the tag");
-        if (ok) toast.success("Tag deleted");
+        if (!ok) return;
+        resetPagedList("agents");
+        resetPagedList("drafts");
+        toast.success("Tag deleted");
     };
 
     if (error && tags.length === 0) {

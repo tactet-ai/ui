@@ -109,6 +109,9 @@ export function matchesRule(rule: NameRule, value: string): boolean {
 
 export const MAX_LENGTHS: Record<string, { max: number; source: [string, string] }> = {
     ACCOUNT_NAME: { max: 32, source: ["UpdateAccountModel", "accountName"] },
+    USER_NAME: { max: 100, source: ["UpdateUserProfileModel", "userName"] },
+    VALIDATION_REQUEST: { max: 2000, source: ["SaveDraftAgentModel", "validationRequest"] },
+    SEARCH_REQUEST: { max: 10000, source: ["SearchModel", "request"] },
     PROFILE_NAME: { max: 50, source: ["LlmModel", "name"] },
     AGENT_TITLE: { max: 80, source: ["UpdateTitleModel", "agentTitle"] },
     AGENT_DESCRIPTION: { max: 5000, source: ["UpdateDescriptorModel", "description"] },
@@ -131,4 +134,6 @@ export const MAX_LENGTHS: Record<string, { max: number; source: [string, string]
 
 export const MIN_LENGTHS: Record<string, { min: number; source: [string, string] }> = {
     AGENT_DESCRIPTION: { min: 100, source: ["UpdateDescriptorModel", "description"] },
+    USER_NAME: { min: 2, source: ["UpdateUserProfileModel", "userName"] },
+    ACCOUNT_NAME: { min: 3, source: ["UpdateAccountModel", "accountName"] },
 };

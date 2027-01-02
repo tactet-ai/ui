@@ -1,4 +1,12 @@
-import { MAX_LENGTHS } from "@/shared/schemaRules";
+import { ENCRYPTION_KEY_NAME, MAX_LENGTHS } from "@/shared/schemaRules";
+
+const STORED_CONST_MAX = MAX_LENGTHS.AGENT_CONST.max;
+const ENVELOPE_CHARS = "S|1||".length;
+const NONCE_AND_TAG_BYTES = 12 + 16;
+
+export const CONST_MAX_BYTES =
+    Math.floor((STORED_CONST_MAX - ENVELOPE_CHARS - ENCRYPTION_KEY_NAME.maxLength) / 4) * 3 -
+    NONCE_AND_TAG_BYTES;
 
 export function constText(raw: string | null | undefined): string {
     const text = (raw ?? "").trim();
@@ -37,6 +45,15 @@ export function constPayload(text: string): { value: string } | { error: string 
     const max = MAX_LENGTHS.AGENT_CONST.max;
     if ([...value].length > max) {
         return { error: `Const is longer than ${max.toLocaleString("en-US")} characters.` };
+    }
+    const bytes = new TextEncoder().encode(value).length;
+    if (bytes > CONST_MAX_BYTES) {
+        return {
+            error:
+                `Const is too long to store. It is kept encrypted, which makes it about a third ` +
+                `longer: it is ${bytes.toLocaleString("en-US")} bytes, and at most ` +
+                `${CONST_MAX_BYTES.toLocaleString("en-US")} fit.`,
+        };
     }
     return { value };
 }

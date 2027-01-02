@@ -88,8 +88,8 @@ export function WelcomeDialog({
                     ))}
                 </div>
 
-                <div className="flex items-center justify-between gap-4">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                    <div className="flex shrink-0 items-center gap-1.5">
                         {beats.map((b, i) => (
                             <button
                                 key={b.id}
@@ -103,7 +103,7 @@ export function WelcomeDialog({
                             />
                         ))}
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="ml-auto flex shrink-0 items-center gap-1">
                         <Button
                             type="button"
                             variant="ghost"

@@ -5,9 +5,14 @@ import { AuditEntryType, type GetAuditLogModel, type AuditLogModel } from "@/orv
 import { usePagedList, useClientPaging, usePersistentState } from "@/shared/pagedList";
 import { Pager } from "@/shared/Pager";
 import { localDatetime } from "@/shared/commonFuncs";
-import { ADMIN_ONLY_TYPES, describeAuditEntry, labelForType } from "@/shared/auditLogText";
+import {
+    ADMIN_ONLY_TYPES,
+    LEAD_ONLY_TYPES,
+    describeAuditEntry,
+    labelForType,
+} from "@/shared/auditLogText";
 import { useSession } from "@/shared/useSession";
-import { canSeeAdminActions } from "@/shared/railGroups";
+import { canSeeAdminActions, canSeeLeadActions } from "@/shared/railGroups";
 import { ReportRangeControl } from "@/shared/ReportRangeControl";
 import { renewRange } from "@/shared/ReportRange";
 import { useReportRange } from "@/shared/reportState";
@@ -36,9 +41,11 @@ const TYPE_OPTIONS = Object.values(AuditEntryType);
 
 export default function AuditLogModule() {
     const { user } = useSession();
-    const typeOptions = canSeeAdminActions(user?.role)
-        ? TYPE_OPTIONS
-        : TYPE_OPTIONS.filter((t) => !ADMIN_ONLY_TYPES.has(t));
+    const typeOptions = TYPE_OPTIONS.filter(
+        (t) =>
+            (canSeeAdminActions(user?.role) || !ADMIN_ONLY_TYPES.has(t)) &&
+            (canSeeLeadActions(user?.role) || !LEAD_ONLY_TYPES.has(t)),
+    );
     const [range, setRange] = useReportRange("auditLog");
 
     const [mode, setMode] = usePersistentState<FilterMode>("auditLog.filterMode", "all");
@@ -185,7 +192,10 @@ export default function AuditLogModule() {
                                 <Input
                                     id="audit-log-user"
                                     name="auditLogUser"
-                                    type="email"
+                                    type="text"
+                                    inputMode="email"
+                                    autoCapitalize="none"
+                                    maxLength={320}
                                     autoComplete="off"
                                     spellCheck={false}
                                     className="w-72"

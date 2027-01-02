@@ -21,6 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import { Save } from "lucide-react";
 import { ModuleCardTitle } from "@/shared/ModuleCardTitle";
 import { IntegrationTokens } from "@/shared/IntegrationTokens";
+import { MAX_LENGTHS, MIN_LENGTHS } from "@/shared/schemaRules";
 import { uiText } from "@/shared/uiText";
 import { useUnsavedChanges } from "@/shared/useUnsavedChanges";
 import { roleLabel } from "@/shared/roleLabels";
@@ -48,7 +49,8 @@ export default function ProfileModule() {
     const isPlainUser = user?.role === "user";
     const profileDirty =
         saved !== null && (nameDraft.trim() !== saved.name || themeDraft !== saved.theme);
-    const canSaveProfile = profileDirty && nameDraft.trim().length > 0 && !saving;
+    const canSaveProfile =
+        profileDirty && nameDraft.trim().length >= MIN_LENGTHS.USER_NAME.min && !saving;
 
     const loadProfile = useCallback(async () => {
         try {
@@ -188,6 +190,7 @@ export default function ProfileModule() {
                                 <Label htmlFor="userName">Display name</Label>
                                 <Input
                                     id="userName"
+                                    maxLength={MAX_LENGTHS.USER_NAME.max}
                                     value={nameDraft}
                                     onChange={(e) => setNameDraft(e.target.value)}
                                     placeholder={uiText("placeholder.displayName")}

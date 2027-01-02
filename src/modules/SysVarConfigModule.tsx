@@ -24,6 +24,7 @@ import { UpdatedBy } from "@/shared/UpdatedBy";
 import { useStampSaved } from "@/shared/savedStamp";
 import { FieldLabel } from "@/shared/FieldLabel";
 import { useFieldHelp } from "@/shared/fieldHelp";
+import { LoadFailedCard } from "@/shared/LoadFailedCard";
 import { uiText } from "@/shared/uiText";
 import {
     OPTIONAL_SYS_VARIABLES,
@@ -62,6 +63,8 @@ export default function SysVarConfigModule() {
     const fh = useFieldHelp("SysVar");
     const [isSaving, setIsSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [loadAttempt, setLoadAttempt] = useState(0);
     const [removing, setRemoving] = useState<SysVariables[] | null>(null);
 
     const dirty =
@@ -75,7 +78,7 @@ export default function SysVarConfigModule() {
             try {
                 const resp = await API.getSystemConfigPart({ part: "sysvar" });
                 if (!resp.success) {
-                    toast.error(resp.error?.message || "Failed to load the system variables.");
+                    setLoadError(resp.error?.message || "Failed to load the system variables.");
                     return;
                 }
                 if (!canceled) {
@@ -83,7 +86,7 @@ export default function SysVarConfigModule() {
                     setConfigPart(resp.configValue as SysVar);
                 }
             } catch {
-                toast.error("Failed to load the system variables.");
+                setLoadError("Failed to load the system variables.");
             } finally {
                 if (!canceled) setIsLoading(false);
             }
@@ -91,7 +94,7 @@ export default function SysVarConfigModule() {
         return () => {
             canceled = true;
         };
-    }, []);
+    }, [loadAttempt]);
 
     const removed = (): SysVariables[] => {
         const before = new Set((loaded?.configValue as SysVar | undefined)?.sysVariables ?? []);
@@ -149,6 +152,21 @@ export default function SysVarConfigModule() {
         onSave: !isLoading && removed().length === 0 ? save : undefined,
         what: "page",
     });
+
+    if (loaded === null && loadError !== null) {
+        return (
+            <LoadFailedCard
+                title="System variables"
+                message={loadError}
+                retrying={isLoading}
+                onRetry={() => {
+                    setLoadError(null);
+                    setIsLoading(true);
+                    setLoadAttempt((n) => n + 1);
+                }}
+            />
+        );
+    }
 
     return (
         <Card className="w-full">
